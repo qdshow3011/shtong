@@ -178,8 +178,9 @@ class _XboardOrderDetailViewState extends ConsumerState<XboardOrderDetailView> {
               DecorationListItem(
                 title: Text(appLocalizations.xboardCreatedAt),
                 trailing: Text(
-                  DateTime.fromMillisecondsSinceEpoch(order.createdAt * 1000)
-                      .show,
+                  DateTime.fromMillisecondsSinceEpoch(
+                    order.createdAt * 1000,
+                  ).show,
                 ),
               ),
               DecorationListItem(
