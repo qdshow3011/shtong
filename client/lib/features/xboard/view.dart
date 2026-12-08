@@ -341,7 +341,7 @@ class _XboardAuthViewState extends ConsumerState<_XboardAuthView> {
               value: _mode,
               textBuilder: (mode) => _modeLabel(mode, appLocalizations),
               onChanged: (mode) {
-                if (mode != null) setState(() => _mode = mode);
+                setState(() => _mode = mode);
               },
             ),
             FormRow(
