@@ -174,7 +174,10 @@ jobs:
   version:
     name: Version
     # Releases publish where the release links point: the public repository.
-    if: &release github.repository == 'qdshow3011/shtong' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    # NOTE: no YAML anchor here -- GitHub Actions does not resolve
+    # cross-job anchors, and an alias makes the whole workflow fail to
+    # start (run completes instantly with zero jobs). Repeat the condition.
+    if: github.repository == 'qdshow3011/shtong' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.tag.outputs.version }}
@@ -205,7 +208,7 @@ jobs:
           echo "$TAG builds $name+$build"
 
   build:
-    if: *release
+    if: github.repository == 'qdshow3011/shtong' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: version
     runs-on: ${{ matrix.os }}
     strategy:
