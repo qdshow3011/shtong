@@ -220,7 +220,7 @@ void main() {
     return workflow['jobs']['upload']['steps'] as YamlList;
   }
 
-  test('a release is announced once its packages are out, and pruned last', () {
+  test('a release is published once its packages are out, and pruned last', () {
     final steps = [
       for (final step in releaseSteps()) (step as YamlMap)['name'] as String?,
     ];
@@ -229,10 +229,12 @@ void main() {
       return steps.indexOf(name);
     }
 
-    final announced = at('Post to Telegram');
-    expect(announced, greaterThan(at('Release')));
-    expect(announced, greaterThan(at('Push to Homebrew tap')));
-    expect(announced, greaterThan(at('Push to fdroid repo')));
+    // shtong removed the upstream announcement steps (Telegram notify,
+    // Homebrew cask push, F-Droid push): no secrets or target repos exist.
+    expect(steps, isNot(contains('Post to Telegram')));
+    expect(steps, isNot(contains('Push to Homebrew tap')));
+    expect(steps, isNot(contains('Push to fdroid repo')));
+    expect(at('Delete superseded prereleases'), greaterThan(at('Release')));
     expect(at('Delete superseded prereleases'), steps.length - 1);
   });
 
