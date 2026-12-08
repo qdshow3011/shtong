@@ -29,8 +29,7 @@ const _sha256 =
 
 final _ca = MitmCertificate(
   pem: _pem,
-  fingerprint:
-      '56:84:B9:9A:4C:8E:9C:B4:F3:63:94:25:A5:D2:B6:1C:'
+  fingerprint: '56:84:B9:9A:4C:8E:9C:B4:F3:63:94:25:A5:D2:B6:1C:'
       '2D:4B:05:C6:53:15:36:26:8B:AC:4A:2F:D7:37:8D:17',
   subject: 'Shtong CA TEST0001',
   notBefore: DateTime.utc(2026, 10, 24),
@@ -69,9 +68,7 @@ class _Processes {
       return handler(arguments);
     }
     final line = [executable, ...arguments].join(' ');
-    final match = _results.keys
-        .where(line.startsWith)
-        .fold<String?>(
+    final match = _results.keys.where(line.startsWith).fold<String?>(
           null,
           (best, key) => best == null || key.length > best.length ? key : best,
         );
@@ -80,9 +77,9 @@ class _Processes {
   }
 
   List<List<String>> argumentsOf(String executable) => [
-    for (final run in runs)
-      if (run.executable == executable) run.arguments,
-  ];
+        for (final run in runs)
+          if (run.executable == executable) run.arguments,
+      ];
 }
 
 void main() {
@@ -121,9 +118,8 @@ void main() {
       bool system = false,
       bool root = true,
     }) {
-      when(
-        () => app.locateCaCertificate(any()),
-      ).thenAnswer((_) async => (user: user, system: system, root: root));
+      when(() => app.locateCaCertificate(any()))
+          .thenAnswer((_) async => (user: user, system: system, root: root));
     }
 
     void stubUserInstall(_MockApp app, MitmInstallOutcome? outcome) {
@@ -167,9 +163,8 @@ void main() {
     test('su installs the CA before the user store is offered', () async {
       final app = _MockApp();
       locate(app);
-      when(
-        () => app.installCaCertificateWithRoot(any()),
-      ).thenAnswer((_) async => MitmInstallOutcome.installed);
+      when(() => app.installCaCertificateWithRoot(any()))
+          .thenAnswer((_) async => MitmInstallOutcome.installed);
 
       expect(
         await AndroidMitmTrustStore(app).install(_ca),
@@ -187,9 +182,8 @@ void main() {
     test('a denied su falls back to the user store', () async {
       final app = _MockApp();
       locate(app);
-      when(
-        () => app.installCaCertificateWithRoot(any()),
-      ).thenAnswer((_) async => null);
+      when(() => app.installCaCertificateWithRoot(any()))
+          .thenAnswer((_) async => null);
       stubUserInstall(app, MitmInstallOutcome.saved);
 
       expect(
@@ -201,9 +195,8 @@ void main() {
     test('su takes the CA out of the system store', () async {
       final app = _MockApp();
       locate(app, system: true);
-      when(
-        () => app.removeCaCertificateWithRoot(any()),
-      ).thenAnswer((_) async => true);
+      when(() => app.removeCaCertificateWithRoot(any()))
+          .thenAnswer((_) async => true);
 
       expect(
         await AndroidMitmTrustStore(app).remove(_ca),
@@ -215,9 +208,8 @@ void main() {
     test('a CA also in the user store is left for the user', () async {
       final app = _MockApp();
       locate(app, user: true, system: true);
-      when(
-        () => app.removeCaCertificateWithRoot(any()),
-      ).thenAnswer((_) async => true);
+      when(() => app.removeCaCertificateWithRoot(any()))
+          .thenAnswer((_) async => true);
 
       expect(
         await AndroidMitmTrustStore(app).remove(_ca),
@@ -228,9 +220,8 @@ void main() {
     test('a system CA without su is left for the root manager', () async {
       final app = _MockApp();
       locate(app, system: true);
-      when(
-        () => app.removeCaCertificateWithRoot(any()),
-      ).thenAnswer((_) async => false);
+      when(() => app.removeCaCertificateWithRoot(any()))
+          .thenAnswer((_) async => false);
 
       expect(
         await AndroidMitmTrustStore(app).remove(_ca),
@@ -241,10 +232,10 @@ void main() {
 
   group('macOS', () {
     MacOSMitmTrustStore store() => MacOSMitmTrustStore(
-      home: '/Users/someone',
-      run: processes.run,
-      writeTemp: writeTemp,
-    );
+          home: '/Users/someone',
+          run: processes.run,
+          writeTemp: writeTemp,
+        );
 
     test('a leaf that verifies for SSL means the CA is trusted', () async {
       final check = await store().check(_ca, issueLeaf);
@@ -548,13 +539,7 @@ void main() {
 
       final pemPath = '${root.path}/temp-0.pem';
       expect(elevated, [
-        [
-          '/bin/sh',
-          '-c',
-          LinuxMitmTrustStore.installScript,
-          'shtong',
-          pemPath,
-        ],
+        ['/bin/sh', '-c', LinuxMitmTrustStore.installScript, 'shtong', pemPath],
       ]);
       final db = 'sql:${database('/.pki/nssdb')}';
       expect(processes.argumentsOf('${root.path}/bin/certutil'), [
