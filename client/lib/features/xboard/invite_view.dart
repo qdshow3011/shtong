@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:shtong/common/common.dart';
+import 'package:shtong/state.dart';
 import 'package:shtong/ui/icons/icons.dart';
 import 'package:shtong/ui/ui.dart';
 import 'package:shtong/widgets/widgets.dart';
@@ -22,7 +23,10 @@ class _XboardInviteViewState extends ConsumerState<XboardInviteView> {
   void initState() {
     super.initState();
     unawaited(
-      ref.read(xboardProvider.notifier).refreshInvite().catchError((Object _) {}),
+      ref
+          .read(xboardProvider.notifier)
+          .refreshInvite()
+          .catchError((Object _) {}),
     );
   }
 
@@ -40,8 +44,7 @@ class _XboardInviteViewState extends ConsumerState<XboardInviteView> {
           onPressed: () {
             unawaited(
               globalState.safeRun(
-                () =>
-                    ref.read(xboardProvider.notifier).generateInviteCode(),
+                () => ref.read(xboardProvider.notifier).generateInviteCode(),
                 silence: false,
                 title: appLocalizations.xboardInviteGenerate,
               ),
@@ -67,9 +70,9 @@ class _XboardInviteViewState extends ConsumerState<XboardInviteView> {
         isLoading: invite == null && state.busy,
         child: ListView(
           padding: context.listInsets.page().copyWith(
-            top: context.sectionsTopPadding,
-            bottom: 20 + context.bottomInset,
-          ),
+                top: context.sectionsTopPadding,
+                bottom: 20 + context.bottomInset,
+              ),
           children: [
             if (invite != null)
               generateSection(
@@ -89,9 +92,7 @@ class _XboardInviteViewState extends ConsumerState<XboardInviteView> {
                   if (invite.commissionAvailable > 0)
                     DecorationListItem(
                       title: Text(appLocalizations.xboardCommissionBalance),
-                      trailing: Text(
-                        formatCents(invite.commissionAvailable),
-                      ),
+                      trailing: Text(formatCents(invite.commissionAvailable)),
                     ),
                   for (final code in invite.codes)
                     DecorationListItem(
