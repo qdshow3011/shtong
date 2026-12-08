@@ -59,14 +59,15 @@ class XboardApiClient {
     Dio? dio,
     this.authData,
     this.userAgent = xboardSubscriptionUserAgent,
-  })  : _baseUrl = normalizePanelBaseUrl(baseUrl),
-        _dio = dio ??
-            Dio(
-              BaseOptions(
-                connectTimeout: const Duration(seconds: 15),
-                receiveTimeout: const Duration(seconds: 30),
-              ),
-            );
+  }) : _baseUrl = normalizePanelBaseUrl(baseUrl),
+       _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               connectTimeout: const Duration(seconds: 15),
+               receiveTimeout: const Duration(seconds: 30),
+             ),
+           );
 
   final String _baseUrl;
   final Dio _dio;
