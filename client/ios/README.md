@@ -32,8 +32,8 @@ run on iOS yet. Do not treat this as a working iOS build.
 
 ## What is NOT done (main remaining work)
 
-1. **Core integration.** The Dart side has no iOS core: see
-   `lib/core/ios_core_stub.dart`. The mihomo core must be built for iOS
+1. **Core integration.** The Dart side has no iOS core yet. The mihomo
+   core must be built for iOS
    (gomobile XCFramework, or an embedded mihomo build) and driven from
    `PacketTunnelProvider`, reading the active profile from the shared app
    group. The desktop/mobile `CoreController` in `lib/core/` has no iOS
@@ -52,6 +52,10 @@ run on iOS yet. Do not treat this as a working iOS build.
 
 ## Dart side
 
-`lib/core/ios_core_stub.dart` is a stub platform channel
-(`io.shtong.app/core`) that only documents the gap. It is not wired into
-`lib/core/controller.dart` and must not be treated as an implementation.
+There is no iOS core integration on the Dart side yet: no iOS
+`CoreController`, no gomobile XCFramework, and the `PacketTunnel` Network
+Extension in `ios/PacketTunnel/` fails closed. The iOS core must be built
+and driven from `PacketTunnelProvider` through the app group
+`group.io.shtong.app`, behind the `io.shtong.app/core` platform channel.
+It is not wired into `lib/core/controller.dart` and must not be treated as
+an implementation.
