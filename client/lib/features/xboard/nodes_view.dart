@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:shtong/common/common.dart';
+import 'package:shtong/state.dart';
 import 'package:shtong/ui/icons/icons.dart';
 import 'package:shtong/ui/ui.dart';
 import 'package:shtong/widgets/widgets.dart';
@@ -21,7 +22,10 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
   void initState() {
     super.initState();
     unawaited(
-      ref.read(xboardProvider.notifier).refreshServers().catchError((Object _) {}),
+      ref
+          .read(xboardProvider.notifier)
+          .refreshServers()
+          .catchError((Object _) {}),
     );
   }
 
@@ -51,9 +55,9 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
         isLoading: state.servers.isEmpty && state.busy,
         child: ListView(
           padding: context.listInsets.page().copyWith(
-            top: context.sectionsTopPadding,
-            bottom: 20 + context.bottomInset,
-          ),
+                top: context.sectionsTopPadding,
+                bottom: 20 + context.bottomInset,
+              ),
           children: [
             generateSection(
               footer: appLocalizations.xboardNodeMetaOnly,
