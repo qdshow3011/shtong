@@ -55,9 +55,9 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
         isLoading: state.servers.isEmpty && state.busy,
         child: ListView(
           padding: context.listInsets.page().copyWith(
-                top: context.sectionsTopPadding,
-                bottom: 20 + context.bottomInset,
-              ),
+            top: context.sectionsTopPadding,
+            bottom: 20 + context.bottomInset,
+          ),
           children: [
             generateSection(
               footer: appLocalizations.xboardNodeMetaOnly,
