@@ -29,7 +29,8 @@ const _sha256 =
 
 final _ca = MitmCertificate(
   pem: _pem,
-  fingerprint: '56:84:B9:9A:4C:8E:9C:B4:F3:63:94:25:A5:D2:B6:1C:'
+  fingerprint:
+      '56:84:B9:9A:4C:8E:9C:B4:F3:63:94:25:A5:D2:B6:1C:'
       '2D:4B:05:C6:53:15:36:26:8B:AC:4A:2F:D7:37:8D:17',
   subject: 'Shtong CA TEST0001',
   notBefore: DateTime.utc(2026, 10, 24),
@@ -68,7 +69,9 @@ class _Processes {
       return handler(arguments);
     }
     final line = [executable, ...arguments].join(' ');
-    final match = _results.keys.where(line.startsWith).fold<String?>(
+    final match = _results.keys
+        .where(line.startsWith)
+        .fold<String?>(
           null,
           (best, key) => best == null || key.length > best.length ? key : best,
         );
@@ -77,9 +80,9 @@ class _Processes {
   }
 
   List<List<String>> argumentsOf(String executable) => [
-        for (final run in runs)
-          if (run.executable == executable) run.arguments,
-      ];
+    for (final run in runs)
+      if (run.executable == executable) run.arguments,
+  ];
 }
 
 void main() {
@@ -232,10 +235,10 @@ void main() {
 
   group('macOS', () {
     MacOSMitmTrustStore store() => MacOSMitmTrustStore(
-          home: '/Users/someone',
-          run: processes.run,
-          writeTemp: writeTemp,
-        );
+      home: '/Users/someone',
+      run: processes.run,
+      writeTemp: writeTemp,
+    );
 
     test('a leaf that verifies for SSL means the CA is trusted', () async {
       final check = await store().check(_ca, issueLeaf);
