@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:shtong/common/common.dart';
+import 'package:shtong/l10n/l10n.dart';
+import 'package:shtong/state.dart';
 import 'package:shtong/ui/icons/icons.dart';
 import 'package:shtong/ui/ui.dart';
 import 'package:shtong/widgets/widgets.dart';
@@ -86,9 +88,9 @@ class _XboardPlansViewState extends ConsumerState<XboardPlansView> {
         isLoading: state.plans.isEmpty && state.busy,
         child: ListView(
           padding: context.listInsets.page().copyWith(
-            top: context.sectionsTopPadding,
-            bottom: 20 + context.bottomInset,
-          ),
+                top: context.sectionsTopPadding,
+                bottom: 20 + context.bottomInset,
+              ),
           children: [
             for (final plan in state.plans)
               generateSection(
@@ -113,9 +115,7 @@ class _XboardPlansViewState extends ConsumerState<XboardPlansView> {
                     DecorationListItem(
                       leading: const GlyphIcon(AppGlyphs.sparkle),
                       title: Text(xboardPeriodLabel(period, appLocalizations)),
-                      trailing: Text(
-                        formatCents(plan.priceFor(period) ?? 0),
-                      ),
+                      trailing: Text(formatCents(plan.priceFor(period) ?? 0)),
                       onPressed: state.authed
                           ? () {
                               BaseNavigator.push(
@@ -188,7 +188,8 @@ class _XboardOrderViewState extends ConsumerState<XboardOrderView> {
   Future<void> _checkoutWith(XboardPaymentMethod method) async {
     await _run(() async {
       final notifier = ref.read(xboardProvider.notifier);
-      final tradeNo = _tradeNo ?? await notifier.createOrder(widget.plan.id, widget.period);
+      final tradeNo =
+          _tradeNo ?? await notifier.createOrder(widget.plan.id, widget.period);
       final result = await notifier.checkout(tradeNo, method.id);
       if (!mounted) return;
       setState(() {
@@ -204,7 +205,8 @@ class _XboardOrderViewState extends ConsumerState<XboardOrderView> {
     final tradeNo = _tradeNo;
     if (tradeNo == null) return;
     await _run(() async {
-      final status = await ref.read(xboardProvider.notifier).checkOrder(tradeNo);
+      final status =
+          await ref.read(xboardProvider.notifier).checkOrder(tradeNo);
       if (!mounted) return;
       setState(() => _status = status);
       if (status == 3) {
@@ -225,9 +227,9 @@ class _XboardOrderViewState extends ConsumerState<XboardOrderView> {
       isLoading: _busy || state.busy,
       body: ListView(
         padding: context.listInsets.page().copyWith(
-          top: context.sectionsTopPadding,
-          bottom: 20 + context.bottomInset,
-        ),
+              top: context.sectionsTopPadding,
+              bottom: 20 + context.bottomInset,
+            ),
         children: [
           generateSection(
             title: appLocalizations.xboardPlans,
