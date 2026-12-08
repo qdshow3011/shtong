@@ -10,9 +10,7 @@ void main() {
     debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
     addTearDown(() => debugPrint = original);
     final error = StateError('boot failed');
-    final stack = StackTrace.fromString(
-      '#0 boot (package:shtong/main.dart:1)',
-    );
+    final stack = StackTrace.fromString('#0 boot (package:shtong/main.dart:1)');
 
     final app = initFailureApp(error, stack);
 
