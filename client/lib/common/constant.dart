@@ -9,7 +9,7 @@ import 'package:shtong/enum/enum.dart';
 import 'package:shtong/models/models.dart';
 import 'package:flutter/widgets.dart';
 
-const appName = '四海通';
+const appName = 'Shtong';
 const appHelperService = 'ShtongHelperService';
 const coreManifestName = 'manifest.json';
 const browserUa =
