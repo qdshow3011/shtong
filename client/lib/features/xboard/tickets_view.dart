@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:shtong/common/common.dart';
 import 'package:shtong/features/form/form.dart';
+import 'package:shtong/l10n/l10n.dart';
+import 'package:shtong/state.dart';
 import 'package:shtong/ui/icons/icons.dart';
 import 'package:shtong/ui/ui.dart';
 import 'package:shtong/widgets/widgets.dart';
@@ -24,7 +26,10 @@ class _XboardTicketsViewState extends ConsumerState<XboardTicketsView> {
   void initState() {
     super.initState();
     unawaited(
-      ref.read(xboardProvider.notifier).refreshTickets().catchError((Object _) {}),
+      ref
+          .read(xboardProvider.notifier)
+          .refreshTickets()
+          .catchError((Object _) {}),
     );
   }
 
@@ -61,9 +66,9 @@ class _XboardTicketsViewState extends ConsumerState<XboardTicketsView> {
         isLoading: state.tickets.isEmpty && state.busy,
         child: ListView(
           padding: context.listInsets.page().copyWith(
-            top: context.sectionsTopPadding,
-            bottom: 20 + context.bottomInset,
-          ),
+                top: context.sectionsTopPadding,
+                bottom: 20 + context.bottomInset,
+              ),
           children: [
             generateSection(
               items: [
@@ -174,9 +179,9 @@ class _XboardTicketDetailViewState
       isLoading: _saving,
       body: ListView(
         padding: context.listInsets.page().copyWith(
-          top: context.sectionsTopPadding,
-          bottom: 20 + context.bottomInset,
-        ),
+              top: context.sectionsTopPadding,
+              bottom: 20 + context.bottomInset,
+            ),
         children: [
           generateSection(
             items: [
@@ -281,9 +286,7 @@ class _XboardNewTicketViewState extends ConsumerState<XboardNewTicketView> {
       _error = null;
     });
     try {
-      await ref
-          .read(xboardProvider.notifier)
-          .saveTicket(
+      await ref.read(xboardProvider.notifier).saveTicket(
             _subjectController.text.trim(),
             _level,
             _messageController.text.trim(),
