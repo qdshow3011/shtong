@@ -7,7 +7,7 @@ import 'package:path/path.dart' as p;
 import 'manifest.dart';
 import 'steps.dart';
 
-const releaseNotesTemplate = '.github/release_template.md';
+const releaseNotesTemplate = '../.github/release_template.md';
 
 typedef ReleaseLookup = ({String reader, String name});
 
