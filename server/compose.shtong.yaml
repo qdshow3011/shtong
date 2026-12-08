@@ -1,0 +1,74 @@
+# shtong Docker Compose（Docker 路径）
+#
+# 注意：甲骨文 1GB 主机主流程走裸机 PHP-FPM + Nginx（见仓库根 DEPLOY.md），
+# 本文件是给 Docker 路径准备的；1GB 主机不推荐用它。
+#
+# 用法（在 server/ 目录内）：
+#   1. 克隆仓库必须带 --recursive，否则管理前端子模块 public/assets/admin 是空的：
+#        git clone --recursive https://github.com/qdshow3011/shtong.git
+#      已克隆的仓库补一句：git submodule update --init
+#   2. 配 .env（APP_NAME/APP_URL/DB_*/REDIS_*/MAIL_*），其中：
+#        DB_HOST=mysql        # 指向下面的 mysql 服务
+#        DB_DATABASE=shtong
+#        REDIS_HOST=redis     # 指向下面的 redis 服务（本文件里应用容器不启动内置 Redis）
+#        REDIS_PORT=6379
+#   3. 安装（交互式，建管理员账号）：
+#        docker compose -f compose.shtong.yaml run --rm \
+#          -e ADMIN_ACCOUNT=admin@example.com shtong php artisan xboard:install
+#   4. 启动：
+#        docker compose -f compose.shtong.yaml up -d
+#      访问 http://<服务器IP>:7001；升级：docker compose -f compose.shtong.yaml pull \
+#      （应用镜像是本地构建的，改代码后用 --build）&& docker compose -f compose.shtong.yaml up -d
+#
+# 小内存收紧：MySQL buffer pool 128M、Redis 上限 128MB、应用容器 RESOURCE_PROFILE=minimal
+# （单 Octane worker、Horizon 各队列 1 进程），三服务内存上限合计约 1GB。
+
+services:
+  shtong:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: shtong-server:latest
+    restart: unless-stopped
+    ports:
+      - "7001:7001"
+    depends_on:
+      - mysql
+      - redis
+    volumes:
+      - ./.env:/www/.env
+      - ./.docker/.data/:/www/.docker/.data
+      - ./storage/logs:/www/storage/logs
+      - ./storage/theme:/www/storage/theme
+      - ./plugins:/www/plugins
+    environment:
+      - RESOURCE_PROFILE=minimal
+      - ENABLE_HORIZON=true
+      - ENABLE_WS_SERVER=true
+      - ENABLE_CADDY=true
+      - ENABLE_REDIS=false
+      - docker=true
+    mem_limit: 512m
+
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    command: --innodb-buffer-pool-size=128M --innodb-log-file-size=32M --performance-schema=OFF --max-connections=30 --skip-name-resolve
+    environment:
+      - MYSQL_ROOT_PASSWORD=${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+      - MYSQL_DATABASE=shtong
+    volumes:
+      - mysql-data:/var/lib/mysql
+    mem_limit: 384m
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --port 6379 --maxmemory 128mb --maxmemory-policy noeviction --save '' --appendonly no
+    volumes:
+      - redis-data:/data
+    mem_limit: 192m
+
+volumes:
+  mysql-data:
+  redis-data:

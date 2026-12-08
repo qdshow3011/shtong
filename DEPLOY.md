@@ -80,7 +80,7 @@ pm.max_requests = 500            # worker 处理 500 个请求后自回收，防
 
 ## 二、服务端部署（目标机：甲骨文大阪 AMD 实例 140.83.49.209）
 
-服务端基于 Xboard（Laravel 12、MySQL 5.7+、Redis、Laravel Horizon 5.30、Sanctum 认证）。用户前端为 Vue3 编译产物（随面板主题内置），管理前端为 React + Shadcn UI（`server/resources/js/`）。
+服务端基于 Xboard（Laravel 12、MySQL 5.7+、Redis、Laravel Horizon 5.30、Sanctum 认证）。用户前端为 Vue3 编译产物（随面板主题 `server/theme/shtong` 内置），管理前端为 React + Shadcn UI 编译产物（`server/public/assets/admin/`，git 子模块，见 2.1 节）。
 
 **部署方式已定：PHP-FPM + Nginx，不用 Octane。** 上游默认走 Octane（Swoole 常驻进程），在 1 GB 内存且须与现有微信服务共存的本机上太重，改用常规的 PHP-FPM + Nginx；队列仍用 Horizon，见 2.6 节。
 
@@ -102,11 +102,12 @@ apt install nginx php8.2-fpm php8.2-mysql php8.2-redis php8.2-mbstring php8.2-xm
     supervisor composer
 # 具体扩展清单以 server/composer.json 为准；上面只列常用项。
 
-# 2. 取代码并装依赖
-git clone https://github.com/qdshow3011/shtong.git
+# 2. 取代码并装依赖（必须带 --recursive，否则管理前端子模块是空的）
+git clone --recursive https://github.com/qdshow3011/shtong.git
 cd shtong/server
+# 已克隆的仓库补一句：git submodule update --init
 composer install --no-dev --optimize-autoloader
-# 管理前端如需重新编译，见 server 内前端工程的说明；常规部署使用仓库内已编译产物即可
+# 管理前端是已编译产物（子模块），常规部署直接用它，不用重新编译
 
 # 3. 配 .env（见 2.3 节），然后安装
 cp .env.example .env
@@ -155,14 +156,14 @@ docker compose up -d
 
 **但本机不用此方式**：镜像内跑的是 Octane 常驻进程 + 全套服务，与“不用 Octane、PHP-FPM + Nginx”的决定冲突，且单容器内多进程的内存不好按 1.3 节逐项收紧。上面命令只保留作参考；若以后换到内存更大的主机再评估是否改用 Docker。compose 模板另有 `compose.1panel.sample.yaml`（1Panel）、`compose.host.sample.yaml`（aaPanel host 网络）、`compose.split.sample.yaml`（web/horizon/ws-server/redis 拆分）三个变体，按需选用。
 
-> 本仓库的 `server/compose.shtong.yaml`（如 server 负责人已提供）是给 Docker 路径准备的；本机主流程不走它。
+> 本仓库的 `server/compose.shtong.yaml` 是给 Docker 路径准备的（应用容器本地构建 + 外置 MySQL / Redis，均按小内存收紧，见该文件头注释）；本机主流程不走它。
 
 ### 2.3 环境配置（.env）
 
-以 `server/.env.example` 为准（上游 Xboard 的 `.env.example` 同名同字段）。关键项：
+以 `server/.env.example` 为准。关键项：
 
 ```
-APP_NAME=XBoard            # 面板名称，安装后可在后台改
+APP_NAME=shtong             # 面板名称，安装后可在后台改
 APP_ENV=production
 APP_KEY=base64:...         # php artisan key:generate 生成；切勿与他人共用、切勿提交进仓库
 APP_DEBUG=false            # 生产环境必须为 false
@@ -171,7 +172,7 @@ APP_URL=https://shtong.example.com
 DB_CONNECTION=mysql        # 或 sqlite（安装时可选；本机建议用 MySQL，见 2.4 节）
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=xboard
+DB_DATABASE=shtong
 DB_USERNAME=root
 DB_PASSWORD=...
 
@@ -291,7 +292,7 @@ certbot --nginx -d shtong.example.com
 | Linux | ninja-build、libgtk-3-dev、libsecret-1-dev |
 | iOS | Xcode、Apple Developer Program 账号（见 3.4 节）；**本仓库未验证** |
 
-首次克隆必须带子模块（两个子模块：`core/Clash.Meta` 与 `plugins/prism_ui`，均为上游 fork）：
+首次克隆必须带子模块（三个子模块：`client/core/Clash.Meta` 与 `client/plugins/prism_ui`，均为上游 fork；`server/public/assets/admin` 为管理前端编译产物）：
 
 ```bash
 git clone --recursive https://github.com/qdshow3011/shtong.git
@@ -326,9 +327,9 @@ dart tool/package.dart linux --dry-run --arch arm64   # 只列出产物与步骤
 
 ### 3.4 iOS：脚手架、未验证（请勿当作已工作）
 
-- 上游 FlClash **没有 iOS 目标**（仓库中不存在 `ios/` 目录）；shtong 的 `client/ios/` 也**尚未建立**（截至本文档编写时，`client/` 目录内没有 `ios/`）。
+- 上游 FlClash **没有 iOS 目标**（仓库中不存在 `ios/` 目录）；shtong 的 `client/ios/` 已有脚手架（Runner + Network Extension 目标），但**未经 Mac 机器验证**。
 - 出 iOS 安装包（.ipa）需要：Apple Developer Program 账号（$99/年）、App ID + Network Extension 授权、签名证书与 provisioning profile、Xcode 构建流水线；且 iOS 代理类应用上架 App Store 有政策风险，通常只能走 TestFlight / 企业分发 / 自签（AltStore 等）。
-- **本仓库的 iOS 目标未经 Mac 机器验证——目前连脚手架都还没有。** CI 里的 iOS 任务是实验性的：仅当 `client/ios/Runner.xcodeproj/project.pbxproj` 存在时才运行，尝试 `flutter build ipa --no-codesign` 并把未签名 IPA 作为 artifact 上传，任务本身设为 `continue-on-error: true`，失败不影响整个发布流程。
+- **本仓库的 iOS 目标未经 Mac 机器验证——脚手架已有，但没跑过 `pod install`、没在 Xcode 打开过，mihomo 内核也未接入 iOS。** CI 里的 iOS 任务是实验性的：仅当 `client/ios/Runner.xcodeproj/project.pbxproj` 存在时才运行，尝试 `flutter build ipa --no-codesign` 并把未签名 IPA 作为 artifact 上传，任务本身设为 `continue-on-error: true`，失败不影响整个发布流程。
 - 在有人用真机 / TestFlight 验证通过之前，**不要向用户承诺 iOS 可用**。
 
 ### 3.5 CI 出包（打标签即发布）
