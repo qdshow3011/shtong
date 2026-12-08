@@ -470,11 +470,7 @@ class XboardTicket {
 }
 
 class XboardInviteCode {
-  const XboardInviteCode({
-    this.code = '',
-    this.status = 0,
-    this.createdAt = 0,
-  });
+  const XboardInviteCode({this.code = '', this.status = 0, this.createdAt = 0});
 
   factory XboardInviteCode.fromJson(Map<String, Object?> json) {
     return XboardInviteCode(
@@ -511,12 +507,14 @@ class XboardInviteInfo {
             ]
           : const [],
       invitedCount: stat is List && stat.isNotEmpty ? xboardAsInt(stat[0]) : 0,
-      commissionTotal: stat is List && stat.length > 1 ? xboardAsInt(stat[1]) : 0,
-      commissionPending: stat is List && stat.length > 2 ? xboardAsInt(stat[2]) : 0,
-      commissionRate: stat is List && stat.length > 3 ? xboardAsInt(stat[3]) : 0,
-      commissionAvailable: stat is List && stat.length > 4
-          ? xboardAsInt(stat[4])
-          : 0,
+      commissionTotal:
+          stat is List && stat.length > 1 ? xboardAsInt(stat[1]) : 0,
+      commissionPending:
+          stat is List && stat.length > 2 ? xboardAsInt(stat[2]) : 0,
+      commissionRate:
+          stat is List && stat.length > 3 ? xboardAsInt(stat[3]) : 0,
+      commissionAvailable:
+          stat is List && stat.length > 4 ? xboardAsInt(stat[4]) : 0,
     );
   }
 
