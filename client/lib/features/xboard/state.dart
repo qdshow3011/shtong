@@ -141,10 +141,7 @@ class Xboard extends _$Xboard {
       _authData = null;
     }
     _dropClient();
-    state = const XboardState().copyWith(
-      baseUrl: baseUrl,
-      initialized: true,
-    );
+    state = const XboardState().copyWith(baseUrl: baseUrl, initialized: true);
   }
 
   Future<void> _saveSession(String email, String token, String authData) async {
@@ -171,14 +168,23 @@ class Xboard extends _$Xboard {
     String? emailCode,
   }) async {
     final result = await _guarded(
-      () => _api().register(email, password, inviteCode: inviteCode, emailCode: emailCode),
+      () => _api().register(
+        email,
+        password,
+        inviteCode: inviteCode,
+        emailCode: emailCode,
+      ),
     );
     await _saveSession(email, result.token, result.authData);
     await refreshSubscribe();
     await refreshUserInfo();
   }
 
-  Future<void> forgetPassword(String email, String emailCode, String password) async {
+  Future<void> forgetPassword(
+    String email,
+    String emailCode,
+    String password,
+  ) async {
     await _guarded(() => _api().forget(email, emailCode, password));
   }
 
@@ -258,7 +264,9 @@ class Xboard extends _$Xboard {
   }
 
   Future<String> createOrder(int planId, String period, {String? couponCode}) {
-    return _guarded(() => _api().orderSave(planId, period, couponCode: couponCode));
+    return _guarded(
+      () => _api().orderSave(planId, period, couponCode: couponCode),
+    );
   }
 
   Future<XboardCheckoutResult> checkout(String tradeNo, int method) {
@@ -332,8 +340,9 @@ class Xboard extends _$Xboard {
         );
       }
     });
-    await ref
-        .read(profilesActionProvider.notifier)
-        .addProfileFromLink(subscribe.subscribeUrl, label: subscribe.plan?.name);
+    await ref.read(profilesActionProvider.notifier).addProfileFromLink(
+          subscribe.subscribeUrl,
+          label: subscribe.plan?.name,
+        );
   }
 }
