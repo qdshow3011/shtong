@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:shtong/common/common.dart';
 import 'package:shtong/features/form/form.dart';
+import 'package:shtong/l10n/l10n.dart';
+import 'package:shtong/state.dart';
 import 'package:shtong/ui/icons/icons.dart';
 import 'package:shtong/ui/ui.dart';
 import 'package:shtong/widgets/widgets.dart';
@@ -61,9 +63,9 @@ class _XboardAccountView extends ConsumerWidget {
     final notifier = ref.read(xboardProvider.notifier);
     return ListView(
       padding: context.listInsets.page().copyWith(
-        top: context.sectionsTopPadding,
-        bottom: 20 + context.bottomInset,
-      ),
+            top: context.sectionsTopPadding,
+            bottom: 20 + context.bottomInset,
+          ),
       children: [
         generateSection(
           title: appLocalizations.xboardAccount,
@@ -96,7 +98,9 @@ class _XboardAccountView extends ConsumerWidget {
               DecorationListItem(
                 title: Text(appLocalizations.xboardTraffic),
                 subtitle: Text(
-                  appLocalizations.xboardResetDay(subscribe.resetDay.toString()),
+                  appLocalizations.xboardResetDay(
+                    subscribe.resetDay.toString(),
+                  ),
                 ),
               ),
             if (subscribe?.deviceLimit != null)
@@ -151,10 +155,10 @@ class _XboardAccountView extends ConsumerWidget {
                 unawaited(
                   globalState.safeRun(
                     () => notifier.importSubscription().then(
-                      (_) => dialogs.showBanner(
-                        currentAppLocalizations.xboardImported,
-                      ),
-                    ),
+                          (_) => dialogs.showBanner(
+                            currentAppLocalizations.xboardImported,
+                          ),
+                        ),
                     silence: false,
                     title: appLocalizations.xboardImportSubscription,
                   ),
@@ -175,20 +179,18 @@ class _XboardAccountView extends ConsumerWidget {
                 );
               },
             ),
-            if (state.trafficLogs.isNotEmpty)
-              ...[
-                for (final log in state.trafficLogs.take(10))
-                  DecorationListItem(
-                    title: Text(
-                      DateTime.fromMillisecondsSinceEpoch(
-                        log.recordAt * 1000,
-                      ).show,
-                    ),
-                    trailing: Text(
-                      '↑ ${formatBytes(log.upload)}  ↓ ${formatBytes(log.download)}',
-                    ),
+            if (state.trafficLogs.isNotEmpty) ...[
+              for (final log in state.trafficLogs.take(10))
+                DecorationListItem(
+                  title: Text(
+                    DateTime.fromMillisecondsSinceEpoch(log.recordAt * 1000)
+                        .show,
                   ),
-              ],
+                  trailing: Text(
+                    '↑ ${formatBytes(log.upload)}  ↓ ${formatBytes(log.download)}',
+                  ),
+                ),
+            ],
             DecorationListItem(
               leading: const GlyphIcon(AppGlyphs.refresh),
               title: Text(appLocalizations.xboardTrafficLog),
