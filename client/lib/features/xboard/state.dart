@@ -340,7 +340,9 @@ class Xboard extends _$Xboard {
         );
       }
     });
-    await ref.read(profilesActionProvider.notifier).addProfileFromLink(
+    await ref
+        .read(profilesActionProvider.notifier)
+        .addProfileFromLink(
           subscribe.subscribeUrl,
           label: subscribe.plan?.name,
         );
