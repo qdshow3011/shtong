@@ -42,8 +42,8 @@ void main() {
   );
 
   test('an unusable lock path is reported, not thrown', () async {
-    SingleInstanceLock.resolvePath =
-        () async => join(home.path, 'missing-dir', 'Shtong.lock');
+    SingleInstanceLock.resolvePath = () async =>
+        join(home.path, 'missing-dir', 'Shtong.lock');
 
     expect(
       await SingleInstanceLock().acquire(),
@@ -63,8 +63,8 @@ void main() {
   });
 
   test('a failure to resolve the path is reported, not thrown', () async {
-    SingleInstanceLock.resolvePath =
-        () async => throw const FileSystemException('no home directory');
+    SingleInstanceLock.resolvePath = () async =>
+        throw const FileSystemException('no home directory');
 
     expect(await SingleInstanceLock().acquire(), isFalse);
   });
