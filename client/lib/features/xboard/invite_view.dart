@@ -70,9 +70,9 @@ class _XboardInviteViewState extends ConsumerState<XboardInviteView> {
         isLoading: invite == null && state.busy,
         child: ListView(
           padding: context.listInsets.page().copyWith(
-                top: context.sectionsTopPadding,
-                bottom: 20 + context.bottomInset,
-              ),
+            top: context.sectionsTopPadding,
+            bottom: 20 + context.bottomInset,
+          ),
           children: [
             if (invite != null)
               generateSection(
