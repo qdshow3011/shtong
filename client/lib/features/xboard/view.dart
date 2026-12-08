@@ -183,8 +183,9 @@ class _XboardAccountView extends ConsumerWidget {
               for (final log in state.trafficLogs.take(10))
                 DecorationListItem(
                   title: Text(
-                    DateTime.fromMillisecondsSinceEpoch(log.recordAt * 1000)
-                        .show,
+                    DateTime.fromMillisecondsSinceEpoch(
+                      log.recordAt * 1000,
+                    ).show,
                   ),
                   trailing: Text(
                     '↑ ${formatBytes(log.upload)}  ↓ ${formatBytes(log.download)}',
