@@ -88,9 +88,9 @@ class _XboardPlansViewState extends ConsumerState<XboardPlansView> {
         isLoading: state.plans.isEmpty && state.busy,
         child: ListView(
           padding: context.listInsets.page().copyWith(
-                top: context.sectionsTopPadding,
-                bottom: 20 + context.bottomInset,
-              ),
+            top: context.sectionsTopPadding,
+            bottom: 20 + context.bottomInset,
+          ),
           children: [
             for (final plan in state.plans)
               generateSection(
@@ -205,8 +205,9 @@ class _XboardOrderViewState extends ConsumerState<XboardOrderView> {
     final tradeNo = _tradeNo;
     if (tradeNo == null) return;
     await _run(() async {
-      final status =
-          await ref.read(xboardProvider.notifier).checkOrder(tradeNo);
+      final status = await ref
+          .read(xboardProvider.notifier)
+          .checkOrder(tradeNo);
       if (!mounted) return;
       setState(() => _status = status);
       if (status == 3) {
@@ -227,9 +228,9 @@ class _XboardOrderViewState extends ConsumerState<XboardOrderView> {
       isLoading: _busy || state.busy,
       body: ListView(
         padding: context.listInsets.page().copyWith(
-              top: context.sectionsTopPadding,
-              bottom: 20 + context.bottomInset,
-            ),
+          top: context.sectionsTopPadding,
+          bottom: 20 + context.bottomInset,
+        ),
         children: [
           generateSection(
             title: appLocalizations.xboardPlans,
