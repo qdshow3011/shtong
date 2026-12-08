@@ -20,11 +20,11 @@ Future<List<Rule>> _readGlobalRulesSlowly(Database db) async {
 }
 
 Rule _rule(int id) => Rule(
-      id: id,
-      ruleAction: RuleAction.DOMAIN,
-      content: '$id.example.com',
-      ruleTarget: 'DIRECT',
-    );
+  id: id,
+  ruleAction: RuleAction.DOMAIN,
+  content: '$id.example.com',
+  ruleTarget: 'DIRECT',
+);
 
 void main() {
   test(
