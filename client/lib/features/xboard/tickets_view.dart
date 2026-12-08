@@ -133,7 +133,7 @@ class _XboardTicketDetailViewState
       ref
           .read(xboardProvider.notifier)
           .refreshTicketDetail(widget.ticket.id)
-          .catchError((Object _) {}),
+          .catchError((Object _) => widget.ticket),
     );
   }
 
@@ -331,7 +331,7 @@ class _XboardNewTicketViewState extends ConsumerState<XboardNewTicketView> {
               value: _level,
               textBuilder: (level) => _levelLabel(level, appLocalizations),
               onChanged: (level) {
-                if (level != null) setState(() => _level = level);
+                setState(() => _level = level);
               },
             ),
             FormRow(
