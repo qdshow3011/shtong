@@ -64,12 +64,12 @@ void main() {
 
     test('tells the channels apart by version alone', () {
       String setup(String tag) => name(
-            ReleaseOs.windows,
-            ReleaseArch.amd64,
-            'exe',
-            form: ReleaseForm.setup,
-            version: releaseVersionOfTag(tag),
-          );
+        ReleaseOs.windows,
+        ReleaseArch.amd64,
+        'exe',
+        form: ReleaseForm.setup,
+        version: releaseVersionOfTag(tag),
+      );
 
       expect(setup('v0.9.5'), 'shtong-0.9.5-windows-amd64-setup.exe');
       expect(
