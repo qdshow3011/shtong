@@ -1,0 +1,41 @@
+display_name: 四海通
+package_name: shtong
+maintainer:
+  name: qdshow3011
+  email: shtong@example.com
+
+priority: optional
+section: x11
+installed_size: 6604
+essential: false
+icon: ./assets/images/icon.png
+
+dependencies:
+  - libsecret-1-0
+
+# The Helper unit is written on demand by the app, not at install time, so only
+# its teardown belongs here; the binary is already gone when postrm runs.
+postuninstall_scripts:
+  - 'case "${1:-}" in remove|purge) ;; *) exit 0 ;; esac'
+  - 'systemctl disable --now shtong-helper.service >/dev/null 2>&1 || true'
+  - 'rm -f /etc/systemd/system/shtong-helper.service'
+  - 'systemctl daemon-reload >/dev/null 2>&1 || true'
+
+supported_mime_type:
+  - x-scheme-handler/clash
+  - x-scheme-handler/clashmeta
+  - x-scheme-handler/shtong
+  - x-scheme-handler/flclash
+
+keywords:
+  - Shtong
+  - Clash
+  - ClashMeta
+  - Proxy
+
+generic_name: 四海通
+
+categories:
+  - Network
+
+startup_notify: true

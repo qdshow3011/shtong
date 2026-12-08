@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- glyph.svg geometry; the state shows only in the colors. -->
+<svg width="240" height="240" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+  <title>status_2</title>
+  <defs>
+    <linearGradient id="ring" x1="0" y1="38" x2="0" y2="186" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#726BF1"/>
+      <stop offset="1" stop-color="#5B5EE1"/>
+    </linearGradient>
+    <linearGradient id="bars" x1="0" y1="85" x2="0" y2="135" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4183F2"/>
+      <stop offset="1" stop-color="#1C76E0"/>
+    </linearGradient>
+    <linearGradient id="dot" x1="0" y1="176" x2="0" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#66B6F4"/>
+      <stop offset="1" stop-color="#4FA8E1"/>
+    </linearGradient>
+  </defs>
+  <circle cx="120" cy="112" r="54" fill="none" stroke="url(#ring)" stroke-width="20"/>
+  <rect x="89" y="85" width="62" height="12" rx="6" fill="url(#bars)"/>
+  <rect x="79" y="104" width="82" height="12" rx="6" fill="url(#bars)"/>
+  <rect x="89" y="123" width="62" height="12" rx="6" fill="url(#bars)"/>
+  <circle cx="120" cy="188" r="12" fill="url(#dot)"/>
+</svg>

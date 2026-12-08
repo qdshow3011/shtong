@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- shtong mark: ring (four seas) + three waves + dot. -->
+<svg width="240" height="240" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+  <title>glyph</title>
+  <defs>
+    <linearGradient id="ring" x1="0" y1="38" x2="0" y2="186" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0F766E"/>
+      <stop offset="1" stop-color="#155E75"/>
+    </linearGradient>
+    <linearGradient id="bars" x1="0" y1="85" x2="0" y2="135" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0891B2"/>
+      <stop offset="1" stop-color="#0E7490"/>
+    </linearGradient>
+    <linearGradient id="dot" x1="0" y1="176" x2="0" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2DD4BF"/>
+      <stop offset="1" stop-color="#14B8A6"/>
+    </linearGradient>
+  </defs>
+  <circle cx="120" cy="112" r="54" fill="none" stroke="url(#ring)" stroke-width="20"/>
+  <rect x="89" y="85" width="62" height="12" rx="6" fill="url(#bars)"/>
+  <rect x="79" y="104" width="82" height="12" rx="6" fill="url(#bars)"/>
+  <rect x="89" y="123" width="62" height="12" rx="6" fill="url(#bars)"/>
+  <circle cx="120" cy="188" r="12" fill="url(#dot)"/>
+</svg>

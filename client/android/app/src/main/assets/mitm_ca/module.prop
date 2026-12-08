@@ -1,0 +1,6 @@
+id=shtong_mitm_ca
+name=Shtong MITM CA
+version=1
+versionCode=1
+author=Shtong
+description=Adds Shtong's MITM certificate to the system's trusted CAs.

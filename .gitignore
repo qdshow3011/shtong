@@ -1,0 +1,95 @@
+# Build outputs
+dist/
+build/
+out/
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+*.snap
+*.app
+*.ipa
+*.dSYM.zip
+*.dSYM/
+
+# Android
+*.jks
+*.keystore
+local.properties
+client/android/.gradle/
+client/android/app/build/
+client/android/**/build/
+*.apk
+*.aab
+
+# Go
+*.test
+*.out
+
+# Rust
+target/
+**/*.rs.bk
+
+# Node / frontend
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnp.*
+.yarn/
+dist-ssr/
+*.local
+
+# PHP / Laravel (server/)
+server/vendor/
+server/node_modules/
+server/.env
+server/.env.backup
+server/.env.production
+server/storage/*.key
+server/storage/app/
+server/storage/framework/cache/
+server/storage/framework/sessions/
+server/storage/framework/views/
+server/storage/logs/
+server/bootstrap/cache/
+server/public/hot
+server/public/storage
+
+# Env & secrets (anywhere in the repo)
+.env
+.env.*
+!.env.example
+*.pem
+!client/core/Clash.Meta/test/config/*.pem
+*.key
+*.p12
+*.mobileprovision
+*.provisionprofile
+keystore.jks
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# IDE / editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Misc
+*.log
+*.tmp
+*.bak
+coverage/

@@ -1,0 +1,2 @@
+-keep class go.** { *; }
+-keep class io.shtong.app.core.mobile.** { *; }
