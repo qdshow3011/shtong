@@ -63,9 +63,9 @@ class _XboardAccountView extends ConsumerWidget {
     final notifier = ref.read(xboardProvider.notifier);
     return ListView(
       padding: context.listInsets.page().copyWith(
-            top: context.sectionsTopPadding,
-            bottom: 20 + context.bottomInset,
-          ),
+        top: context.sectionsTopPadding,
+        bottom: 20 + context.bottomInset,
+      ),
       children: [
         generateSection(
           title: appLocalizations.xboardAccount,
@@ -155,10 +155,10 @@ class _XboardAccountView extends ConsumerWidget {
                 unawaited(
                   globalState.safeRun(
                     () => notifier.importSubscription().then(
-                          (_) => dialogs.showBanner(
-                            currentAppLocalizations.xboardImported,
-                          ),
-                        ),
+                      (_) => dialogs.showBanner(
+                        currentAppLocalizations.xboardImported,
+                      ),
+                    ),
                     silence: false,
                     title: appLocalizations.xboardImportSubscription,
                   ),
