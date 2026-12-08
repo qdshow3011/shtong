@@ -57,9 +57,9 @@ class _XboardOrdersViewState extends ConsumerState<XboardOrdersView> {
         isLoading: state.orders.isEmpty && state.busy,
         child: ListView(
           padding: context.listInsets.page().copyWith(
-                top: context.sectionsTopPadding,
-                bottom: 20 + context.bottomInset,
-              ),
+            top: context.sectionsTopPadding,
+            bottom: 20 + context.bottomInset,
+          ),
           children: [
             generateSection(
               items: [
@@ -144,9 +144,9 @@ class _XboardOrderDetailViewState extends ConsumerState<XboardOrderDetailView> {
       isLoading: _busy,
       body: ListView(
         padding: context.listInsets.page().copyWith(
-              top: context.sectionsTopPadding,
-              bottom: 20 + context.bottomInset,
-            ),
+          top: context.sectionsTopPadding,
+          bottom: 20 + context.bottomInset,
+        ),
         children: [
           generateSection(
             items: [
