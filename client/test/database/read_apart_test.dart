@@ -20,11 +20,11 @@ Future<List<Rule>> _readGlobalRulesSlowly(Database db) async {
 }
 
 Rule _rule(int id) => Rule(
-  id: id,
-  ruleAction: RuleAction.DOMAIN,
-  content: '$id.example.com',
-  ruleTarget: 'DIRECT',
-);
+      id: id,
+      ruleAction: RuleAction.DOMAIN,
+      content: '$id.example.com',
+      ruleTarget: 'DIRECT',
+    );
 
 void main() {
   test(
@@ -98,9 +98,7 @@ void main() {
   test(
     'readApart maps proxy groups with JSON definitions on file DB',
     () async {
-      final dir = await Directory.systemTemp.createTemp(
-        'shtong_groups_apart_',
-      );
+      final dir = await Directory.systemTemp.createTemp('shtong_groups_apart_');
       addTearDown(() => dir.delete(recursive: true));
       final file = File('${dir.path}/test.sqlite');
       final db = Database.onFile(file);
