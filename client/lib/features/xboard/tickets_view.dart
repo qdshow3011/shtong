@@ -66,9 +66,9 @@ class _XboardTicketsViewState extends ConsumerState<XboardTicketsView> {
         isLoading: state.tickets.isEmpty && state.busy,
         child: ListView(
           padding: context.listInsets.page().copyWith(
-                top: context.sectionsTopPadding,
-                bottom: 20 + context.bottomInset,
-              ),
+            top: context.sectionsTopPadding,
+            bottom: 20 + context.bottomInset,
+          ),
           children: [
             generateSection(
               items: [
@@ -179,9 +179,9 @@ class _XboardTicketDetailViewState
       isLoading: _saving,
       body: ListView(
         padding: context.listInsets.page().copyWith(
-              top: context.sectionsTopPadding,
-              bottom: 20 + context.bottomInset,
-            ),
+          top: context.sectionsTopPadding,
+          bottom: 20 + context.bottomInset,
+        ),
         children: [
           generateSection(
             items: [
@@ -286,7 +286,9 @@ class _XboardNewTicketViewState extends ConsumerState<XboardNewTicketView> {
       _error = null;
     });
     try {
-      await ref.read(xboardProvider.notifier).saveTicket(
+      await ref
+          .read(xboardProvider.notifier)
+          .saveTicket(
             _subjectController.text.trim(),
             _level,
             _messageController.text.trim(),
