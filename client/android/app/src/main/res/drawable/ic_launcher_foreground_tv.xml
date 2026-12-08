@@ -7,7 +7,7 @@
     <group android:scaleX="0.9"
            android:scaleY="0.9"
            android:translateX="12"
-           android:translateY="12">
+           android:translateY="8.4">
         <path
                 android:pathData="M66,112 a54,54 0 1,1 108,0 a54,54 0 1,1 -108,0"
                 android:strokeWidth="20"
