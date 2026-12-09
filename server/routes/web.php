@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\File;
 */
 
 
-Route::get('/', function (Request $request) {
+$dashboard = function (Request $request) {
     if (admin_setting('app_url') && admin_setting('safe_mode_enable', 0)) {
         $requestHost = $request->getHost();
         $configHost = parse_url(admin_setting('app_url'), PHP_URL_HOST);
@@ -71,7 +71,18 @@ Route::get('/', function (Request $request) {
         ]);
         abort(500, '主题加载失败');
     }
+};
+
+Route::get('/', function () {
+    return view('landing', [
+        'admin_path' => admin_setting('secure_path', admin_setting('frontend_admin_path', hash('crc32b', config('app.key')))),
+    ]);
 });
+
+foreach (['dashboard', 'login', 'register', 'forgetpassword', 'plan', 'order', 'node', 'traffic', 'invite', 'knowledge', 'ticket', 'profile'] as $path) {
+    Route::get('/' . $path, $dashboard);
+    Route::get('/' . $path . '/{any}', $dashboard)->where('any', '.*');
+}
 
 //TODO:: 兼容
 Route::get('/' . admin_setting('secure_path', admin_setting('frontend_admin_path', hash('crc32b', config('app.key')))), function () {
