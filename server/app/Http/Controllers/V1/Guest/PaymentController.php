@@ -17,7 +17,15 @@ class PaymentController extends Controller
         HookManager::call('payment.notify.before', [$method, $uuid, $request]);
         try {
             $paymentService = new PaymentService($method, null, $uuid);
-            $verify = $paymentService->notify($request->input());
+            $verify = $paymentService->notify($request->input(), [
+                'raw_body' => $request->getContent(),
+                'headers' => [
+                    'wechatpay-timestamp' => $request->header('Wechatpay-Timestamp'),
+                    'wechatpay-nonce' => $request->header('Wechatpay-Nonce'),
+                    'wechatpay-signature' => $request->header('Wechatpay-Signature'),
+                    'wechatpay-serial' => $request->header('Wechatpay-Serial'),
+                ],
+            ]);
             if (!$verify) {
                 HookManager::call('payment.notify.failed', [$method, $uuid, $request]);
                 return $this->fail([422, 'verify error']);

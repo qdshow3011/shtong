@@ -68,7 +68,7 @@ class PaymentService
         throw new ApiException('payment method is unavailable');
     }
 
-    public function notify($params)
+    public function notify($params, $context = null)
     {
         // Forms may preview another plugin; callbacks must use the configured verifier.
         if ($this->configuredMethod !== $this->method) {
@@ -76,7 +76,7 @@ class PaymentService
         }
         if (!$this->config['enable'])
             throw new ApiException('gate is not enable');
-        return $this->payment->notify($params);
+        return $this->payment->notify($params, $context);
     }
 
     public function pay($order)

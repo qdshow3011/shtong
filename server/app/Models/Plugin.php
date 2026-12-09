@@ -36,6 +36,7 @@ class Plugin extends Model
         'coinbase',       // Coinbase
         'coin_payments',  // CoinPayments
         'mgate',          // MGate
+        'wechat_pay',     // WechatPay
         'telegram',       // Telegram
     ];
 

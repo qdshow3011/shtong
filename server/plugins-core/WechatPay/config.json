@@ -1,0 +1,8 @@
+{
+    "name": "WechatPay",
+    "code": "wechat_pay",
+    "type": "payment",
+    "version": "1.0.0",
+    "description": "微信支付 APIv3 Native 扫码支付插件",
+    "author": "BestHubs"
+}
