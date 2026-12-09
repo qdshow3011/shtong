@@ -373,7 +373,7 @@ class General extends AbstractProtocol
         $name = rawurlencode($server['name']);
         $addr = Helper::wrapIPv6($server['host']);
         $port = $server['port'];
-        $uuid = $password; // v2rayN格式里，uuid和password都是密码部分
+        $uuid = data_get($server, 'upstream_uuid') ?: $password;
         $pass = $password;
 
         $queryParams = [];
@@ -441,7 +441,8 @@ class General extends AbstractProtocol
     public static function buildSocks($password, $server)
     {
         $name = rawurlencode($server['name']);
-        $credentials = base64_encode("{$password}:{$password}");
+        $username = data_get($server, 'upstream_username') ?: $password;
+        $credentials = base64_encode("{$username}:{$password}");
         $addr = Helper::wrapIPv6($server['host']);
         return "socks://{$credentials}@{$addr}:{$server['port']}#{$name}\r\n";
     }
@@ -451,7 +452,8 @@ class General extends AbstractProtocol
         $protocol_settings = data_get($server, 'protocol_settings', []);
         $name = rawurlencode($server['name']);
         $addr = Helper::wrapIPv6($server['host']);
-        $credentials = base64_encode("{$password}:{$password}");
+        $username = data_get($server, 'upstream_username') ?: $password;
+        $credentials = base64_encode("{$username}:{$password}");
 
         $params = [];
         if (data_get($protocol_settings, 'tls')) {

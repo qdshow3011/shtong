@@ -174,7 +174,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get silentLaunch => 'Lancement silencieux';
 
   @override
-  String get autoRun => 'Démarrage automatique';
+  String get autoRun => 'Se connecter au lancement';
 
   @override
   String get autoRunDesc =>
@@ -4338,211 +4338,493 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Les conditions d’un même champ en demandent une seule, celles de champs différents toutes.';
+
   @override
   String get xboard => 'Xboard';
+
   @override
   String get xboardPanelUrl => 'Panel URL';
+
   @override
   String get xboardPanelUrlHint => 'https://panel.example.com';
+
   @override
   String get xboardEmail => 'Email';
+
   @override
   String get xboardPassword => 'Password';
+
   @override
   String get xboardLogin => 'Log in';
+
   @override
   String get xboardRegister => 'Register';
+
   @override
   String get xboardForgetPassword => 'Forgot password';
+
   @override
   String get xboardLogout => 'Log out';
+
   @override
   String get xboardNotLoggedIn => 'Not logged in';
+
   @override
   String get xboardAccount => 'Account';
+
   @override
   String get xboardTraffic => 'Traffic';
+
   @override
   String get xboardTrafficLog => 'Traffic log';
+
   @override
   String get xboardDeviceLimit => 'Device limit';
+
   @override
   String get xboardSpeedLimit => 'Speed limit';
+
   @override
   String get xboardBalance => 'Balance';
+
   @override
   String get xboardCommissionBalance => 'Commission balance';
+
   @override
   String get xboardPlan => 'Plan';
+
   @override
   String get xboardNoPlan => 'No plan';
+
   @override
   String get xboardPlans => 'Plans';
+
   @override
   String get xboardBuy => 'Buy';
+
   @override
   String get xboardPeriod => 'Period';
+
   @override
   String get xboardPeriodMonthly => 'Monthly';
+
   @override
   String get xboardPeriodQuarterly => 'Quarterly';
+
   @override
   String get xboardPeriodHalfYearly => 'Half-yearly';
+
   @override
   String get xboardPeriodYearly => 'Yearly';
+
   @override
   String get xboardPeriodTwoYearly => '2 years';
+
   @override
   String get xboardPeriodThreeYearly => '3 years';
+
   @override
   String get xboardPeriodOnetime => 'One-time';
+
   @override
   String get xboardPeriodResetTraffic => 'Traffic reset';
+
   @override
   String get xboardSoldOut => 'Sold out';
+
   @override
   String get xboardOrders => 'Orders';
+
   @override
   String get xboardOrderStatusPending => 'Pending payment';
+
   @override
   String get xboardOrderStatusProcessing => 'Processing';
+
   @override
   String get xboardOrderStatusCancelled => 'Cancelled';
+
   @override
   String get xboardOrderStatusCompleted => 'Completed';
+
   @override
   String get xboardOrderStatusCredited => 'Credited';
+
   @override
   String get xboardOrderPay => 'Pay';
+
   @override
   String get xboardOrderCheck => 'Check status';
+
   @override
   String get xboardOrderCancel => 'Cancel order';
+
   @override
   String get xboardOrderPaid => 'Paid';
+
   @override
   String get xboardOrderUnpaid => 'Unpaid';
+
   @override
   String get xboardPaymentMethod => 'Payment method';
+
   @override
   String get xboardOpenPayment => 'Open payment page';
+
   @override
   String get xboardCopyPaymentLink => 'Copy payment link';
+
   @override
   String get xboardNodes => 'Nodes';
+
   @override
   String get xboardNodeOnline => 'Online';
+
   @override
   String get xboardNodeOffline => 'Offline';
+
   @override
-  String get xboardNodeMetaOnly => 'Node connection details come from the subscription; this list shows status only.';
+  String get xboardNodeMetaOnly =>
+      'Node connection details come from the subscription; this list shows status only.';
+
   @override
   String get xboardNodesEmpty => 'No nodes — check that the plan is active.';
+
   @override
   String get xboardTickets => 'Tickets';
+
   @override
   String get xboardTicketNew => 'New ticket';
+
   @override
   String get xboardTicketSubject => 'Subject';
+
   @override
   String get xboardTicketMessage => 'Message';
+
   @override
   String get xboardTicketReply => 'Reply';
+
   @override
   String get xboardTicketClose => 'Close ticket';
+
   @override
   String get xboardTicketOpen => 'Open';
+
   @override
   String get xboardTicketClosed => 'Closed';
+
   @override
   String get xboardTicketEmpty => 'No tickets yet';
+
   @override
   String get xboardTicketLevelLow => 'Low';
+
   @override
   String get xboardTicketLevelMedium => 'Medium';
+
   @override
   String get xboardTicketLevelHigh => 'High';
+
   @override
   String get xboardInvite => 'Invite';
+
   @override
   String get xboardInviteCode => 'Invite code';
+
   @override
   String get xboardInviteGenerate => 'Generate code';
+
   @override
   String get xboardInviteInvited => 'Invited';
+
   @override
   String get xboardInviteCommission => 'Commission';
+
   @override
   String get xboardInviteRate => 'Commission rate';
+
   @override
   String get xboardInviteCopy => 'Copy code';
+
   @override
   String get xboardImportSubscription => 'Import subscription';
+
   @override
-  String get xboardImportSubscriptionDesc => 'Add the panel subscription as a profile.';
+  String get xboardImportSubscriptionDesc =>
+      'Add the panel subscription as a profile.';
+
   @override
   String get xboardImported => 'Subscription imported';
+
   @override
   String get xboardEmailCode => 'Email code';
+
   @override
   String get xboardSendCode => 'Send code';
+
   @override
   String get xboardInviteCodeOptional => 'Invite code (optional)';
+
   @override
   String get xboardNewPassword => 'New password';
+
   @override
   String get xboardResetPassword => 'Reset password';
+
   @override
   String get xboardRefresh => 'Refresh';
+
   @override
   String get xboardTotal => 'Total';
+
   @override
   String get xboardHandlingFee => 'Handling fee';
+
   @override
   String get xboardOrderNumber => 'Order no.';
+
   @override
   String get xboardCreatedAt => 'Created';
+
   @override
   String get xboardLoginRequired => 'Log in to the panel first';
+
   @override
   String get xboardPanelRequired => 'Set the panel URL first';
+
   @override
-  String get xboardInvalidPanelUrl => 'Enter a valid panel URL, starting with http:// or https://';
+  String get xboardInvalidPanelUrl =>
+      'Enter a valid panel URL, starting with http:// or https://';
+
   @override
   String get xboardUnlimited => 'Unlimited';
+
   @override
   String get xboardGuestPlans => 'Plans (guest)';
+
   @override
   String get xboardRate => 'Rate';
+
   @override
   String get xboardLastCheck => 'Last check';
+
   @override
   String get xboardSend => 'Send';
+
   @override
   String get xboardLevel => 'Level';
+
   @override
   String get xboardYou => 'You';
+
   @override
   String get xboardAdmin => 'Support';
+
   @override
-  String get xboardConfirmLogout => 'Log out of the panel? The subscription profile stays.';
+  String get xboardConfirmLogout =>
+      'Log out of the panel? The subscription profile stays.';
+
   @override
   String get xboardResetSubscription => 'Reset subscription';
-  @override
-  String get xboardResetSubscriptionTip => 'Resetting invalidates the current subscription link immediately.';
-  @override
-  String get xboardPasswordTooShort => 'Password must be at least 8 characters';
-  @override
-  String get xboardOrderStatus => 'Status';
 
+  @override
+  String get xboardResetSubscriptionTip =>
+      'Resetting invalidates the current subscription link immediately.';
 
   @override
   String xboardLoggedInAs(String email) {
     return 'Logged in as $email';
   }
+
   @override
   String xboardResetDay(String days) {
     return 'Resets in $days days';
   }
 
+  @override
+  String get xboardPasswordTooShort => 'Password must be at least 8 characters';
+
+  @override
+  String get xboardOrderStatus => 'Status';
+
+  @override
+  String get quickConnect => 'Connexion rapide';
+
+  @override
+  String get quickConnectDesc =>
+      'Compte, mode, nœud actuel et diagnostic au même endroit';
+
+  @override
+  String get modeSmartRouting => 'Routage intelligent';
+
+  @override
+  String get modeSmartRoutingDesc =>
+      'Seul le trafic nécessitant le proxy passe par un nœud ; le reste est direct.';
+
+  @override
+  String get modeGlobalProxy => 'Proxy global';
+
+  @override
+  String get modeGlobalProxyDesc =>
+      'Tout le trafic passe par le nœud sélectionné.';
+
+  @override
+  String get modeDirectConnection => 'Direct';
+
+  @override
+  String get modeDirectConnectionDesc => 'Aucun nœud proxy n’est utilisé.';
+
+  @override
+  String get manualSelection => 'Sélection manuelle';
+
+  @override
+  String get manualSelectionDesc => 'Choisissez un nœud vous-même.';
+
+  @override
+  String currentSelection(String group, String node) {
+    return '$group · $node';
+  }
+
+  @override
+  String get noCurrentNode => 'Aucun nœud actuel';
+
+  @override
+  String get accountSummarySignedOut =>
+      'Non connecté. Connectez-vous pour importer votre abonnement.';
+
+  @override
+  String get accountSummaryNoPlan =>
+      'Connecté, mais aucun forfait actif trouvé.';
+
+  @override
+  String accountSummaryPlan(String plan, String remaining, String expire) {
+    return '$plan · reste $remaining · expire $expire';
+  }
+
+  @override
+  String get quickImportOrUpdate => 'Importer / mettre à jour l’abonnement';
+
+  @override
+  String get quickLoginToImport => 'Se connecter pour importer';
+
+  @override
+  String get diagnostics => 'Diagnostic';
+
+  @override
+  String get diagnosticsDesc =>
+      'Panneau, abonnement, nœud, DNS, prise en charge et ports locaux';
+
+  @override
+  String get diagnosticPanel => 'Panneau';
+
+  @override
+  String get diagnosticSubscription => 'Abonnement';
+
+  @override
+  String get diagnosticNodeDelay => 'Latence du nœud actuel';
+
+  @override
+  String get diagnosticDns => 'DNS';
+
+  @override
+  String get diagnosticTakeover => 'Proxy système / TUN';
+
+  @override
+  String get diagnosticLocalPorts => 'Ports locaux';
+
+  @override
+  String get diagnosticReady => 'Prêt';
+
+  @override
+  String get diagnosticAttention => 'À vérifier';
+
+  @override
+  String get diagnosticUnknown => 'Pas encore vérifié';
+
+  @override
+  String get diagnosticPanelReady => 'Connecté au panneau';
+
+  @override
+  String get diagnosticPanelLogin => 'Panneau défini, non connecté';
+
+  @override
+  String get diagnosticPanelMissingUrl => 'Aucune adresse de panneau';
+
+  @override
+  String get diagnosticSubscriptionReady =>
+      'Un profil d’abonnement est disponible';
+
+  @override
+  String get diagnosticSubscriptionMissing => 'Aucun profil d’abonnement';
+
+  @override
+  String diagnosticDelayValue(String delay) {
+    return '$delay ms';
+  }
+
+  @override
+  String get diagnosticDelayUnknown => 'Lancez un test de latence';
+
+  @override
+  String get diagnosticDelayTimeout => 'Le dernier test a expiré';
+
+  @override
+  String get diagnosticDnsOn => 'Le DNS est activé';
+
+  @override
+  String get diagnosticDnsOff => 'Le DNS est désactivé';
+
+  @override
+  String diagnosticTakeoverValue(String systemProxy, String tun) {
+    return 'Proxy système $systemProxy · TUN $tun';
+  }
+
+  @override
+  String diagnosticPortsValue(String mixed, String socks) {
+    return 'HTTP/SOCKS5 $mixed · SOCKS $socks';
+  }
+
+  @override
+  String get diagnosticNextLogin => 'Ensuite : connectez-vous au panneau.';
+
+  @override
+  String get diagnosticNextImport =>
+      'Ensuite : importez ou mettez à jour l’abonnement.';
+
+  @override
+  String get diagnosticNextStart =>
+      'Ensuite : démarrez la connexion puis revérifiez.';
+
+  @override
+  String get diagnosticNextDelayTest =>
+      'Ensuite : testez la latence ou choisissez un autre nœud.';
+
+  @override
+  String get diagnosticNextTakeover =>
+      'Ensuite : activez le proxy système ou TUN si les apps doivent l’utiliser.';
+
+  @override
+  String get diagnosticNextDns =>
+      'Ensuite : activez le DNS si les noms ne se résolvent pas.';
+
+  @override
+  String get diagnosticNextAllGood => 'Tout semble prêt.';
+
+  @override
+  String get favoriteProxy => 'Marquer le nœud favori';
+
+  @override
+  String get unfavoriteProxy => 'Retirer des favoris';
+
+  @override
+  String get favorite => 'Favori';
+
+  @override
+  String get recentUse => 'Récent';
+
+  @override
+  String proxyRate(String rate) {
+    return 'Taux $rate×';
+  }
 }

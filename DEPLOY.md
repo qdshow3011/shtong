@@ -275,6 +275,18 @@ certbot --nginx -d shtong.example.com
 - 节点↔面板通信协议（UniProxy、ShadowsocksTidalab、TrojanTidalab、V2 handshake/report、机器 nodes/status）由节点侧调用，部署时只需保证节点能连通面板域名、Token 正确；节点在线状态按 5 分钟心跳判定。
 - 部署模式有节点模式、机器模式、独立模式；单进程可绑定多个面板/节点（多实例），按 Xboard-Node 文档选择。
 
+### 2.10 上游订阅导入（粘贴订阅链接自动导入节点）
+
+服务端支持把合法取得且允许导入的上游订阅链接导入为面板节点。后台前端源码不在本仓库内（只有编译产物），当前先交付后台 API；前端接入时在节点管理中增加“上游订阅”入口即可。
+
+- 接口分组：`server/upstream-subscription`（位于管理安全路径下，沿用后台鉴权）。
+- 流程：先调用 `preview` 粘贴链接预览脱敏节点清单；确认权限组、倍率、标签、显示状态后调用 `import` 落库；已保存的订阅源可调用 `sync` 手动同步，也可设置 `sync_interval_minutes` 后由调度器自动同步。`sync_interval_minutes` 为空或 0 时默认不自动同步。
+- 支持格式：Clash/Mihomo YAML 的 `proxies`、base64 URI 列表、明文 URI 列表；节点类型支持 shadowsocks、vmess、vless、trojan、hysteria/hysteria2、tuic、anytls，以及可映射的 socks/http。
+- 默认策略：预览不落库且不返回节点凭据；按订阅源与节点指纹去重更新；更新默认保留已有排序、显示、启用、倍率与权限组；上游消失的节点默认不删除、不禁用，只有显式传 `disable_missing=true` 才禁用；删除订阅源默认保留已导入节点并解除来源关联，只有显式传 `delete_nodes=true` 才删除节点。
+- 安全：订阅链接等同密码，加密存入数据库，接口只回显脱敏 host 提示；抓取只允许 http/https，并做私网/保留地址拦截、重定向复检、超时与响应体/节点数限制。不要把真实订阅链接、账号或密码写进聊天、仓库、文档或日志。
+- 授权提醒：导入面板分发意味着面板用户会拿到上游节点凭据并共享上游流量与设备限制；只导入自有、采购或明确允许分发的节点。仅自用时优先在客户端导入订阅，不要导入面板。
+- 部署注意：上线前先备份数据库，再运行 `php artisan migrate`；确认 cron 已每分钟运行 `php artisan schedule:run`，定时同步命令为 `php artisan upstream-subscriptions:sync`。
+
 ---
 
 ## 三、客户端构建（五端）

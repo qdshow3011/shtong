@@ -44,12 +44,24 @@ extension DnsQueryInitiatorL10n on DnsQueryInitiator {
 }
 
 extension ModeL10n on Mode {
+  /// Plain-language mode names. The underlying [Mode] values, and therefore
+  /// the core behavior, are unchanged: rule is smart routing, global sends
+  /// everything through the node, and direct uses no node.
   String get label {
     final appLocalizations = currentAppLocalizations;
     return switch (this) {
-      Mode.rule => appLocalizations.rule,
-      Mode.global => appLocalizations.global,
-      Mode.direct => appLocalizations.direct,
+      Mode.rule => appLocalizations.modeSmartRouting,
+      Mode.global => appLocalizations.modeGlobalProxy,
+      Mode.direct => appLocalizations.modeDirectConnection,
+    };
+  }
+
+  String get description {
+    final appLocalizations = currentAppLocalizations;
+    return switch (this) {
+      Mode.rule => appLocalizations.modeSmartRoutingDesc,
+      Mode.global => appLocalizations.modeGlobalProxyDesc,
+      Mode.direct => appLocalizations.modeDirectConnectionDesc,
     };
   }
 }

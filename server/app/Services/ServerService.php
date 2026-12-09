@@ -74,7 +74,17 @@ class ServerService
             } else {
                 $server->port = (int) $server->port;
             }
-            $server->password = $server->generateServerPassword($user);
+            $upstreamCredential = $server->upstreamCredentialData();
+            if ($upstreamCredential) {
+                $server->password = $upstreamCredential['password']
+                    ?? $upstreamCredential['uuid']
+                    ?? $upstreamCredential['username']
+                    ?? $server->generateServerPassword($user);
+                $server->upstream_username = $upstreamCredential['username'] ?? null;
+                $server->upstream_uuid = $upstreamCredential['uuid'] ?? null;
+            } else {
+                $server->password = $server->generateServerPassword($user);
+            }
             $server->rate = $server->getCurrentRate();
             return $server;
         })->toArray();

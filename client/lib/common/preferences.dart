@@ -143,6 +143,28 @@ class Preferences {
     await preferences?.remove('xboardSubscribeToken');
   }
 
+  /// Favorite and recent proxy names for the node list. Names only, kept
+  /// apart from every credential above.
+  Future<List<String>?> getFavoriteProxies() async {
+    final preferences = await _store.value;
+    return preferences?.getStringList('favoriteProxies');
+  }
+
+  Future<void> saveFavoriteProxies(List<String> names) async {
+    final preferences = await _store.value;
+    await preferences?.setStringList('favoriteProxies', names);
+  }
+
+  Future<List<String>?> getRecentProxies() async {
+    final preferences = await _store.value;
+    return preferences?.getStringList('recentProxies');
+  }
+
+  Future<void> saveRecentProxies(List<String> names) async {
+    final preferences = await _store.value;
+    await preferences?.setStringList('recentProxies', names);
+  }
+
   Future<Map<String, Object?>?> getConfigMap() async {
     try {
       final preferences = await _store.value;

@@ -232,7 +232,7 @@ void main() {
         .where((item) => item['checked'] == true)
         .map((item) => item['label'])
         .toList();
-    expect(checkedModes, contains(currentAppLocalizations.global));
+    expect(checkedModes, contains(currentAppLocalizations.modeGlobalProxy));
   });
 
   test('sends icon, tooltip and menu in a single show call', () async {

@@ -9,6 +9,8 @@ import 'package:collection/collection.dart';
 import 'package:shtong/common/common.dart';
 import 'package:shtong/database/database.dart';
 import 'package:shtong/enum/enum.dart';
+import 'package:shtong/features/quick_connect/logic.dart';
+import 'package:shtong/features/quick_connect/state.dart';
 import 'package:shtong/models/models.dart';
 import 'package:shtong/ui/ui.dart';
 import 'package:flutter/foundation.dart' show compute;

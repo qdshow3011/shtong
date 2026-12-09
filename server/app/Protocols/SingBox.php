@@ -162,7 +162,7 @@ class SingBox extends AbstractProtocol
                 $proxies[] = $hysteriaConfig;
             }
             if ($item['type'] === Server::TYPE_TUIC) {
-                $tuicConfig = $this->buildTuic($this->user['uuid'], $item);
+                $tuicConfig = $this->buildTuic($item['password'], $item);
                 $proxies[] = $tuicConfig;
             }
             if ($item['type'] === Server::TYPE_ANYTLS) {
@@ -170,11 +170,11 @@ class SingBox extends AbstractProtocol
                 $proxies[] = $anytlsConfig;
             }
             if ($item['type'] === Server::TYPE_SOCKS) {
-                $socksConfig = $this->buildSocks($this->user['uuid'], $item);
+                $socksConfig = $this->buildSocks($item['password'], $item);
                 $proxies[] = $socksConfig;
             }
             if ($item['type'] === Server::TYPE_HTTP) {
-                $httpConfig = $this->buildHttp($this->user['uuid'], $item);
+                $httpConfig = $this->buildHttp($item['password'], $item);
                 $proxies[] = $httpConfig;
             }
         }
@@ -758,7 +758,7 @@ class SingBox extends AbstractProtocol
         if (data_get($protocol_settings, 'version') === 4) {
             $array['token'] = $password;
         } else {
-            $array['uuid'] = $password;
+            $array['uuid'] = data_get($server, 'upstream_uuid') ?: $password;
             $array['password'] = $password;
         }
 
@@ -798,7 +798,7 @@ class SingBox extends AbstractProtocol
             'server' => $server['host'],
             'server_port' => $server['port'],
             'version' => '5', // 默认使用 socks5
-            'username' => $password,
+            'username' => data_get($server, 'upstream_username') ?: $password,
             'password' => $password,
         ];
 
@@ -817,7 +817,7 @@ class SingBox extends AbstractProtocol
             'tag' => $server['name'],
             'server' => $server['host'],
             'server_port' => $server['port'],
-            'username' => $password,
+            'username' => data_get($server, 'upstream_username') ?: $password,
             'password' => $password,
         ];
 

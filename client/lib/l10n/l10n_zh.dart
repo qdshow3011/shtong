@@ -174,10 +174,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get silentLaunch => '静默启动';
 
   @override
-  String get autoRun => '自动运行';
+  String get autoRun => '启动后自动连接';
 
   @override
-  String get autoRunDesc => '自动运行会在打开应用时启动代理。';
+  String get autoRunDesc => '启动后自动连接会在打开应用时启动代理。';
 
   @override
   String get logcat => '日志捕获';
@@ -4036,211 +4036,476 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get httpConditionTip => '同一字段的条件满足其一即可，不同字段的都要满足。';
+
   @override
   String get xboard => 'Xboard 账号';
+
   @override
   String get xboardPanelUrl => '面板地址';
+
   @override
   String get xboardPanelUrlHint => 'https://面板域名';
+
   @override
   String get xboardEmail => '邮箱';
+
   @override
   String get xboardPassword => '密码';
+
   @override
   String get xboardLogin => '登录';
+
   @override
   String get xboardRegister => '注册';
+
   @override
   String get xboardForgetPassword => '忘记密码';
+
   @override
   String get xboardLogout => '退出登录';
+
   @override
   String get xboardNotLoggedIn => '未登录';
+
   @override
   String get xboardAccount => '账号';
+
   @override
   String get xboardTraffic => '流量';
+
   @override
   String get xboardTrafficLog => '流量记录';
+
   @override
   String get xboardDeviceLimit => '设备数限制';
+
   @override
   String get xboardSpeedLimit => '限速';
+
   @override
   String get xboardBalance => '余额';
+
   @override
   String get xboardCommissionBalance => '佣金余额';
+
   @override
   String get xboardPlan => '套餐';
+
   @override
   String get xboardNoPlan => '无套餐';
+
   @override
   String get xboardPlans => '套餐';
+
   @override
   String get xboardBuy => '购买';
+
   @override
   String get xboardPeriod => '周期';
+
   @override
   String get xboardPeriodMonthly => '包月';
+
   @override
   String get xboardPeriodQuarterly => '包季';
+
   @override
   String get xboardPeriodHalfYearly => '半年';
+
   @override
   String get xboardPeriodYearly => '包年';
+
   @override
   String get xboardPeriodTwoYearly => '两年';
+
   @override
   String get xboardPeriodThreeYearly => '三年';
+
   @override
   String get xboardPeriodOnetime => '一次性';
+
   @override
   String get xboardPeriodResetTraffic => '流量重置';
+
   @override
   String get xboardSoldOut => '已售罄';
+
   @override
   String get xboardOrders => '订单';
+
   @override
   String get xboardOrderStatusPending => '待支付';
+
   @override
   String get xboardOrderStatusProcessing => '开通中';
+
   @override
   String get xboardOrderStatusCancelled => '已取消';
+
   @override
   String get xboardOrderStatusCompleted => '已完成';
+
   @override
   String get xboardOrderStatusCredited => '已折抵';
+
   @override
   String get xboardOrderPay => '去支付';
+
   @override
   String get xboardOrderCheck => '查询状态';
+
   @override
   String get xboardOrderCancel => '取消订单';
+
   @override
   String get xboardOrderPaid => '已支付';
+
   @override
   String get xboardOrderUnpaid => '未支付';
+
   @override
   String get xboardPaymentMethod => '支付方式';
+
   @override
   String get xboardOpenPayment => '打开支付页面';
+
   @override
   String get xboardCopyPaymentLink => '复制支付链接';
+
   @override
   String get xboardNodes => '节点';
+
   @override
   String get xboardNodeOnline => '在线';
+
   @override
   String get xboardNodeOffline => '离线';
+
   @override
   String get xboardNodeMetaOnly => '节点连接信息来自订阅，这里仅显示状态。';
+
   @override
   String get xboardNodesEmpty => '暂无节点，请确认套餐有效。';
+
   @override
   String get xboardTickets => '工单';
+
   @override
   String get xboardTicketNew => '新建工单';
+
   @override
   String get xboardTicketSubject => '主题';
+
   @override
   String get xboardTicketMessage => '内容';
+
   @override
   String get xboardTicketReply => '回复';
+
   @override
   String get xboardTicketClose => '关闭工单';
+
   @override
   String get xboardTicketOpen => '开启';
+
   @override
   String get xboardTicketClosed => '已关闭';
+
   @override
   String get xboardTicketEmpty => '暂无工单';
+
   @override
   String get xboardTicketLevelLow => '低';
+
   @override
   String get xboardTicketLevelMedium => '中';
+
   @override
   String get xboardTicketLevelHigh => '高';
+
   @override
   String get xboardInvite => '邀请';
+
   @override
   String get xboardInviteCode => '邀请码';
+
   @override
   String get xboardInviteGenerate => '生成邀请码';
+
   @override
   String get xboardInviteInvited => '已邀请';
+
   @override
   String get xboardInviteCommission => '佣金';
+
   @override
   String get xboardInviteRate => '佣金比例';
+
   @override
   String get xboardInviteCopy => '复制邀请码';
+
   @override
   String get xboardImportSubscription => '导入订阅';
+
   @override
   String get xboardImportSubscriptionDesc => '将面板订阅添加为配置。';
+
   @override
   String get xboardImported => '订阅已导入';
+
   @override
   String get xboardEmailCode => '邮箱验证码';
+
   @override
   String get xboardSendCode => '发送验证码';
+
   @override
   String get xboardInviteCodeOptional => '邀请码（可选）';
+
   @override
   String get xboardNewPassword => '新密码';
+
   @override
   String get xboardResetPassword => '重置密码';
+
   @override
   String get xboardRefresh => '刷新';
+
   @override
   String get xboardTotal => '合计';
+
   @override
   String get xboardHandlingFee => '手续费';
+
   @override
   String get xboardOrderNumber => '订单号';
+
   @override
   String get xboardCreatedAt => '创建时间';
+
   @override
   String get xboardLoginRequired => '请先登录面板';
+
   @override
   String get xboardPanelRequired => '请先填写面板地址';
+
   @override
   String get xboardInvalidPanelUrl => '请输入有效的面板地址（以 http:// 或 https:// 开头）';
+
   @override
   String get xboardUnlimited => '不限';
+
   @override
   String get xboardGuestPlans => '套餐（未登录）';
+
   @override
   String get xboardRate => '倍率';
+
   @override
   String get xboardLastCheck => '上次检测';
+
   @override
   String get xboardSend => '发送';
+
   @override
   String get xboardLevel => '级别';
+
   @override
   String get xboardYou => '我';
+
   @override
   String get xboardAdmin => '客服';
+
   @override
   String get xboardConfirmLogout => '退出面板登录？已导入的订阅配置保留。';
+
   @override
   String get xboardResetSubscription => '重置订阅';
+
   @override
   String get xboardResetSubscriptionTip => '重置后当前订阅链接立即失效。';
-  @override
-  String get xboardPasswordTooShort => '密码至少 8 位';
-  @override
-  String get xboardOrderStatus => '状态';
-
 
   @override
   String xboardLoggedInAs(String email) {
     return '已登录：$email';
   }
+
   @override
   String xboardResetDay(String days) {
     return '$days 天后重置';
   }
 
+  @override
+  String get xboardPasswordTooShort => '密码至少 8 位';
+
+  @override
+  String get xboardOrderStatus => '状态';
+
+  @override
+  String get quickConnect => '一键连接';
+
+  @override
+  String get quickConnectDesc => '账号、模式、当前节点与诊断汇总在一处';
+
+  @override
+  String get modeSmartRouting => '智能分流';
+
+  @override
+  String get modeSmartRoutingDesc => '需要代理的流量走节点，其余直连。';
+
+  @override
+  String get modeGlobalProxy => '全局代理';
+
+  @override
+  String get modeGlobalProxyDesc => '全部流量都走所选节点。';
+
+  @override
+  String get modeDirectConnection => '直连';
+
+  @override
+  String get modeDirectConnectionDesc => '不使用代理节点。';
+
+  @override
+  String get manualSelection => '手动选择';
+
+  @override
+  String get manualSelectionDesc => '自己挑选节点。';
+
+  @override
+  String currentSelection(String group, String node) {
+    return '$group · $node';
+  }
+
+  @override
+  String get noCurrentNode => '暂无当前节点';
+
+  @override
+  String get accountSummarySignedOut => '未登录，登录后可导入订阅。';
+
+  @override
+  String get accountSummaryNoPlan => '已登录，但未找到有效套餐。';
+
+  @override
+  String accountSummaryPlan(String plan, String remaining, String expire) {
+    return '$plan · 剩余 $remaining · 到期 $expire';
+  }
+
+  @override
+  String get quickImportOrUpdate => '导入 / 更新订阅';
+
+  @override
+  String get quickLoginToImport => '登录导入';
+
+  @override
+  String get diagnostics => '一键诊断';
+
+  @override
+  String get diagnosticsDesc => '面板、订阅、节点、DNS、接管与本地端口';
+
+  @override
+  String get diagnosticPanel => '面板';
+
+  @override
+  String get diagnosticSubscription => '订阅';
+
+  @override
+  String get diagnosticNodeDelay => '当前节点延迟';
+
+  @override
+  String get diagnosticDns => 'DNS';
+
+  @override
+  String get diagnosticTakeover => '系统代理 / TUN';
+
+  @override
+  String get diagnosticLocalPorts => '本地端口';
+
+  @override
+  String get diagnosticReady => '正常';
+
+  @override
+  String get diagnosticAttention => '需处理';
+
+  @override
+  String get diagnosticUnknown => '尚未检测';
+
+  @override
+  String get diagnosticPanelReady => '已登录面板';
+
+  @override
+  String get diagnosticPanelLogin => '面板已填写，但未登录';
+
+  @override
+  String get diagnosticPanelMissingUrl => '未填写面板地址';
+
+  @override
+  String get diagnosticSubscriptionReady => '已有订阅配置';
+
+  @override
+  String get diagnosticSubscriptionMissing => '暂无订阅配置';
+
+  @override
+  String diagnosticDelayValue(String delay) {
+    return '$delay ms';
+  }
+
+  @override
+  String get diagnosticDelayUnknown => '测速后可确认节点状态';
+
+  @override
+  String get diagnosticDelayTimeout => '上次测速超时';
+
+  @override
+  String get diagnosticDnsOn => 'DNS 处理已开启';
+
+  @override
+  String get diagnosticDnsOff => 'DNS 处理已关闭';
+
+  @override
+  String diagnosticTakeoverValue(String systemProxy, String tun) {
+    return '系统代理 $systemProxy · TUN $tun';
+  }
+
+  @override
+  String diagnosticPortsValue(String mixed, String socks) {
+    return 'HTTP/SOCKS5 $mixed · SOCKS $socks';
+  }
+
+  @override
+  String get diagnosticNextLogin => '下一步：登录面板。';
+
+  @override
+  String get diagnosticNextImport => '下一步：导入或更新订阅。';
+
+  @override
+  String get diagnosticNextStart => '下一步：先启动连接，再重新诊断。';
+
+  @override
+  String get diagnosticNextDelayTest => '下一步：测速，或换一个节点。';
+
+  @override
+  String get diagnosticNextTakeover => '下一步：如需应用走代理，请开启系统代理或 TUN。';
+
+  @override
+  String get diagnosticNextDns => '下一步：如域名解析异常，请开启 DNS 处理。';
+
+  @override
+  String get diagnosticNextAllGood => '已检查项均正常。';
+
+  @override
+  String get favoriteProxy => '收藏节点';
+
+  @override
+  String get unfavoriteProxy => '取消收藏';
+
+  @override
+  String get favorite => '收藏';
+
+  @override
+  String get recentUse => '最近使用';
+
+  @override
+  String proxyRate(String rate) {
+    return '倍率 $rate×';
+  }
 }

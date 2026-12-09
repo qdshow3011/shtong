@@ -11,7 +11,20 @@ GroupsState currentGroupsState(Ref ref) {
     Mode.global => groups,
     Mode.rule => groups.where((item) => item.hidden == false),
   };
-  return GroupsState(value: shown.map(_withoutSelection).toList());
+  final sortType = ref.watch(
+    proxiesStyleSettingProvider.select((state) => state.sortType),
+  );
+  final marks = ref.watch(proxyMarksProvider);
+  return GroupsState(
+    value: shown
+        .map(_withoutSelection)
+        .map(
+          (group) => sortType == ProxiesSortType.delay && !marks.isEmpty
+              ? group.copyWith(all: prioritizeMarkedProxies(group.all, marks))
+              : group,
+        )
+        .toList(),
+  );
 }
 
 Group _withoutSelection(Group group) {

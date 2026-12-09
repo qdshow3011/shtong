@@ -113,6 +113,9 @@ class Server extends Model
     protected $table = 'v2_server';
 
     protected $guarded = ['id'];
+
+    protected $hidden = ['upstream_credential'];
+
     protected $casts = [
         'group_ids' => 'array',
         'route_ids' => 'array',
@@ -133,6 +136,7 @@ class Server extends Model
         'u' => 'integer',
         'd' => 'integer',
         'machine_id' => 'integer',
+        'upstream_subscription_id' => 'integer',
     ];
 
     private const MULTIPLEX_CONFIGURATION = [
@@ -425,6 +429,35 @@ class Server extends Model
     public function machine(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(ServerMachine::class, 'machine_id');
+    }
+
+    public function upstreamSubscription(): BelongsTo
+    {
+        return $this->belongsTo(UpstreamSubscription::class, 'upstream_subscription_id');
+    }
+
+    /**
+     * Decrypted upstream credential for imported nodes.
+     *
+     * Normal panel nodes return null and keep using the panel user's UUID.
+     * Imported upstream nodes must use the upstream credential when issued.
+     */
+    public function upstreamCredentialData(): ?array
+    {
+        if (empty($this->upstream_credential)) {
+            return null;
+        }
+
+        try {
+            $decoded = json_decode(
+                \Illuminate\Support\Facades\Crypt::decryptString($this->upstream_credential),
+                true
+            );
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        return is_array($decoded) ? $decoded : null;
     }
 
     public function groups()

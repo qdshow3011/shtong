@@ -642,7 +642,7 @@ class ClashMeta extends AbstractProtocol
         if (data_get($protocol_settings, 'version') === 4) {
             $array['token'] = $password;
         } else {
-            $array['uuid'] = $password;
+            $array['uuid'] = data_get($server, 'upstream_uuid') ?: $password;
             $array['password'] = $password;
         }
 
@@ -716,7 +716,7 @@ class ClashMeta extends AbstractProtocol
         $array['port'] = $server['port'];
         $array['udp'] = true;
 
-        $array['username'] = $password;
+        $array['username'] = data_get($server, 'upstream_username') ?: $password;
         $array['password'] = $password;
 
         // TLS 配置
@@ -737,7 +737,7 @@ class ClashMeta extends AbstractProtocol
         $array['server'] = $server['host'];
         $array['port'] = $server['port'];
 
-        $array['username'] = $password;
+        $array['username'] = data_get($server, 'upstream_username') ?: $password;
         $array['password'] = $password;
 
         // TLS 配置

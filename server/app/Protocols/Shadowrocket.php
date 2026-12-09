@@ -423,7 +423,7 @@ class Shadowrocket extends AbstractProtocol
         if (data_get($protocol_settings, 'version') === 4) {
             $params['token'] = $password;
         } else {
-            $params['uuid'] = $password;
+            $params['uuid'] = data_get($server, 'upstream_uuid') ?: $password;
             $params['password'] = $password;
         }
         $query = http_build_query($params);
@@ -453,7 +453,8 @@ class Shadowrocket extends AbstractProtocol
         $protocol_settings = $server['protocol_settings'];
         $name = rawurlencode($server['name']);
         $addr = Helper::wrapIPv6($server['host']);
-        $uri = 'socks://' . base64_encode("{$password}:{$password}@{$addr}:{$server['port']}") . "?method=auto#{$name}";
+        $username = data_get($server, 'upstream_username') ?: $password;
+            $uri = 'socks://' . base64_encode("{$username}:{$password}@{$addr}:{$server['port']}") . "?method=auto#{$name}";
         $uri .= "\r\n";
         return $uri;
     }

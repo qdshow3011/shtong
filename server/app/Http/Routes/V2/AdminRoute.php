@@ -8,6 +8,7 @@ use App\Http\Controllers\V2\Admin\Server\GroupController;
 use App\Http\Controllers\V2\Admin\Server\RouteController;
 use App\Http\Controllers\V2\Admin\Server\ManageController;
 use App\Http\Controllers\V2\Admin\Server\MachineController;
+use App\Http\Controllers\V2\Admin\Server\UpstreamSubscriptionController;
 use App\Http\Controllers\V2\Admin\OrderController;
 use App\Http\Controllers\V2\Admin\UserController;
 use App\Http\Controllers\V2\Admin\StatController;
@@ -94,6 +95,18 @@ class AdminRoute
                 $router->post('/resetTraffic', [ManageController::class, 'resetTraffic']);
                 $router->post('/batchResetTraffic', [ManageController::class, 'batchResetTraffic']);
                 $router->get('/generateEchKey', [ManageController::class, 'generateEchKey']);
+            });
+
+            // 上游订阅导入接口
+            $router->group([
+                'prefix' => 'server/upstream-subscription'
+            ], function ($router) {
+                $router->get('/fetch', [UpstreamSubscriptionController::class, 'fetch']);
+                $router->post('/preview', [UpstreamSubscriptionController::class, 'preview']);
+                $router->post('/save', [UpstreamSubscriptionController::class, 'save']);
+                $router->post('/import', [UpstreamSubscriptionController::class, 'import']);
+                $router->post('/sync', [UpstreamSubscriptionController::class, 'sync']);
+                $router->post('/drop', [UpstreamSubscriptionController::class, 'drop']);
             });
 
             // 机器管理接口

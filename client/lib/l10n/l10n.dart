@@ -441,13 +441,13 @@ abstract class AppLocalizations {
   /// No description provided for @autoRun.
   ///
   /// In en, this message translates to:
-  /// **'Auto run'**
+  /// **'Connect on launch'**
   String get autoRun;
 
   /// No description provided for @autoRunDesc.
   ///
   /// In en, this message translates to:
-  /// **'Auto run starts the proxy when the app opens.'**
+  /// **'Connect on launch starts the proxy when the app opens.'**
   String get autoRunDesc;
 
   /// No description provided for @logcat.
@@ -7535,481 +7535,588 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Xboard'**
   String get xboard;
+
   /// No description provided for @xboardPanelUrl.
   ///
   /// In en, this message translates to:
   /// **'Panel URL'**
   String get xboardPanelUrl;
+
   /// No description provided for @xboardPanelUrlHint.
   ///
   /// In en, this message translates to:
   /// **'https://panel.example.com'**
   String get xboardPanelUrlHint;
+
   /// No description provided for @xboardEmail.
   ///
   /// In en, this message translates to:
   /// **'Email'**
   String get xboardEmail;
+
   /// No description provided for @xboardPassword.
   ///
   /// In en, this message translates to:
   /// **'Password'**
   String get xboardPassword;
+
   /// No description provided for @xboardLogin.
   ///
   /// In en, this message translates to:
   /// **'Log in'**
   String get xboardLogin;
+
   /// No description provided for @xboardRegister.
   ///
   /// In en, this message translates to:
   /// **'Register'**
   String get xboardRegister;
+
   /// No description provided for @xboardForgetPassword.
   ///
   /// In en, this message translates to:
   /// **'Forgot password'**
   String get xboardForgetPassword;
+
   /// No description provided for @xboardLogout.
   ///
   /// In en, this message translates to:
   /// **'Log out'**
   String get xboardLogout;
+
   /// No description provided for @xboardNotLoggedIn.
   ///
   /// In en, this message translates to:
   /// **'Not logged in'**
   String get xboardNotLoggedIn;
+
   /// No description provided for @xboardAccount.
   ///
   /// In en, this message translates to:
   /// **'Account'**
   String get xboardAccount;
+
   /// No description provided for @xboardTraffic.
   ///
   /// In en, this message translates to:
   /// **'Traffic'**
   String get xboardTraffic;
+
   /// No description provided for @xboardTrafficLog.
   ///
   /// In en, this message translates to:
   /// **'Traffic log'**
   String get xboardTrafficLog;
+
   /// No description provided for @xboardDeviceLimit.
   ///
   /// In en, this message translates to:
   /// **'Device limit'**
   String get xboardDeviceLimit;
+
   /// No description provided for @xboardSpeedLimit.
   ///
   /// In en, this message translates to:
   /// **'Speed limit'**
   String get xboardSpeedLimit;
+
   /// No description provided for @xboardBalance.
   ///
   /// In en, this message translates to:
   /// **'Balance'**
   String get xboardBalance;
+
   /// No description provided for @xboardCommissionBalance.
   ///
   /// In en, this message translates to:
   /// **'Commission balance'**
   String get xboardCommissionBalance;
+
   /// No description provided for @xboardPlan.
   ///
   /// In en, this message translates to:
   /// **'Plan'**
   String get xboardPlan;
+
   /// No description provided for @xboardNoPlan.
   ///
   /// In en, this message translates to:
   /// **'No plan'**
   String get xboardNoPlan;
+
   /// No description provided for @xboardPlans.
   ///
   /// In en, this message translates to:
   /// **'Plans'**
   String get xboardPlans;
+
   /// No description provided for @xboardBuy.
   ///
   /// In en, this message translates to:
   /// **'Buy'**
   String get xboardBuy;
+
   /// No description provided for @xboardPeriod.
   ///
   /// In en, this message translates to:
   /// **'Period'**
   String get xboardPeriod;
+
   /// No description provided for @xboardPeriodMonthly.
   ///
   /// In en, this message translates to:
   /// **'Monthly'**
   String get xboardPeriodMonthly;
+
   /// No description provided for @xboardPeriodQuarterly.
   ///
   /// In en, this message translates to:
   /// **'Quarterly'**
   String get xboardPeriodQuarterly;
+
   /// No description provided for @xboardPeriodHalfYearly.
   ///
   /// In en, this message translates to:
   /// **'Half-yearly'**
   String get xboardPeriodHalfYearly;
+
   /// No description provided for @xboardPeriodYearly.
   ///
   /// In en, this message translates to:
   /// **'Yearly'**
   String get xboardPeriodYearly;
+
   /// No description provided for @xboardPeriodTwoYearly.
   ///
   /// In en, this message translates to:
   /// **'2 years'**
   String get xboardPeriodTwoYearly;
+
   /// No description provided for @xboardPeriodThreeYearly.
   ///
   /// In en, this message translates to:
   /// **'3 years'**
   String get xboardPeriodThreeYearly;
+
   /// No description provided for @xboardPeriodOnetime.
   ///
   /// In en, this message translates to:
   /// **'One-time'**
   String get xboardPeriodOnetime;
+
   /// No description provided for @xboardPeriodResetTraffic.
   ///
   /// In en, this message translates to:
   /// **'Traffic reset'**
   String get xboardPeriodResetTraffic;
+
   /// No description provided for @xboardSoldOut.
   ///
   /// In en, this message translates to:
   /// **'Sold out'**
   String get xboardSoldOut;
+
   /// No description provided for @xboardOrders.
   ///
   /// In en, this message translates to:
   /// **'Orders'**
   String get xboardOrders;
+
   /// No description provided for @xboardOrderStatusPending.
   ///
   /// In en, this message translates to:
   /// **'Pending payment'**
   String get xboardOrderStatusPending;
+
   /// No description provided for @xboardOrderStatusProcessing.
   ///
   /// In en, this message translates to:
   /// **'Processing'**
   String get xboardOrderStatusProcessing;
+
   /// No description provided for @xboardOrderStatusCancelled.
   ///
   /// In en, this message translates to:
   /// **'Cancelled'**
   String get xboardOrderStatusCancelled;
+
   /// No description provided for @xboardOrderStatusCompleted.
   ///
   /// In en, this message translates to:
   /// **'Completed'**
   String get xboardOrderStatusCompleted;
+
   /// No description provided for @xboardOrderStatusCredited.
   ///
   /// In en, this message translates to:
   /// **'Credited'**
   String get xboardOrderStatusCredited;
+
   /// No description provided for @xboardOrderPay.
   ///
   /// In en, this message translates to:
   /// **'Pay'**
   String get xboardOrderPay;
+
   /// No description provided for @xboardOrderCheck.
   ///
   /// In en, this message translates to:
   /// **'Check status'**
   String get xboardOrderCheck;
+
   /// No description provided for @xboardOrderCancel.
   ///
   /// In en, this message translates to:
   /// **'Cancel order'**
   String get xboardOrderCancel;
+
   /// No description provided for @xboardOrderPaid.
   ///
   /// In en, this message translates to:
   /// **'Paid'**
   String get xboardOrderPaid;
+
   /// No description provided for @xboardOrderUnpaid.
   ///
   /// In en, this message translates to:
   /// **'Unpaid'**
   String get xboardOrderUnpaid;
+
   /// No description provided for @xboardPaymentMethod.
   ///
   /// In en, this message translates to:
   /// **'Payment method'**
   String get xboardPaymentMethod;
+
   /// No description provided for @xboardOpenPayment.
   ///
   /// In en, this message translates to:
   /// **'Open payment page'**
   String get xboardOpenPayment;
+
   /// No description provided for @xboardCopyPaymentLink.
   ///
   /// In en, this message translates to:
   /// **'Copy payment link'**
   String get xboardCopyPaymentLink;
+
   /// No description provided for @xboardNodes.
   ///
   /// In en, this message translates to:
   /// **'Nodes'**
   String get xboardNodes;
+
   /// No description provided for @xboardNodeOnline.
   ///
   /// In en, this message translates to:
   /// **'Online'**
   String get xboardNodeOnline;
+
   /// No description provided for @xboardNodeOffline.
   ///
   /// In en, this message translates to:
   /// **'Offline'**
   String get xboardNodeOffline;
+
   /// No description provided for @xboardNodeMetaOnly.
   ///
   /// In en, this message translates to:
   /// **'Node connection details come from the subscription; this list shows status only.'**
   String get xboardNodeMetaOnly;
+
   /// No description provided for @xboardNodesEmpty.
   ///
   /// In en, this message translates to:
   /// **'No nodes — check that the plan is active.'**
   String get xboardNodesEmpty;
+
   /// No description provided for @xboardTickets.
   ///
   /// In en, this message translates to:
   /// **'Tickets'**
   String get xboardTickets;
+
   /// No description provided for @xboardTicketNew.
   ///
   /// In en, this message translates to:
   /// **'New ticket'**
   String get xboardTicketNew;
+
   /// No description provided for @xboardTicketSubject.
   ///
   /// In en, this message translates to:
   /// **'Subject'**
   String get xboardTicketSubject;
+
   /// No description provided for @xboardTicketMessage.
   ///
   /// In en, this message translates to:
   /// **'Message'**
   String get xboardTicketMessage;
+
   /// No description provided for @xboardTicketReply.
   ///
   /// In en, this message translates to:
   /// **'Reply'**
   String get xboardTicketReply;
+
   /// No description provided for @xboardTicketClose.
   ///
   /// In en, this message translates to:
   /// **'Close ticket'**
   String get xboardTicketClose;
+
   /// No description provided for @xboardTicketOpen.
   ///
   /// In en, this message translates to:
   /// **'Open'**
   String get xboardTicketOpen;
+
   /// No description provided for @xboardTicketClosed.
   ///
   /// In en, this message translates to:
   /// **'Closed'**
   String get xboardTicketClosed;
+
   /// No description provided for @xboardTicketEmpty.
   ///
   /// In en, this message translates to:
   /// **'No tickets yet'**
   String get xboardTicketEmpty;
+
   /// No description provided for @xboardTicketLevelLow.
   ///
   /// In en, this message translates to:
   /// **'Low'**
   String get xboardTicketLevelLow;
+
   /// No description provided for @xboardTicketLevelMedium.
   ///
   /// In en, this message translates to:
   /// **'Medium'**
   String get xboardTicketLevelMedium;
+
   /// No description provided for @xboardTicketLevelHigh.
   ///
   /// In en, this message translates to:
   /// **'High'**
   String get xboardTicketLevelHigh;
+
   /// No description provided for @xboardInvite.
   ///
   /// In en, this message translates to:
   /// **'Invite'**
   String get xboardInvite;
+
   /// No description provided for @xboardInviteCode.
   ///
   /// In en, this message translates to:
   /// **'Invite code'**
   String get xboardInviteCode;
+
   /// No description provided for @xboardInviteGenerate.
   ///
   /// In en, this message translates to:
   /// **'Generate code'**
   String get xboardInviteGenerate;
+
   /// No description provided for @xboardInviteInvited.
   ///
   /// In en, this message translates to:
   /// **'Invited'**
   String get xboardInviteInvited;
+
   /// No description provided for @xboardInviteCommission.
   ///
   /// In en, this message translates to:
   /// **'Commission'**
   String get xboardInviteCommission;
+
   /// No description provided for @xboardInviteRate.
   ///
   /// In en, this message translates to:
   /// **'Commission rate'**
   String get xboardInviteRate;
+
   /// No description provided for @xboardInviteCopy.
   ///
   /// In en, this message translates to:
   /// **'Copy code'**
   String get xboardInviteCopy;
+
   /// No description provided for @xboardImportSubscription.
   ///
   /// In en, this message translates to:
   /// **'Import subscription'**
   String get xboardImportSubscription;
+
   /// No description provided for @xboardImportSubscriptionDesc.
   ///
   /// In en, this message translates to:
   /// **'Add the panel subscription as a profile.'**
   String get xboardImportSubscriptionDesc;
+
   /// No description provided for @xboardImported.
   ///
   /// In en, this message translates to:
   /// **'Subscription imported'**
   String get xboardImported;
+
   /// No description provided for @xboardEmailCode.
   ///
   /// In en, this message translates to:
   /// **'Email code'**
   String get xboardEmailCode;
+
   /// No description provided for @xboardSendCode.
   ///
   /// In en, this message translates to:
   /// **'Send code'**
   String get xboardSendCode;
+
   /// No description provided for @xboardInviteCodeOptional.
   ///
   /// In en, this message translates to:
   /// **'Invite code (optional)'**
   String get xboardInviteCodeOptional;
+
   /// No description provided for @xboardNewPassword.
   ///
   /// In en, this message translates to:
   /// **'New password'**
   String get xboardNewPassword;
+
   /// No description provided for @xboardResetPassword.
   ///
   /// In en, this message translates to:
   /// **'Reset password'**
   String get xboardResetPassword;
+
   /// No description provided for @xboardRefresh.
   ///
   /// In en, this message translates to:
   /// **'Refresh'**
   String get xboardRefresh;
+
   /// No description provided for @xboardTotal.
   ///
   /// In en, this message translates to:
   /// **'Total'**
   String get xboardTotal;
+
   /// No description provided for @xboardHandlingFee.
   ///
   /// In en, this message translates to:
   /// **'Handling fee'**
   String get xboardHandlingFee;
+
   /// No description provided for @xboardOrderNumber.
   ///
   /// In en, this message translates to:
   /// **'Order no.'**
   String get xboardOrderNumber;
+
   /// No description provided for @xboardCreatedAt.
   ///
   /// In en, this message translates to:
   /// **'Created'**
   String get xboardCreatedAt;
+
   /// No description provided for @xboardLoginRequired.
   ///
   /// In en, this message translates to:
   /// **'Log in to the panel first'**
   String get xboardLoginRequired;
+
   /// No description provided for @xboardPanelRequired.
   ///
   /// In en, this message translates to:
   /// **'Set the panel URL first'**
   String get xboardPanelRequired;
+
   /// No description provided for @xboardInvalidPanelUrl.
   ///
   /// In en, this message translates to:
   /// **'Enter a valid panel URL, starting with http:// or https://'**
   String get xboardInvalidPanelUrl;
+
   /// No description provided for @xboardUnlimited.
   ///
   /// In en, this message translates to:
   /// **'Unlimited'**
   String get xboardUnlimited;
+
   /// No description provided for @xboardGuestPlans.
   ///
   /// In en, this message translates to:
   /// **'Plans (guest)'**
   String get xboardGuestPlans;
+
   /// No description provided for @xboardRate.
   ///
   /// In en, this message translates to:
   /// **'Rate'**
   String get xboardRate;
+
   /// No description provided for @xboardLastCheck.
   ///
   /// In en, this message translates to:
   /// **'Last check'**
   String get xboardLastCheck;
+
   /// No description provided for @xboardSend.
   ///
   /// In en, this message translates to:
   /// **'Send'**
   String get xboardSend;
+
   /// No description provided for @xboardLevel.
   ///
   /// In en, this message translates to:
   /// **'Level'**
   String get xboardLevel;
+
   /// No description provided for @xboardYou.
   ///
   /// In en, this message translates to:
   /// **'You'**
   String get xboardYou;
+
   /// No description provided for @xboardAdmin.
   ///
   /// In en, this message translates to:
   /// **'Support'**
   String get xboardAdmin;
+
   /// No description provided for @xboardConfirmLogout.
   ///
   /// In en, this message translates to:
   /// **'Log out of the panel? The subscription profile stays.'**
   String get xboardConfirmLogout;
+
   /// No description provided for @xboardResetSubscription.
   ///
   /// In en, this message translates to:
   /// **'Reset subscription'**
   String get xboardResetSubscription;
+
   /// No description provided for @xboardResetSubscriptionTip.
   ///
   /// In en, this message translates to:
   /// **'Resetting invalidates the current subscription link immediately.'**
   String get xboardResetSubscriptionTip;
+
+  /// No description provided for @xboardLoggedInAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged in as {email}'**
+  String xboardLoggedInAs(String email);
+
+  /// No description provided for @xboardResetDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Resets in {days} days'**
+  String xboardResetDay(String days);
 
   /// No description provided for @xboardPasswordTooShort.
   ///
@@ -8022,16 +8129,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Status'**
   String get xboardOrderStatus;
-  /// No description provided for @xboardLoggedInAs.
+
+  /// No description provided for @quickConnect.
   ///
   /// In en, this message translates to:
-  /// **'Logged in as {email}'**
-  String xboardLoggedInAs(String email);
-  /// No description provided for @xboardResetDay.
+  /// **'Quick connect'**
+  String get quickConnect;
+
+  /// No description provided for @quickConnectDesc.
   ///
   /// In en, this message translates to:
-  /// **'Resets in {days} days'**
-  String xboardResetDay(String days);
+  /// **'Account, mode, current node and diagnostics in one place'**
+  String get quickConnectDesc;
+
+  /// No description provided for @modeSmartRouting.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart routing'**
+  String get modeSmartRouting;
+
+  /// No description provided for @modeSmartRoutingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Only traffic that needs the proxy uses a node; the rest goes direct.'**
+  String get modeSmartRoutingDesc;
+
+  /// No description provided for @modeGlobalProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Global proxy'**
+  String get modeGlobalProxy;
+
+  /// No description provided for @modeGlobalProxyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'All traffic uses the selected node.'**
+  String get modeGlobalProxyDesc;
+
+  /// No description provided for @modeDirectConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct'**
+  String get modeDirectConnection;
+
+  /// No description provided for @modeDirectConnectionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'No proxy node is used.'**
+  String get modeDirectConnectionDesc;
+
+  /// No description provided for @manualSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual selection'**
+  String get manualSelection;
+
+  /// No description provided for @manualSelectionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a node yourself.'**
+  String get manualSelectionDesc;
+
+  /// No description provided for @currentSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'{group} · {node}'**
+  String currentSelection(String group, String node);
+
+  /// No description provided for @noCurrentNode.
+  ///
+  /// In en, this message translates to:
+  /// **'No current node yet'**
+  String get noCurrentNode;
+
+  /// No description provided for @accountSummarySignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in. Sign in to import your subscription.'**
+  String get accountSummarySignedOut;
+
+  /// No description provided for @accountSummaryNoPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in, but no active plan was found.'**
+  String get accountSummaryNoPlan;
+
+  /// No description provided for @accountSummaryPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'{plan} · {remaining} left · expires {expire}'**
+  String accountSummaryPlan(String plan, String remaining, String expire);
+
+  /// No description provided for @quickImportOrUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Import / update subscription'**
+  String get quickImportOrUpdate;
+
+  /// No description provided for @quickLoginToImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to import'**
+  String get quickLoginToImport;
+
+  /// No description provided for @diagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get diagnostics;
+
+  /// No description provided for @diagnosticsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Panel, subscription, node, DNS, takeover and local ports'**
+  String get diagnosticsDesc;
+
+  /// No description provided for @diagnosticPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Panel'**
+  String get diagnosticPanel;
+
+  /// No description provided for @diagnosticSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get diagnosticSubscription;
+
+  /// No description provided for @diagnosticNodeDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Current node delay'**
+  String get diagnosticNodeDelay;
+
+  /// No description provided for @diagnosticDns.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS'**
+  String get diagnosticDns;
+
+  /// No description provided for @diagnosticTakeover.
+  ///
+  /// In en, this message translates to:
+  /// **'System proxy / TUN'**
+  String get diagnosticTakeover;
+
+  /// No description provided for @diagnosticLocalPorts.
+  ///
+  /// In en, this message translates to:
+  /// **'Local ports'**
+  String get diagnosticLocalPorts;
+
+  /// No description provided for @diagnosticReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get diagnosticReady;
+
+  /// No description provided for @diagnosticAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get diagnosticAttention;
+
+  /// No description provided for @diagnosticUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked yet'**
+  String get diagnosticUnknown;
+
+  /// No description provided for @diagnosticPanelReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in to the panel'**
+  String get diagnosticPanelReady;
+
+  /// No description provided for @diagnosticPanelLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Panel is set, but you are not signed in'**
+  String get diagnosticPanelLogin;
+
+  /// No description provided for @diagnosticPanelMissingUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'No panel address is set'**
+  String get diagnosticPanelMissingUrl;
+
+  /// No description provided for @diagnosticSubscriptionReady.
+  ///
+  /// In en, this message translates to:
+  /// **'A subscription profile is available'**
+  String get diagnosticSubscriptionReady;
+
+  /// No description provided for @diagnosticSubscriptionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No subscription profile yet'**
+  String get diagnosticSubscriptionMissing;
+
+  /// No description provided for @diagnosticDelayValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{delay} ms'**
+  String diagnosticDelayValue(String delay);
+
+  /// No description provided for @diagnosticDelayUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Run a delay test to check this node'**
+  String get diagnosticDelayUnknown;
+
+  /// No description provided for @diagnosticDelayTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The last delay test timed out'**
+  String get diagnosticDelayTimeout;
+
+  /// No description provided for @diagnosticDnsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS handling is on'**
+  String get diagnosticDnsOn;
+
+  /// No description provided for @diagnosticDnsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS handling is off'**
+  String get diagnosticDnsOff;
+
+  /// No description provided for @diagnosticTakeoverValue.
+  ///
+  /// In en, this message translates to:
+  /// **'System proxy {systemProxy} · TUN {tun}'**
+  String diagnosticTakeoverValue(String systemProxy, String tun);
+
+  /// No description provided for @diagnosticPortsValue.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTP/SOCKS5 {mixed} · SOCKS {socks}'**
+  String diagnosticPortsValue(String mixed, String socks);
+
+  /// No description provided for @diagnosticNextLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: sign in to the panel.'**
+  String get diagnosticNextLogin;
+
+  /// No description provided for @diagnosticNextImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: import or update the subscription.'**
+  String get diagnosticNextImport;
+
+  /// No description provided for @diagnosticNextStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: start the connection, then check again.'**
+  String get diagnosticNextStart;
+
+  /// No description provided for @diagnosticNextDelayTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: run a delay test or pick another node.'**
+  String get diagnosticNextDelayTest;
+
+  /// No description provided for @diagnosticNextTakeover.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: turn on system proxy or TUN if apps should use the proxy.'**
+  String get diagnosticNextTakeover;
+
+  /// No description provided for @diagnosticNextDns.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: turn DNS handling on if names fail to resolve.'**
+  String get diagnosticNextDns;
+
+  /// No description provided for @diagnosticNextAllGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything checked looks ready.'**
+  String get diagnosticNextAllGood;
+
+  /// No description provided for @favoriteProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite node'**
+  String get favoriteProxy;
+
+  /// No description provided for @unfavoriteProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove favorite'**
+  String get unfavoriteProxy;
+
+  /// No description provided for @favorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite'**
+  String get favorite;
+
+  /// No description provided for @recentUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get recentUse;
+
+  /// No description provided for @proxyRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate {rate}×'**
+  String proxyRate(String rate);
 }
 
 class _AppLocalizationsDelegate

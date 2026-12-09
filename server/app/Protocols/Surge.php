@@ -269,7 +269,7 @@ class Surge extends AbstractProtocol
             "{$server['name']} = {$type}",
             "{$server['host']}",
             "{$server['port']}",
-            "{$password}",
+            (data_get($server, 'upstream_username') ?: $password),
             "{$password}",
         ];
 
@@ -298,7 +298,7 @@ class Surge extends AbstractProtocol
             "{$server['name']} = {$type}",
             "{$server['host']}",
             "{$server['port']}",
-            "{$password}",
+            (data_get($server, 'upstream_username') ?: $password),
             "{$password}",
         ];
 

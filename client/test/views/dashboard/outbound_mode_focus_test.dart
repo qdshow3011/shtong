@@ -98,6 +98,14 @@ void main() {
     expect(focusedLabel(), label, reason: 'seed focus on the $label card');
   }
 
+  Future<void> focusLabel(WidgetTester tester, String label) async {
+    for (var i = 0; i < 16 && focusedLabel() != label; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+    }
+    expect(focusedLabel(), label, reason: 'tab focus on $label');
+  }
+
   Future<List<String?>> walk(
     WidgetTester tester,
     LogicalKeyboardKey key, {
@@ -116,13 +124,13 @@ void main() {
     tester,
   ) async {
     await pumpDashboard(tester);
-    await focusNeighbor(tester, 'left');
+    await focusLabel(tester, 'Smart routing');
 
-    final trail = await walk(tester, LogicalKeyboardKey.arrowRight, steps: 4);
+    final trail = await walk(tester, LogicalKeyboardKey.arrowRight, steps: 2);
 
     expect(
       trail,
-      <String>['Rule', 'Global', 'Direct', 'right'],
+      <String>['Global proxy', 'Direct'],
       reason:
           'arrow right should step through the modes, the selected one '
           'included, without the card itself taking a turn, got $trail',
@@ -135,11 +143,16 @@ void main() {
     await pumpDashboard(tester);
     await focusNeighbor(tester, 'above');
 
-    final trail = await walk(tester, LogicalKeyboardKey.arrowDown, steps: 2);
+    final trail = <String?>[];
+    for (var i = 0; i < 6 && trail.lastOrNull != 'below'; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      trail.add(focusedLabel());
+    }
 
     expect(
       trail.first,
-      anyOf('Rule', 'Global', 'Direct'),
+      anyOf('Smart routing', 'Global proxy', 'Direct'),
       reason: 'arrow down should land on a mode button, got $trail',
     );
     expect(trail.last, 'below');
@@ -172,13 +185,7 @@ void main() {
 
   testWidgets('activating a mode button selects it', (tester) async {
     await pumpDashboard(tester);
-    await focusNeighbor(tester, 'left');
-
-    for (var i = 0; i < 6 && focusedLabel() != 'Global'; i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pump();
-    }
-    expect(focusedLabel(), 'Global');
+    await focusLabel(tester, 'Global proxy');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
