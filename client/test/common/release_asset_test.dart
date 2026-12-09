@@ -76,7 +76,10 @@ void main() {
         setup('v0.9.5-pre.1'),
         'besthubs-0.9.5-pre.1-windows-amd64-setup.exe',
       );
-      expect(setup('v0.9.5-rs.1'), 'besthubs-0.9.5-rs.1-windows-amd64-setup.exe');
+      expect(
+        setup('v0.9.5-rs.1'),
+        'besthubs-0.9.5-rs.1-windows-amd64-setup.exe',
+      );
     });
 
     test('names a nightly by line, commit date and short hash', () {

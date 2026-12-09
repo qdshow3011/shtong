@@ -126,7 +126,12 @@ void main() {
       ),
     );
 
-    for (final label in ['Nodes', 'BestHubs Account', 'Features', 'Announcements']) {
+    for (final label in [
+      'Nodes',
+      'BestHubs Account',
+      'Features',
+      'Announcements',
+    ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     expect(find.text('Settings'), findsNothing);
