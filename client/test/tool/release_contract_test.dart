@@ -72,11 +72,11 @@ void main() {
     expect(
       names,
       containsAll([
-        'besthubs-0.9.5-windows-arm64-setup.exe',
-        'besthubs-0.9.5-windows-arm64-portable.zip',
-        'besthubs-0.9.5-linux-arm64.AppImage',
-        'besthubs-0.9.5-linux-arm64.deb',
-        'besthubs-0.9.5-linux-arm64.rpm',
+        'shtong-0.9.5-windows-arm64-setup.exe',
+        'shtong-0.9.5-windows-arm64-portable.zip',
+        'shtong-0.9.5-linux-arm64.AppImage',
+        'shtong-0.9.5-linux-arm64.deb',
+        'shtong-0.9.5-linux-arm64.rpm',
       ]),
     );
   });
@@ -85,13 +85,13 @@ void main() {
     expect(
       updaterAssetNames(_version),
       unorderedEquals([
-        'besthubs-0.9.5-android-arm64.apk',
-        'besthubs-0.9.5-android-armv7.apk',
-        'besthubs-0.9.5-android-amd64.apk',
-        'besthubs-0.9.5-windows-amd64-setup.exe',
-        'besthubs-0.9.5-windows-arm64-setup.exe',
-        'besthubs-0.9.5-macos-arm64.dmg',
-        'besthubs-0.9.5-macos-amd64.dmg',
+        'shtong-0.9.5-android-arm64.apk',
+        'shtong-0.9.5-android-armv7.apk',
+        'shtong-0.9.5-android-amd64.apk',
+        'shtong-0.9.5-windows-amd64-setup.exe',
+        'shtong-0.9.5-windows-arm64-setup.exe',
+        'shtong-0.9.5-macos-arm64.dmg',
+        'shtong-0.9.5-macos-amd64.dmg',
       ]),
     );
   });
@@ -99,7 +99,7 @@ void main() {
   test('refuses a source that still holds a placeholder', () {
     expect(
       () => releaseNotesAssetNames(
-        _read(releaseNotesTemplate).replaceFirst('besthubs-', 'besthubs-LINE-'),
+        _read(releaseNotesTemplate).replaceFirst('shtong-', 'shtong-LINE-'),
         _version,
       ),
       throwsA(isA<PackageError>()),
@@ -121,11 +121,10 @@ void main() {
     test('names each reader of a missing file', () async {
       await _writeRelease(temp.path);
       File(
-        p.join(temp.path, 'besthubs-0.9.5-windows-arm64-setup.exe'),
+        p.join(temp.path, 'shtong-0.9.5-windows-arm64-setup.exe'),
       ).deleteSync();
 
-      const missing =
-          'besthubs-0.9.5-windows-arm64-setup.exe, which is missing';
+      const missing = 'shtong-0.9.5-windows-arm64-setup.exe, which is missing';
       expect(releaseContractFailures(Directory.current.path, temp.path), [
         '$releaseNotesTemplate looks for $missing',
         'in-app updater looks for $missing',
@@ -134,7 +133,7 @@ void main() {
 
     test('catches a checksum file that misstates an installer', () async {
       await _writeRelease(temp.path);
-      final sums = File(p.join(temp.path, 'besthubs-0.9.5-SHA256SUMS'));
+      final sums = File(p.join(temp.path, 'shtong-0.9.5-SHA256SUMS'));
       sums.writeAsStringSync(
         sums
             .readAsLinesSync()
@@ -148,7 +147,7 @@ void main() {
 
       const failure =
           'in-app updater finds no matching sha256 for '
-          'besthubs-0.9.5-android-arm64.apk in besthubs-0.9.5-SHA256SUMS';
+          'shtong-0.9.5-android-arm64.apk in shtong-0.9.5-SHA256SUMS';
       expect(releaseContractFailures(Directory.current.path, temp.path), [
         failure,
       ]);
@@ -157,7 +156,7 @@ void main() {
     test('catches an installer left from an earlier run that neither list '
         'names', () async {
       await _writeRelease(temp.path);
-      const stale = 'besthubs-0.9.5-android-arm64.apk';
+      const stale = 'shtong-0.9.5-android-arm64.apk';
       writeManifest(temp.path, [
         for (final entry in readManifest(temp.path))
           if (entry.name != stale) entry,

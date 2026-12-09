@@ -17,26 +17,26 @@ void main() {
     test('names the APK built for the running ABI', () {
       expect(
         nameOn(Abi.androidArm64, replaceable: false),
-        'besthubs-0.9.4-android-arm64.apk',
+        'shtong-0.9.4-android-arm64.apk',
       );
       expect(
         nameOn(Abi.androidArm, replaceable: false),
-        'besthubs-0.9.4-android-armv7.apk',
+        'shtong-0.9.4-android-armv7.apk',
       );
       expect(
         nameOn(Abi.androidX64, replaceable: false),
-        'besthubs-0.9.4-android-amd64.apk',
+        'shtong-0.9.4-android-amd64.apk',
       );
     });
 
     test('names the Windows installer only for an installed build', () {
       expect(
         nameOn(Abi.windowsX64, replaceable: true),
-        'besthubs-0.9.4-windows-amd64-setup.exe',
+        'shtong-0.9.4-windows-amd64-setup.exe',
       );
       expect(
         nameOn(Abi.windowsArm64, replaceable: true),
-        'besthubs-0.9.4-windows-arm64-setup.exe',
+        'shtong-0.9.4-windows-arm64-setup.exe',
       );
       expect(nameOn(Abi.windowsX64, replaceable: false), isNull);
     });
@@ -44,11 +44,11 @@ void main() {
     test('names the macOS dmg only for a bundle the updater can replace', () {
       expect(
         nameOn(Abi.macosArm64, replaceable: true),
-        'besthubs-0.9.4-macos-arm64.dmg',
+        'shtong-0.9.4-macos-arm64.dmg',
       );
       expect(
         nameOn(Abi.macosX64, replaceable: true),
-        'besthubs-0.9.4-macos-amd64.dmg',
+        'shtong-0.9.4-macos-amd64.dmg',
       );
       expect(nameOn(Abi.macosArm64, replaceable: false), isNull);
     });
@@ -65,11 +65,11 @@ void main() {
 
     expect(
       updateAssetName('v0.9.4-pre.1+2', asset),
-      'besthubs-0.9.4-pre.1.2-android-arm64.apk',
+      'shtong-0.9.4-pre.1.2-android-arm64.apk',
     );
     expect(
       updateChecksumsName('v0.9.4-pre.1+2'),
-      'besthubs-0.9.4-pre.1.2-SHA256SUMS',
+      'shtong-0.9.4-pre.1.2-SHA256SUMS',
     );
   });
 
@@ -79,21 +79,21 @@ void main() {
 
     test('reads the entry sha256sum wrote for a file', () {
       final sums =
-          '$digest  besthubs-0.9.5-android-arm64.apk\n'
-          '${'0' * 64}  besthubs-0.9.5-windows-amd64-setup.exe\n';
+          '$digest  shtong-0.9.5-android-arm64.apk\n'
+          '${'0' * 64}  shtong-0.9.5-windows-amd64-setup.exe\n';
 
-      expect(releaseChecksum(sums, 'besthubs-0.9.5-android-arm64.apk'), digest);
+      expect(releaseChecksum(sums, 'shtong-0.9.5-android-arm64.apk'), digest);
     });
 
     test('accepts the binary marker, upper case and CRLF', () {
-      final sums = '${digest.toUpperCase()} *BestHubs.apk\r\n';
+      final sums = '${digest.toUpperCase()} *Shtong.apk\r\n';
 
-      expect(releaseChecksum(sums, 'BestHubs.apk'), digest);
+      expect(releaseChecksum(sums, 'Shtong.apk'), digest);
     });
 
     test('answers null for a file the listing does not name', () {
-      expect(releaseChecksum('$digest  other.apk\n', 'BestHubs.apk'), isNull);
-      expect(releaseChecksum('not a listing', 'BestHubs.apk'), isNull);
+      expect(releaseChecksum('$digest  other.apk\n', 'Shtong.apk'), isNull);
+      expect(releaseChecksum('not a listing', 'Shtong.apk'), isNull);
     });
   });
 
