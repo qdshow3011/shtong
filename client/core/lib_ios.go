@@ -4,6 +4,8 @@ package core
 
 import "net"
 
+func updateSystemDNS(addr []string) {}
+
 func shouldBlockConnection() bool { return false } // no fd-pressure probe on iOS
 
 func tunProtect(callbacks TunCallbacks) func(int) bool {

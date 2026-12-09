@@ -154,100 +154,102 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
           },
         ),
       ],
-      body: NullStatusSwitcher(
-        isLoading: catalog.isEmpty && state.busy,
-        child: ListView(
-          padding: context.listInsets.page().copyWith(
-            top: context.sectionsTopPadding,
-            bottom: 20 + context.bottomInset,
-          ),
-          children: [
-            generateSection(
-              footer: l10n.nodeRateTrafficHint,
-              items: [
-                ListItem<NodeSort>.options(
-                  leading: const GlyphIcon(AppGlyphs.sort),
-                  title: Text(l10n.sort),
-                  options: NodeSort.values,
-                  value: _sort,
-                  textBuilder: (sort) => switch (sort) {
-                    NodeSort.recommended => l10n.sortRecommended,
-                    NodeSort.delay => l10n.sortByDelay,
-                    NodeSort.rate => l10n.sortByRate,
-                  },
-                  onChanged: (sort) => setState(() => _sort = sort),
-                ),
-                DecorationListItem(
-                  leading: const GlyphIcon(AppGlyphs.sparkle),
-                  title: Text(l10n.autoSelectNode),
-                  subtitle: Text(auto?.name ?? _emptyText(reason)),
-                  onPressed: auto == null ? null : () => _connect(auto),
-                ),
-                if (state.syncError != null)
-                  DecorationListItem(
-                    leading: const GlyphIcon(AppGlyphs.warning),
-                    title: Text(l10n.syncFailedRetry),
-                    subtitle: Text(state.syncError!),
-                    onPressed: () => unawaited(_refresh()),
-                  ),
-              ],
+      body: Builder(
+        builder: (context) => NullStatusSwitcher(
+          isLoading: catalog.isEmpty && state.busy,
+          child: ListView(
+            padding: context.listInsets.page().copyWith(
+              top: context.sectionsTopPadding,
+              bottom: 20 + context.bottomInset,
             ),
-            if (visible.isEmpty)
+            children: [
               generateSection(
+                footer: l10n.nodeRateTrafficHint,
                 items: [
-                  DecorationListItem(title: Text(_emptyText(reason))),
-                  if (reason == NodeEmptyReason.signedOut)
-                    ListItem.open(
-                      leading: const GlyphIcon(AppGlyphs.account),
-                      title: Text(l10n.registerOrLogin),
-                      widget: const XboardView(),
-                    ),
-                  if (reason == NodeEmptyReason.noPlan)
-                    ListItem.open(
-                      leading: const GlyphIcon(AppGlyphs.sparkle),
-                      title: Text(l10n.goBuyPlan),
-                      widget: const XboardPlansView(),
-                    ),
-                ],
-              ),
-            for (final entry in grouped.entries)
-              generateSection(
-                title: entry.key,
-                items: [
-                  for (final node in entry.value)
+                  ListItem<NodeSort>.options(
+                    leading: const GlyphIcon(AppGlyphs.sort),
+                    title: Text(l10n.sort),
+                    options: NodeSort.values,
+                    value: _sort,
+                    textBuilder: (sort) => switch (sort) {
+                      NodeSort.recommended => l10n.sortRecommended,
+                      NodeSort.delay => l10n.sortByDelay,
+                      NodeSort.rate => l10n.sortByRate,
+                    },
+                    onChanged: (sort) => setState(() => _sort = sort),
+                  ),
+                  DecorationListItem(
+                    leading: const GlyphIcon(AppGlyphs.sparkle),
+                    title: Text(l10n.autoSelectNode),
+                    subtitle: Text(auto?.name ?? _emptyText(reason)),
+                    onPressed: auto == null ? null : () => _connect(auto),
+                  ),
+                  if (state.syncError != null)
                     DecorationListItem(
-                      leading: GlyphIcon(
-                        node.maintenance || node.online == false
-                            ? AppGlyphs.block
-                            : AppGlyphs.status,
-                      ),
-                      title: Text(node.name),
-                      subtitle: Text(_subtitle(node)),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 8,
-                        children: [
-                          if (_delayText(node).isNotEmpty)
-                            Text(_delayText(node)),
-                          if (node.selected)
-                            const GlyphIcon(AppGlyphs.checkCircle, size: 18),
-                          GestureDetector(
-                            onTap: () => ref
-                                .read(proxyMarksProvider.notifier)
-                                .toggleFavorite(node.name),
-                            child: GlyphIcon(
-                              AppGlyphs.star,
-                              size: 18,
-                              fill: node.favorite ? 1 : 0,
-                            ),
-                          ),
-                        ],
-                      ),
-                      onPressed: node.usable ? () => _connect(node) : null,
+                      leading: const GlyphIcon(AppGlyphs.warning),
+                      title: Text(l10n.syncFailedRetry),
+                      subtitle: Text(state.syncError!),
+                      onPressed: () => unawaited(_refresh()),
                     ),
                 ],
               ),
-          ],
+              if (visible.isEmpty)
+                generateSection(
+                  items: [
+                    DecorationListItem(title: Text(_emptyText(reason))),
+                    if (reason == NodeEmptyReason.signedOut)
+                      ListItem.open(
+                        leading: const GlyphIcon(AppGlyphs.account),
+                        title: Text(l10n.registerOrLogin),
+                        widget: const XboardView(),
+                      ),
+                    if (reason == NodeEmptyReason.noPlan)
+                      ListItem.open(
+                        leading: const GlyphIcon(AppGlyphs.sparkle),
+                        title: Text(l10n.goBuyPlan),
+                        widget: const XboardPlansView(),
+                      ),
+                  ],
+                ),
+              for (final entry in grouped.entries)
+                generateSection(
+                  title: entry.key,
+                  items: [
+                    for (final node in entry.value)
+                      DecorationListItem(
+                        leading: GlyphIcon(
+                          node.maintenance || node.online == false
+                              ? AppGlyphs.block
+                              : AppGlyphs.status,
+                        ),
+                        title: Text(node.name),
+                        subtitle: Text(_subtitle(node)),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 8,
+                          children: [
+                            if (_delayText(node).isNotEmpty)
+                              Text(_delayText(node)),
+                            if (node.selected)
+                              const GlyphIcon(AppGlyphs.checkCircle, size: 18),
+                            GestureDetector(
+                              onTap: () => ref
+                                  .read(proxyMarksProvider.notifier)
+                                  .toggleFavorite(node.name),
+                              child: GlyphIcon(
+                                AppGlyphs.star,
+                                size: 18,
+                                fill: node.favorite ? 1 : 0,
+                              ),
+                            ),
+                          ],
+                        ),
+                        onPressed: node.usable ? () => _connect(node) : null,
+                      ),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );

@@ -5,7 +5,14 @@ package core
 import (
 	"core/platform"
 	"net"
+
+	"github.com/metacubex/mihomo/dns"
 )
+
+func updateSystemDNS(addr []string) {
+	dns.UpdateSystemDNS(addr)
+	dns.FlushCacheWithDefaultResolver()
+}
 
 func shouldBlockConnection() bool { return platform.ShouldBlockConnection() }
 
