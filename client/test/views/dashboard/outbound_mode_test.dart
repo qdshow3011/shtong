@@ -57,9 +57,11 @@ void main() {
     await tester.pump();
   }
 
-  Finder buttonOf(Mode mode) => find
-      .ancestor(of: find.text(mode.label), matching: find.byType(PressRegion))
+  Finder buttonOfLabel(String label) => find
+      .ancestor(of: find.text(label), matching: find.byType(PressRegion))
       .first;
+
+  Finder buttonOf(Mode mode) => buttonOfLabel(mode.label);
 
   ShapeDecoration decorationOf(WidgetTester tester, Mode mode) {
     final container = find
@@ -79,13 +81,19 @@ void main() {
     for (final (mode, glyph) in [
       (Mode.rule, AppGlyphs.rules),
       (Mode.global, AppGlyphs.proxies),
-      (Mode.direct, AppGlyphs.target),
     ]) {
       expect(
         find.descendant(of: buttonOf(mode), matching: find.byGlyph(glyph)),
         findsOneWidget,
       );
     }
+    expect(
+      find.descendant(
+        of: buttonOfLabel('Manual selection'),
+        matching: find.byGlyph(AppGlyphs.target),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('tapping a mode selects it and turns it into the pill', (
@@ -96,15 +104,15 @@ void main() {
       tester.element(find.byType(OutboundModeCard)),
     ).colorScheme;
     expect(decorationOf(tester, Mode.rule).color, colorScheme.primary);
-    final innerRadius = startRadiusOf(tester, Mode.direct);
+    final innerRadius = startRadiusOf(tester, Mode.global);
 
-    await tester.tap(buttonOf(Mode.direct));
+    await tester.tap(buttonOf(Mode.global));
     await tester.pumpAndSettle();
 
-    expect(container.read(patchClashConfigProvider).mode, Mode.direct);
-    expect(decorationOf(tester, Mode.direct).color, colorScheme.primary);
+    expect(container.read(patchClashConfigProvider).mode, Mode.global);
+    expect(decorationOf(tester, Mode.global).color, colorScheme.primary);
     expect(decorationOf(tester, Mode.rule).color, isNot(colorScheme.primary));
-    expect(startRadiusOf(tester, Mode.direct), greaterThan(innerRadius));
+    expect(startRadiusOf(tester, Mode.global), greaterThan(innerRadius));
   });
 
   testWidgets('the modes keep their fills with glass on', (tester) async {
@@ -140,7 +148,6 @@ void main() {
 
     expect(swellOf(Mode.rule), greaterThan(1));
     expect(swellOf(Mode.global), moreOrLessEquals(1));
-    expect(swellOf(Mode.direct), moreOrLessEquals(1));
     final row = find
         .ancestor(
           of: buttonOf(Mode.rule),

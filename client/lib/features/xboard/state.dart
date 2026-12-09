@@ -1,4 +1,5 @@
 import 'package:shtong/common/common.dart';
+import 'package:shtong/features/quick_connect/logic.dart';
 import 'package:shtong/providers/action.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -23,6 +24,12 @@ class XboardState {
     this.invite,
     this.trafficLogs = const [],
     this.appConfig,
+    this.bootstrap,
+    this.announcements = const [],
+    this.devices = const [],
+    this.devicesUnavailable = false,
+    this.syncError,
+    this.lastSyncAt,
     this.busy = false,
     this.initialized = false,
   });
@@ -41,6 +48,12 @@ class XboardState {
   final XboardInviteInfo? invite;
   final List<XboardTrafficLog> trafficLogs;
   final XboardAppConfig? appConfig;
+  final XboardBootstrap? bootstrap;
+  final List<XboardAnnouncement> announcements;
+  final List<XboardDevice> devices;
+  final bool devicesUnavailable;
+  final String? syncError;
+  final DateTime? lastSyncAt;
   final bool busy;
   final bool initialized;
 
@@ -59,6 +72,13 @@ class XboardState {
     XboardInviteInfo? invite,
     List<XboardTrafficLog>? trafficLogs,
     XboardAppConfig? appConfig,
+    XboardBootstrap? bootstrap,
+    List<XboardAnnouncement>? announcements,
+    List<XboardDevice>? devices,
+    bool? devicesUnavailable,
+    String? syncError,
+    bool clearSyncError = false,
+    DateTime? lastSyncAt,
     bool? busy,
     bool? initialized,
   }) {
@@ -77,6 +97,12 @@ class XboardState {
       invite: invite ?? this.invite,
       trafficLogs: trafficLogs ?? this.trafficLogs,
       appConfig: appConfig ?? this.appConfig,
+      bootstrap: bootstrap ?? this.bootstrap,
+      announcements: announcements ?? this.announcements,
+      devices: devices ?? this.devices,
+      devicesUnavailable: devicesUnavailable ?? this.devicesUnavailable,
+      syncError: clearSyncError ? null : (syncError ?? this.syncError),
+      lastSyncAt: lastSyncAt ?? this.lastSyncAt,
       busy: busy ?? this.busy,
       initialized: initialized ?? this.initialized,
     );
@@ -90,7 +116,7 @@ class Xboard extends _$Xboard {
 
   @override
   XboardState build() {
-    return const XboardState();
+    return const XboardState(baseUrl: defaultPanelBaseUrl);
   }
 
   XboardApiClient _api() {
@@ -117,7 +143,8 @@ class Xboard extends _$Xboard {
   Future<void> init() async {
     if (state.initialized) return;
     final preferences = Preferences();
-    final baseUrl = await preferences.getXboardBaseUrl() ?? '';
+    final savedBaseUrl = await preferences.getXboardBaseUrl() ?? '';
+    final baseUrl = savedBaseUrl.isEmpty ? defaultPanelBaseUrl : savedBaseUrl;
     final email = await preferences.getXboardEmail() ?? '';
     _authData = await preferences.getXboardAuthData();
     state = state.copyWith(
@@ -127,13 +154,13 @@ class Xboard extends _$Xboard {
       initialized: true,
     );
     if (state.authed) {
-      await refreshSubscribe().catchError((Object _) {});
-      await refreshUserInfo().catchError((Object _) {});
+      await syncAccount().catchError((Object _) {});
     }
   }
 
   Future<void> setBaseUrl(String raw) async {
-    final baseUrl = normalizePanelBaseUrl(raw);
+    final normalized = normalizePanelBaseUrl(raw);
+    final baseUrl = normalized.isEmpty ? defaultPanelBaseUrl : normalized;
     if (baseUrl == state.baseUrl) return;
     await Preferences().saveXboardBaseUrl(baseUrl);
     if (state.authed) {
@@ -157,8 +184,7 @@ class Xboard extends _$Xboard {
   Future<void> login(String email, String password) async {
     final result = await _guarded(() => _api().login(email, password));
     await _saveSession(email, result.token, result.authData);
-    await refreshSubscribe();
-    await refreshUserInfo();
+    await syncAccount().catchError((Object _) {});
   }
 
   Future<void> register(
@@ -176,8 +202,7 @@ class Xboard extends _$Xboard {
       ),
     );
     await _saveSession(email, result.token, result.authData);
-    await refreshSubscribe();
-    await refreshUserInfo();
+    await syncAccount().catchError((Object _) {});
   }
 
   Future<void> forgetPassword(
@@ -263,6 +288,156 @@ class Xboard extends _$Xboard {
     state = state.copyWith(appConfig: config);
   }
 
+  Future<void>? _syncing;
+
+  /// One account sync: bootstrap first, individual endpoints as fallback
+  /// and for the subscription URL the bootstrap contract does not carry.
+  /// Concurrent callers share the same run.
+  Future<void> syncAccount({bool importProfile = true}) {
+    return _syncing ??= _syncAccount(
+      importProfile: importProfile,
+    ).whenComplete(() => _syncing = null);
+  }
+
+  Future<void> _syncAccount({required bool importProfile}) async {
+    if (!state.authed) return;
+    try {
+      XboardBootstrap? bootstrap;
+      try {
+        final fetched = await retrying(
+          () => _guarded(() => _api().bootstrap()),
+        );
+        bootstrap = fetched;
+        _applyBootstrap(fetched);
+      } catch (_) {
+        bootstrap = null;
+      }
+      var subscribeOk = false;
+      try {
+        await refreshSubscribe();
+        subscribeOk = true;
+      } catch (_) {
+        if (bootstrap == null) rethrow;
+      }
+      if (bootstrap == null) {
+        await refreshUserInfo().catchError((Object _) {});
+        await refreshServers().catchError((Object _) {});
+        await refreshAnnouncements().catchError((Object _) {});
+      }
+      await _registerCurrentDevice();
+      await refreshDevices();
+      state = state.copyWith(clearSyncError: true, lastSyncAt: DateTime.now());
+      final subscribe = state.subscribe;
+      final health = subscriptionHealth(
+        authed: true,
+        subscribe: subscribe,
+        bootstrap: state.bootstrap,
+        deviceCount: state.devices.isEmpty ? null : state.devices.length,
+      );
+      if (importProfile &&
+          subscribeOk &&
+          subscribe != null &&
+          subscribe.subscribeUrl.isNotEmpty &&
+          health == SubscriptionHealth.ok) {
+        await importSubscription();
+      }
+    } catch (error) {
+      state = state.copyWith(syncError: error.toString());
+      rethrow;
+    }
+  }
+
+  void _applyBootstrap(XboardBootstrap bootstrap) {
+    final current = state.subscribe;
+    final planName = bootstrap.planName;
+    state = state.copyWith(
+      bootstrap: bootstrap,
+      email: bootstrap.email.isNotEmpty ? bootstrap.email : state.email,
+      servers: bootstrap.nodes.isNotEmpty ? bootstrap.nodes : state.servers,
+      announcements: bootstrap.announcements,
+      devices: bootstrap.devices.isNotEmpty ? bootstrap.devices : state.devices,
+      subscribe: XboardSubscribe(
+        planId: current?.planId,
+        token: current?.token ?? '',
+        expiredAt: bootstrap.subscriptionExpiredAt > 0
+            ? bootstrap.subscriptionExpiredAt
+            : (bootstrap.expiredAt > 0
+                  ? bootstrap.expiredAt
+                  : (current?.expiredAt ?? 0)),
+        upload: bootstrap.upload,
+        download: bootstrap.download,
+        transferEnable: bootstrap.transferEnable > 0
+            ? bootstrap.transferEnable
+            : (current?.transferEnable ?? 0),
+        email: bootstrap.email.isNotEmpty
+            ? bootstrap.email
+            : (current?.email ?? ''),
+        uuid: current?.uuid ?? '',
+        deviceLimit: bootstrap.deviceLimit ?? current?.deviceLimit,
+        speedLimit: current?.speedLimit,
+        nextResetAt: current?.nextResetAt,
+        resetDay: current?.resetDay ?? 0,
+        subscribeUrl: current?.subscribeUrl ?? '',
+        plan: planName.isNotEmpty
+            ? XboardPlan(id: current?.plan?.id ?? 0, name: planName)
+            : current?.plan,
+      ),
+    );
+  }
+
+  Future<void> refreshAnnouncements() async {
+    final items = await _guarded(() => _api().announcements());
+    state = state.copyWith(announcements: items);
+  }
+
+  Future<void> _registerCurrentDevice() async {
+    try {
+      final preferences = Preferences();
+      var deviceId = await preferences.getXboardDeviceId();
+      if (deviceId == null || deviceId.isEmpty) {
+        deviceId = uuidV4;
+        await preferences.saveXboardDeviceId(deviceId);
+      }
+      final platform = system.isIOS
+          ? 'ios'
+          : system.isAndroid
+          ? 'android'
+          : system.isMacOS
+          ? 'macos'
+          : system.isWindows
+          ? 'windows'
+          : system.isLinux
+          ? 'linux'
+          : 'unknown';
+      await _guarded(
+        () => _api().registerDevice(deviceId: deviceId!, platform: platform),
+      );
+    } catch (_) {
+      state = state.copyWith(devicesUnavailable: true);
+    }
+  }
+
+  /// Device listing is not in the bootstrap contract; an endpoint the
+  /// panel does not serve marks the entry unavailable instead of failing.
+  Future<void> refreshDevices() async {
+    try {
+      final devices = await _guarded(() => _api().devices());
+      state = state.copyWith(devices: devices, devicesUnavailable: false);
+    } catch (_) {
+      state = state.copyWith(devicesUnavailable: true);
+    }
+  }
+
+  Future<void> removeDevice(String id) async {
+    await _guarded(() => _api().removeDevice(id));
+    state = state.copyWith(
+      devices: [
+        for (final device in state.devices)
+          if (device.id != id) device,
+      ],
+    );
+  }
+
   Future<String> createOrder(int planId, String period, {String? couponCode}) {
     return _guarded(
       () => _api().orderSave(planId, period, couponCode: couponCode),
@@ -303,48 +478,35 @@ class Xboard extends _$Xboard {
   }
 
   Future<void> resetSubscription() async {
+    final previousUrl = state.subscribe?.subscribeUrl;
     await _guarded(() => _api().resetSecurity());
     await refreshSubscribe();
+    final subscribe = state.subscribe;
+    if (subscribe != null && subscribe.subscribeUrl.isNotEmpty) {
+      await ref
+          .read(profilesActionProvider.notifier)
+          .upsertProfileFromLink(
+            subscribe.subscribeUrl,
+            label: subscribe.plan?.name,
+            previousLink: previousUrl,
+          );
+    }
   }
 
-  /// Creates a URL profile from the panel subscription, reusing the normal
-  /// profile import path so update, override and validation all apply.
-  /// The fetch uses the `flclash` User-Agent so the panel returns Mihomo
-  /// YAML; the traffic header is already shown from [XboardSubscribe].
+  /// Imports or updates the URL profile for the panel subscription in
+  /// place, so repeat syncs never duplicate the profile or navigate away.
   Future<void> importSubscription() async {
     final subscribe = state.subscribe;
     if (subscribe == null || subscribe.subscribeUrl.isEmpty) {
       throw const XboardException('No subscription to import');
     }
-    await _guarded(() async {
-      final api = _api();
-      final fetched = await api.fetchSubscription(subscribe.subscribeUrl);
-      if (fetched.info.total > 0 && fetched.info.expire > 0) {
-        state = state.copyWith(
-          subscribe: XboardSubscribe(
-            planId: subscribe.planId,
-            token: subscribe.token,
-            expiredAt: fetched.info.expire,
-            upload: fetched.info.upload,
-            download: fetched.info.download,
-            transferEnable: fetched.info.total,
-            email: subscribe.email,
-            uuid: subscribe.uuid,
-            deviceLimit: subscribe.deviceLimit,
-            speedLimit: subscribe.speedLimit,
-            nextResetAt: subscribe.nextResetAt,
-            resetDay: subscribe.resetDay,
-            subscribeUrl: subscribe.subscribeUrl,
-            plan: subscribe.plan,
+    await retrying(
+      () => ref
+          .read(profilesActionProvider.notifier)
+          .upsertProfileFromLink(
+            subscribe.subscribeUrl,
+            label: subscribe.plan?.name,
           ),
-        );
-      }
-    });
-    await ref
-        .read(profilesActionProvider.notifier)
-        .addProfileFromLink(
-          subscribe.subscribeUrl,
-          label: subscribe.plan?.name,
-        );
+    );
   }
 }

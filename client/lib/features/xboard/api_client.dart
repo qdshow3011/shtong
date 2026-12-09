@@ -8,6 +8,10 @@ import 'models.dart';
 /// with Mihomo YAML; `shtong` identifies this client.
 const xboardSubscriptionUserAgent = 'shtong flclash';
 
+/// The panel this build ships pointed at. Advanced settings can replace it;
+/// a saved address always wins over this preset.
+const defaultPanelBaseUrl = 'https://aaa.getbesthubs.com';
+
 class XboardException implements Exception {
   const XboardException(this.message);
 
@@ -249,6 +253,45 @@ class XboardApiClient {
   Future<Map<String, Object?>> guestConfig() async {
     final response = await _dio.getUri(_uri('/api/v1/guest/comm/config'));
     return _envelopeData(response);
+  }
+
+  Future<XboardBootstrap> bootstrap() async {
+    return XboardBootstrap.fromJson(
+      await _get('/api/v1/user/client/bootstrap'),
+    );
+  }
+
+  Future<List<XboardAnnouncement>> announcements() async {
+    return [
+      for (final item in await _getList('/api/v1/user/notice/fetch'))
+        XboardAnnouncement.fromJson(item),
+    ];
+  }
+
+  Future<List<XboardDevice>> devices() async {
+    final data = await _get('/api/v1/user/client/devices');
+    final items = data['items'] ?? data['devices'] ?? data['value'];
+    if (items is List) {
+      return [
+        for (final item in items)
+          if (xboardAsMap(item) case final map?) XboardDevice.fromJson(map),
+      ];
+    }
+    return const [];
+  }
+
+  Future<void> registerDevice({
+    required String deviceId,
+    required String platform,
+  }) async {
+    await _postBool('/api/v1/user/client/devices/register', {
+      'device_id': deviceId,
+      'platform': platform,
+    });
+  }
+
+  Future<void> removeDevice(String id) async {
+    await _postBool('/api/v1/user/client/devices/remove', {'device_id': id});
   }
 
   Future<XboardUserInfo> userInfo() async {

@@ -12,6 +12,11 @@
 		970000000000000000000015 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97000000000000000000000B /* LaunchScreen.storyboard */; };
 		970000000000000000000016 /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 970000000000000000000010 /* PacketTunnelProvider.swift */; };
 		970000000000000000000017 /* PacketTunnel.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 970000000000000000000008 /* PacketTunnel.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		970000000000000000000040 /* CoreChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 970000000000000000000041 /* CoreChannel.swift */; };
+		970000000000000000000042 /* CoreBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 970000000000000000000043 /* CoreBridge.swift */; };
+		970000000000000000000044 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 970000000000000000000046 /* GeneratedPluginRegistrant.m */; };
+		970000000000000000000049 /* Mobile.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 970000000000000000000048 /* Mobile.xcframework */; };
+		97000000000000000000004A /* Mobile.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 970000000000000000000048 /* Mobile.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -24,6 +29,17 @@
 				970000000000000000000017 /* PacketTunnel.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		97000000000000000000004B /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				97000000000000000000004A /* Mobile.xcframework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -41,6 +57,13 @@
 		970000000000000000000010 /* PacketTunnelProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
 		97000000000000000000002F /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		970000000000000000000030 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
+		970000000000000000000041 /* CoreChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreChannel.swift; sourceTree = "<group>"; };
+		970000000000000000000043 /* CoreBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreBridge.swift; sourceTree = "<group>"; };
+		970000000000000000000045 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
+		970000000000000000000046 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		970000000000000000000047 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
+		97000000000000000000004C /* PacketTunnel.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = PacketTunnel.xcconfig; sourceTree = "<group>"; };
+		970000000000000000000048 /* Mobile.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Mobile.xcframework; path = Frameworks/Mobile.xcframework; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -55,6 +78,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				970000000000000000000049 /* Mobile.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -68,6 +92,7 @@
 				970000000000000000000004 /* PacketTunnel */,
 				970000000000000000000031 /* Flutter */,
 				970000000000000000000005 /* Products */,
+				970000000000000000000048 /* Mobile.xcframework */,
 			);
 			sourceTree = "<group>";
 		};
@@ -84,6 +109,10 @@
 			isa = PBXGroup;
 			children = (
 				970000000000000000000009 /* AppDelegate.swift */,
+				970000000000000000000041 /* CoreChannel.swift */,
+				970000000000000000000045 /* GeneratedPluginRegistrant.h */,
+				970000000000000000000046 /* GeneratedPluginRegistrant.m */,
+				970000000000000000000047 /* Runner-Bridging-Header.h */,
 				97000000000000000000000A /* Assets.xcassets */,
 				97000000000000000000000B /* LaunchScreen.storyboard */,
 				97000000000000000000000C /* Info.plist */,
@@ -96,8 +125,10 @@
 			isa = PBXGroup;
 			children = (
 				970000000000000000000010 /* PacketTunnelProvider.swift */,
+				970000000000000000000043 /* CoreBridge.swift */,
 				97000000000000000000000E /* Info.plist */,
 				97000000000000000000000F /* PacketTunnel.entitlements */,
+				97000000000000000000004C /* PacketTunnel.xcconfig */,
 			);
 			path = PacketTunnel;
 			sourceTree = "<group>";
@@ -122,6 +153,7 @@
 				970000000000000000000019 /* Frameworks */,
 				97000000000000000000001A /* Resources */,
 				97000000000000000000001D /* Embed App Extensions */,
+				97000000000000000000004B /* Embed Frameworks */,
 				97000000000000000000001B /* Run Script */,
 				97000000000000000000001C /* Thin Binary */,
 			);
@@ -251,6 +283,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				970000000000000000000013 /* AppDelegate.swift in Sources */,
+				970000000000000000000040 /* CoreChannel.swift in Sources */,
+				970000000000000000000044 /* GeneratedPluginRegistrant.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -259,6 +293,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				970000000000000000000016 /* PacketTunnelProvider.swift in Sources */,
+				970000000000000000000042 /* CoreBridge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -477,6 +512,7 @@
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/Flutter",
+					"$(PROJECT_DIR)/Frameworks",
 				);
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -495,6 +531,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.shtong.app;
 				PRODUCT_NAME = Shtong;
+				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -511,6 +548,7 @@
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/Flutter",
+					"$(PROJECT_DIR)/Frameworks",
 				);
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -529,6 +567,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.shtong.app;
 				PRODUCT_NAME = Shtong;
+				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -545,6 +584,7 @@
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/Flutter",
+					"$(PROJECT_DIR)/Frameworks",
 				);
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -563,6 +603,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.shtong.app;
 				PRODUCT_NAME = Shtong;
+				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -570,11 +611,16 @@
 		};
 		970000000000000000000027 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 97000000000000000000004C /* PacketTunnel.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = PacketTunnel/PacketTunnel.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = "";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Frameworks",
+				);
 				INFOPLIST_FILE = PacketTunnel/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -592,11 +638,16 @@
 		};
 		970000000000000000000028 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 97000000000000000000004C /* PacketTunnel.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = PacketTunnel/PacketTunnel.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = "";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Frameworks",
+				);
 				INFOPLIST_FILE = PacketTunnel/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -614,11 +665,16 @@
 		};
 		970000000000000000000029 /* Profile */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 97000000000000000000004C /* PacketTunnel.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = PacketTunnel/PacketTunnel.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = "";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Frameworks",
+				);
 				INFOPLIST_FILE = PacketTunnel/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

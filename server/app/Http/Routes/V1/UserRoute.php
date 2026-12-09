@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Routes\V1;
 
+use App\Http\Controllers\V1\User\ClientController;
 use App\Http\Controllers\V1\User\CommController;
 use App\Http\Controllers\V1\User\CouponController;
 use App\Http\Controllers\V1\User\GiftCardController;
@@ -60,6 +61,17 @@ class UserRoute
             $router->post('/ticket/withdraw', [TicketController::class, 'withdraw']);
             // Server
             $router->get('/server/fetch', [ServerController::class, 'fetch']);
+            // Client bootstrap / devices / subscription reset
+            $router->get('/client/bootstrap', [ClientController::class, 'bootstrap'])
+                ->middleware('throttle:60,1');
+            $router->get('/client/devices', [ClientController::class, 'devices'])
+                ->middleware('throttle:60,1');
+            $router->post('/client/devices/register', [ClientController::class, 'registerDevice'])
+                ->middleware('throttle:30,1');
+            $router->post('/client/devices/remove', [ClientController::class, 'removeDevice'])
+                ->middleware('throttle:30,1');
+            $router->post('/client/subscription/reset', [ClientController::class, 'resetSubscription'])
+                ->middleware('throttle:5,1');
             // Coupon
             $router->post('/coupon/check', [CouponController::class, 'check']);
             // Gift Card

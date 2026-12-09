@@ -1,0 +1,6 @@
+// The extension inherits the project-level Debug/Release xcconfigs unless
+// its own base configuration replaces them; those include the Pods-Runner
+// xcconfig, which would link the extension against every Flutter plugin
+// framework. Only the Flutter-generated values (build name/number, so the
+// extension version matches the app) belong here.
+#include? "../Flutter/Generated.xcconfig"

@@ -136,6 +136,16 @@ class Preferences {
     }
   }
 
+  Future<String?> getXboardDeviceId() async {
+    final preferences = await _store.value;
+    return preferences?.getString('xboardDeviceId');
+  }
+
+  Future<void> saveXboardDeviceId(String deviceId) async {
+    final preferences = await _store.value;
+    await preferences?.setString('xboardDeviceId', deviceId);
+  }
+
   Future<void> clearXboardAuth() async {
     final preferences = await _store.value;
     await preferences?.remove('xboardEmail');

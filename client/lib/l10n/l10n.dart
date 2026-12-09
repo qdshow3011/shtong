@@ -8441,6 +8441,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rate {rate}×'**
   String proxyRate(String rate);
+
+  /// No description provided for @sortRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get sortRecommended;
+
+  /// No description provided for @sortByDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'By delay'**
+  String get sortByDelay;
+
+  /// No description provided for @sortByRate.
+  ///
+  /// In en, this message translates to:
+  /// **'By rate'**
+  String get sortByRate;
+
+  /// No description provided for @autoSelectNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto select'**
+  String get autoSelectNode;
+
+  /// No description provided for @nodeMaintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance'**
+  String get nodeMaintenance;
+
+  /// No description provided for @nodeNotInSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in subscription yet; sync to use it'**
+  String get nodeNotInSubscription;
+
+  /// No description provided for @nodeRateTrafficHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher rate deducts more traffic: 1 GB on a 2x node counts as 2 GB.'**
+  String get nodeRateTrafficHint;
+
+  /// No description provided for @nodesEmptySignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in. Sign in or register and nodes will sync here automatically.'**
+  String get nodesEmptySignedOut;
+
+  /// No description provided for @nodesEmptyNoPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in, but no active plan. Buy a plan and nodes will appear automatically.'**
+  String get nodesEmptyNoPlan;
+
+  /// No description provided for @nodesEmptyNotSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription has not synced yet. Refresh to retry, or sync again from the account page.'**
+  String get nodesEmptyNotSynced;
+
+  /// No description provided for @nodesEmptyNoNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan is active, but the panel has no nodes right now. Refresh later or contact support.'**
+  String get nodesEmptyNoNodes;
+
+  /// No description provided for @syncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncNow;
+
+  /// No description provided for @syncFailedRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed. Check your network and retry.'**
+  String get syncFailedRetry;
+
+  /// No description provided for @syncingAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing account and subscription…'**
+  String get syncingAccount;
+
+  /// No description provided for @subscriptionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan has expired. Renew to keep using it.'**
+  String get subscriptionExpired;
+
+  /// No description provided for @subscriptionTrafficExhausted.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic is used up. Renew or reset traffic to continue.'**
+  String get subscriptionTrafficExhausted;
+
+  /// No description provided for @subscriptionDeviceLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Online devices exceed your plan limit. Sign out elsewhere or upgrade.'**
+  String get subscriptionDeviceLimit;
+
+  /// No description provided for @announcements.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements'**
+  String get announcements;
+
+  /// No description provided for @announcementsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No announcements'**
+  String get announcementsEmpty;
+
+  /// No description provided for @devices.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get devices;
+
+  /// No description provided for @devicesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No device records'**
+  String get devicesEmpty;
+
+  /// No description provided for @devicesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This panel does not provide a device list; check the panel website.'**
+  String get devicesUnavailable;
+
+  /// No description provided for @deviceRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove device'**
+  String get deviceRemove;
+
+  /// No description provided for @currentDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get currentDevice;
+
+  /// No description provided for @advancedPanelSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced (panel address)'**
+  String get advancedPanelSettings;
+
+  /// No description provided for @panelPresetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The service address is preset; changing it can break sign-in.'**
+  String get panelPresetHint;
+
+  /// No description provided for @registerOrLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Register / Sign in'**
+  String get registerOrLogin;
+
+  /// No description provided for @goBuyPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy a plan'**
+  String get goBuyPlan;
+
+  /// No description provided for @updateSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Update subscription'**
+  String get updateSubscription;
+
+  /// No description provided for @featureHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Features'**
+  String get featureHub;
+
+  /// No description provided for @localPortsCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Local ports (tap to copy)'**
+  String get localPortsCopy;
+
+  /// No description provided for @httpSocksPort.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTP / SOCKS5 mixed port'**
+  String get httpSocksPort;
+
+  /// No description provided for @tunPermissionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'TUN takes over all traffic; the system will ask for admin or VPN permission. Allow it in system settings if it fails.'**
+  String get tunPermissionHint;
+
+  /// No description provided for @customRulesDns.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom rules / DNS'**
+  String get customRulesDns;
+
+  /// No description provided for @realtimeLogsConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Live logs / connections / DNS queries'**
+  String get realtimeLogsConnections;
+
+  /// No description provided for @autoFailover.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto best / failover'**
+  String get autoFailover;
+
+  /// No description provided for @autoFailoverDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto groups in the subscription pick by delay and fail over; you can also auto-pick a node now.'**
+  String get autoFailoverDesc;
+
+  /// No description provided for @bootAutoConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect on boot'**
+  String get bootAutoConnect;
+
+  /// No description provided for @reconnectNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect / network change'**
+  String get reconnectNetwork;
+
+  /// No description provided for @reconnectNetworkDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'On network change the core is notified and rebuilds connections; after sleep, refresh diagnostics or reconnect if needed.'**
+  String get reconnectNetworkDesc;
+
+  /// No description provided for @exitStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit status'**
+  String get exitStatus;
+
+  /// No description provided for @notYetSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available in this version'**
+  String get notYetSupported;
+
+  /// No description provided for @nodeSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Node selected'**
+  String get nodeSelected;
+
+  /// No description provided for @accountEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Nodes / Account / Settings / Diagnostics'**
+  String get accountEntries;
 }
 
 class _AppLocalizationsDelegate

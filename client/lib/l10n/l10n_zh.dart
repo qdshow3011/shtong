@@ -4508,4 +4508,138 @@ class AppLocalizationsZh extends AppLocalizations {
   String proxyRate(String rate) {
     return '倍率 $rate×';
   }
+
+  @override
+  String get sortRecommended => '推荐排序';
+
+  @override
+  String get sortByDelay => '按延迟';
+
+  @override
+  String get sortByRate => '按倍率';
+
+  @override
+  String get autoSelectNode => '自动选择';
+
+  @override
+  String get nodeMaintenance => '维护中';
+
+  @override
+  String get nodeNotInSubscription => '未在订阅中，同步后可用';
+
+  @override
+  String get nodeRateTrafficHint => '倍率越高，同样流量扣得越多；例如 2× 节点用 1 GB 按 2 GB 扣。';
+
+  @override
+  String get nodesEmptySignedOut => '还没登录。登录或注册后，节点会自动同步到这里。';
+
+  @override
+  String get nodesEmptyNoPlan => '已登录，但还没有有效套餐。购买套餐后节点会自动出现。';
+
+  @override
+  String get nodesEmptyNotSynced => '订阅还没同步成功。点右上角刷新重试，或到账号页重新同步。';
+
+  @override
+  String get nodesEmptyNoNodes => '套餐有效，但后端暂时没有可用节点。请稍后刷新，或联系客服。';
+
+  @override
+  String get syncNow => '立即同步';
+
+  @override
+  String get syncFailedRetry => '同步失败，请检查网络后重试。';
+
+  @override
+  String get syncingAccount => '正在同步账号与订阅…';
+
+  @override
+  String get subscriptionExpired => '套餐已到期，续费后可继续使用。';
+
+  @override
+  String get subscriptionTrafficExhausted => '流量已用完，续费或重置流量后可继续使用。';
+
+  @override
+  String get subscriptionDeviceLimit => '在线设备超过套餐上限，请退出其他设备或升级套餐。';
+
+  @override
+  String get announcements => '公告';
+
+  @override
+  String get announcementsEmpty => '暂无公告';
+
+  @override
+  String get devices => '设备管理';
+
+  @override
+  String get devicesEmpty => '暂无设备记录';
+
+  @override
+  String get devicesUnavailable => '当前面板未提供设备列表，可在面板网页端查看。';
+
+  @override
+  String get deviceRemove => '移除设备';
+
+  @override
+  String get currentDevice => '本机';
+
+  @override
+  String get advancedPanelSettings => '高级设置（面板地址）';
+
+  @override
+  String get panelPresetHint => '已预置服务地址，一般不用改；改错将无法登录。';
+
+  @override
+  String get registerOrLogin => '注册 / 登录';
+
+  @override
+  String get goBuyPlan => '去购买套餐';
+
+  @override
+  String get updateSubscription => '更新订阅';
+
+  @override
+  String get featureHub => '功能';
+
+  @override
+  String get localPortsCopy => '本地端口（点按复制）';
+
+  @override
+  String get httpSocksPort => 'HTTP / SOCKS5 混合端口';
+
+  @override
+  String get tunPermissionHint =>
+      'TUN 接管全部流量，开启时系统会要求管理员或 VPN 权限；授权失败时请在系统设置中允许。';
+
+  @override
+  String get customRulesDns => '自定义规则 / DNS';
+
+  @override
+  String get realtimeLogsConnections => '实时日志 / 连接 / DNS 查询';
+
+  @override
+  String get autoFailover => '自动选优 / 故障切换';
+
+  @override
+  String get autoFailoverDesc => '订阅内的自动组会按延迟选优并在故障时切换；也可在这里立即自动选一个节点。';
+
+  @override
+  String get bootAutoConnect => '开机自动连接';
+
+  @override
+  String get reconnectNetwork => '断线重连 / 网络切换';
+
+  @override
+  String get reconnectNetworkDesc =>
+      '网络切换时核心会收到通知并重建连接；睡眠唤醒后如未恢复，可在诊断页刷新或重新连接。';
+
+  @override
+  String get exitStatus => '出口状态';
+
+  @override
+  String get notYetSupported => '当前版本未提供此能力';
+
+  @override
+  String get nodeSelected => '已选择节点';
+
+  @override
+  String get accountEntries => '节点 / 账号 / 设置 / 诊断';
 }

@@ -81,6 +81,10 @@
 
 <body>
   <div id="root"></div>
+  <a href="/{{ $secure_path }}/upstream-subscription"
+     style="position:fixed;right:18px;bottom:18px;z-index:9999;background:#175cd3;color:#fff;text-decoration:none;font:600 14px -apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;padding:11px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(23,92,211,.28);">
+    上游订阅导入
+  </a>
 </body>
 
 </html>

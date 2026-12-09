@@ -24,6 +24,8 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
  * @property array|null $route_ids 路由IDs
  * @property array|null $tags 标签
  * @property boolean $show 是否显示
+ * @property string|null $region 地区（展示用，可空则由 tags/name 解析）
+ * @property boolean $maintenance 是否维护中（展示状态）
  * @property string|null $allow_insecure 是否允许不安全
  * @property string|null $network 网络类型
  * @property int|null $parent_id 父节点ID
@@ -128,6 +130,7 @@ class Server extends Model
         'last_push_at' => 'integer',
         'show' => 'boolean',
         'enabled' => 'boolean',
+        'maintenance' => 'boolean',
         'created_at' => 'timestamp',
         'updated_at' => 'timestamp',
         'rate_time_ranges' => 'array',

@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:shtong/common/common.dart';
 import 'package:shtong/enum/enum.dart';
 import 'package:shtong/features/quick_connect/diagnostics.dart';
+import 'package:shtong/features/quick_connect/feature_hub.dart';
 import 'package:shtong/features/quick_connect/logic.dart';
+import 'package:shtong/features/xboard/nodes_view.dart';
 import 'package:shtong/features/xboard/state.dart';
 import 'package:shtong/features/xboard/view.dart';
 import 'package:shtong/models/models.dart';
@@ -17,13 +19,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
 
 import 'card.dart';
-import 'proxy_groups.dart';
-
-Glyph _glyphOf(Mode mode) => switch (mode) {
-  Mode.rule => AppGlyphs.rules,
-  Mode.global => AppGlyphs.proxies,
-  Mode.direct => AppGlyphs.target,
-};
 
 void _changeMode(WidgetRef ref, Mode mode) {
   if (ref.read(patchClashConfigProvider).mode == mode) return;
@@ -74,8 +69,7 @@ Future<void> _importSubscription(BuildContext context, WidgetRef ref) async {
   await globalState.safeRun(
     () async {
       final notifier = ref.read(xboardProvider.notifier);
-      await notifier.importSubscription();
-      await notifier.refreshServers().catchError((Object _) {});
+      await notifier.syncAccount();
       dialogs.showBanner(currentAppLocalizations.xboardImported);
     },
     silence: false,
@@ -94,31 +88,64 @@ class _ModeSegmented extends ConsumerWidget {
     final mode = ref.watch(
       patchClashConfigProvider.select((state) => state.mode),
     );
+    final l10n = context.appLocalizations;
     final tone = DashboardColors.of(context).tone;
     final style = AppTextStyle.footnote.of(context, emphasized: true);
+    final segments =
+        <
+          ({
+            String label,
+            String desc,
+            Glyph glyph,
+            bool selected,
+            VoidCallback onTap,
+          })
+        >[
+          (
+            label: Mode.rule.label,
+            desc: Mode.rule.description,
+            glyph: AppGlyphs.rules,
+            selected: mode == Mode.rule,
+            onTap: () => _changeMode(ref, Mode.rule),
+          ),
+          (
+            label: Mode.global.label,
+            desc: Mode.global.description,
+            glyph: AppGlyphs.proxies,
+            selected: mode == Mode.global,
+            onTap: () => _changeMode(ref, Mode.global),
+          ),
+          (
+            label: l10n.manualSelection,
+            desc: l10n.manualSelectionDesc,
+            glyph: AppGlyphs.target,
+            selected: false,
+            onTap: () => pushNestedPage<void>(context, const XboardNodesView()),
+          ),
+        ];
     return SizedBox(
       height: height,
       child: ConnectedButtonGroup(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (index, item) in Mode.values.indexed)
+          for (final (index, item) in segments.indexed)
             Expanded(
               child: ConnectedButton(
-                selected: item == mode,
+                selected: item.selected,
                 first: index == 0,
-                last: index == Mode.values.length - 1,
+                last: index == segments.length - 1,
                 outer: outer,
                 inner: 12,
                 background: tone,
-                semanticLabel: '${item.label}. ${item.description}',
-                onTap: () => _changeMode(ref, item),
+                semanticLabel: '${item.label}. ${item.desc}',
+                onTap: item.onTap,
                 builder: (foreground) => SizedBox(
                   height: height,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     spacing: 2,
                     children: [
-                      GlyphIcon(_glyphOf(item), size: 18, color: foreground),
+                      GlyphIcon(item.glyph, size: 18, color: foreground),
                       Text(
                         item.label,
                         maxLines: 1,
@@ -131,6 +158,43 @@ class _ModeSegmented extends ConsumerWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _EntryButton extends StatelessWidget {
+  const _EntryButton({
+    required this.glyph,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final Glyph glyph;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: onPressed,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            GlyphIcon(glyph, size: 20),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: DashboardText.label(context),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -159,9 +223,6 @@ class _OutboundModeCardState extends ConsumerState<OutboundModeCard> {
   Future<void> _loadAccount() async {
     final notifier = ref.read(xboardProvider.notifier);
     await notifier.init().catchError((Object _) {});
-    if (ref.read(xboardProvider).authed) {
-      await notifier.refreshServers().catchError((Object _) {});
-    }
   }
 
   @override
@@ -180,6 +241,24 @@ class _OutboundModeCardState extends ConsumerState<OutboundModeCard> {
     final summary = _summaryOf(ref);
     final accountText = _accountText(context, summary);
     final canImport = summary.canImport && !summary.busy;
+    final xboard = ref.watch(xboardProvider);
+    final delay = selection == null
+        ? null
+        : ref.watch(delayProvider(proxyName: selection.node));
+    final health = subscriptionHealth(
+      authed: xboard.authed,
+      subscribe: xboard.subscribe,
+      bootstrap: xboard.bootstrap,
+      deviceCount: xboard.devices.isEmpty ? null : xboard.devices.length,
+      syncFailed: xboard.syncError != null,
+    );
+    final healthText = switch (health) {
+      SubscriptionHealth.expired => l10n.subscriptionExpired,
+      SubscriptionHealth.trafficExhausted => l10n.subscriptionTrafficExhausted,
+      SubscriptionHealth.deviceLimitReached => l10n.subscriptionDeviceLimit,
+      SubscriptionHealth.syncFailed => l10n.syncFailedRetry,
+      _ => null,
+    };
     return DashboardCard(
       semanticLabel: l10n.quickConnect,
       child: Column(
@@ -195,6 +274,15 @@ class _OutboundModeCardState extends ConsumerState<OutboundModeCard> {
                 onPressed: () => showDiagnosticsSheet(context),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            xboard.authed && xboard.email.isNotEmpty
+                ? '${xboard.email} · $accountText'
+                : accountText,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: DashboardText.label(context),
           ),
           const SizedBox(height: 10),
           Row(
@@ -221,6 +309,11 @@ class _OutboundModeCardState extends ConsumerState<OutboundModeCard> {
                   style: DashboardText.rowTitle(context),
                 ),
               ),
+              if (delay != null)
+                Text(
+                  delay > 0 ? '$delay ms' : l10n.delayFailed,
+                  style: DashboardText.label(context),
+                ),
             ],
           ),
           const SizedBox(height: 10),
@@ -232,12 +325,49 @@ class _OutboundModeCardState extends ConsumerState<OutboundModeCard> {
             overflow: TextOverflow.ellipsis,
             style: DashboardText.label(context),
           ),
-          const SizedBox(height: 10),
-          Text(
-            accountText,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: DashboardText.label(context),
+          if (healthText != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              healthText,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: DashboardText.label(context),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _EntryButton(
+                  glyph: AppGlyphs.proxies,
+                  label: l10n.xboardNodes,
+                  onPressed: () =>
+                      pushNestedPage<void>(context, const XboardNodesView()),
+                ),
+              ),
+              Expanded(
+                child: _EntryButton(
+                  glyph: AppGlyphs.account,
+                  label: l10n.xboardAccount,
+                  onPressed: () => _openAccount(context),
+                ),
+              ),
+              Expanded(
+                child: _EntryButton(
+                  glyph: AppGlyphs.settings,
+                  label: l10n.settings,
+                  onPressed: () =>
+                      pushNestedPage<void>(context, const FeatureHubView()),
+                ),
+              ),
+              Expanded(
+                child: _EntryButton(
+                  glyph: AppGlyphs.radar,
+                  label: l10n.diagnostics,
+                  onPressed: () => showDiagnosticsSheet(context),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           LayoutBuilder(
@@ -259,7 +389,7 @@ class _OutboundModeCardState extends ConsumerState<OutboundModeCard> {
                 label: Text(
                   summary.kind == AccountSummaryKind.signedIn
                       ? l10n.quickImportOrUpdate
-                      : l10n.quickLoginToImport,
+                      : l10n.registerOrLogin,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -267,7 +397,8 @@ class _OutboundModeCardState extends ConsumerState<OutboundModeCard> {
               final manualButton = TonalButton(
                 glyph: AppGlyphs.proxies,
                 label: l10n.manualSelection,
-                onPressed: () => showProxiesSheet(context),
+                onPressed: () =>
+                    pushNestedPage<void>(context, const XboardNodesView()),
               );
               if (constraints.maxWidth < 420) {
                 return Column(
@@ -314,9 +445,6 @@ class _OutboundModeBarState extends ConsumerState<OutboundModeBar> {
   Future<void> _loadAccount() async {
     final notifier = ref.read(xboardProvider.notifier);
     await notifier.init().catchError((Object _) {});
-    if (ref.read(xboardProvider).authed) {
-      await notifier.refreshServers().catchError((Object _) {});
-    }
   }
 
   @override
@@ -380,7 +508,8 @@ class _OutboundModeBarState extends ConsumerState<OutboundModeBar> {
               DashboardIconButton(
                 glyph: AppGlyphs.proxies,
                 tooltip: '${l10n.manualSelection}: $selectionText',
-                onPressed: () => showProxiesSheet(context),
+                onPressed: () =>
+                    pushNestedPage<void>(context, const XboardNodesView()),
               ),
               DashboardIconButton(
                 glyph: summary.kind == AccountSummaryKind.signedIn
@@ -388,7 +517,7 @@ class _OutboundModeBarState extends ConsumerState<OutboundModeBar> {
                     : AppGlyphs.account,
                 tooltip: summary.kind == AccountSummaryKind.signedIn
                     ? '${l10n.quickImportOrUpdate}: $accountText'
-                    : '${l10n.quickLoginToImport}: $accountText',
+                    : '${l10n.registerOrLogin}: $accountText',
                 onPressed: summary.busy
                     ? null
                     : summary.kind == AccountSummaryKind.signedIn

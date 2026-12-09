@@ -1,61 +1,209 @@
-# iOS scaffold — UNVERIFIED
+# iOS / TestFlight 路线说明
 
-This `ios/` directory is a **best-effort scaffold**: it has never been built.
-There was no Mac/Xcode on the machine that produced it, so nothing here has
-been compiled, `pod install` has never run, and the mihomo core does **not**
-run on iOS yet. Do not treat this as a working iOS build.
+本文档是四海通 iOS 版走 **TestFlight** 分发的完整操作手册：架构、Apple 侧准备、
+GitHub Secrets、CI 触发、测试员与真机验证清单。
 
-## What is here
+> **现状（务必先读）**：iOS 目标至今**没有在 Mac / Xcode 上真正构建过**，也没有
+> 上过 TestFlight、没在真机跑过。CI 流水线（`.github/workflows/ios-testflight.yaml`）
+> 已按本文档设计好，但第一次运行大概率要修工程文件、entitlements 或签名细节。
+> 在真机验证清单全部打勾之前，不要对外承诺 iOS 可用。
+>
+> **密钥红线**：`.p8` 私钥、证书（`.p12`）及其密码、Apple ID 密码、App 专用密码
+> **不要发到聊天里，不要提交进仓库，不要写进文档**。它们只应存在于你的本地
+> 安全存储和 GitHub Secrets 里。谁在聊天里向你要这些，都不要给。
 
-- `Runner.xcodeproj` — Flutter iOS app target `Runner` (product `Shtong`,
-  bundle id `io.shtong.app`, display name 四海通, iOS 13.0+, Swift 5) with
-  the standard Flutter `Run Script` / `Thin Binary` phases, plus a Network
-  Extension target `PacketTunnel` (bundle id `io.shtong.app.PacketTunnel`).
-- `Runner/AppDelegate.swift` — standard Flutter app delegate.
-- `Runner/Info.plist` — display name 四海通, URL schemes
-  `clash` / `clashmeta` / `flclash` / `shtong` (same set as Android/macOS).
-- `Runner/Runner.entitlements` — VPN API (`allow-vpn`) and the shared app
-  group `group.io.shtong.app`.
-- `PacketTunnel/` — `PacketTunnelProvider.swift` (an `NEPacketTunnelProvider`
-  stub that fails closed: `startTunnel` reports "shtong iOS core is not
-  integrated yet"), its `Info.plist` (packet-tunnel extension point) and
-  `PacketTunnel.entitlements` (packet-tunnel-provider + app group).
-- `Flutter/Debug.xcconfig`, `Flutter/Release.xcconfig`,
-  `Flutter/AppFrameworkInfo.plist` — standard Flutter files. `Generated.xcconfig`
-  and `ephemeral/` are created by `flutter pub get` / `flutter build` and are
-  git-ignored.
-- `Podfile` — standard Flutter Podfile (iOS 13.0).
-- `Runner/Assets.xcassets/AppIcon.appiconset/Contents.json` — intentionally
-  empty: the app icon PNGs have not been generated for iOS. Generate them
-  from `assets_source/images/icon/glyph.svg` (or the 1024px
-  `assets/images/icon.png`) with `flutter_launcher_icons` or Xcode, on a Mac.
+## 1. 架构
 
-## What is NOT done (main remaining work)
+| 组件 | 说明 |
+|---|---|
+| 主 App `Runner` | Flutter 应用，产品名 Shtong，显示名「四海通」，bundle id `io.shtong.app`，iOS 13.0+，Swift 5 |
+| 网络扩展 `PacketTunnel` | `NEPacketTunnelProvider` 扩展，bundle id `io.shtong.app.PacketTunnel`，真正跑代理隧道的进程 |
+| Go 内核 `Mobile.xcframework` | mihomo 内核经 gomobile 打成的 XCFramework，预期产物路径 `client/ios/Frameworks/Mobile.xcframework`，由 `client/tool/build_ios_core.sh` 在 CI 里现构建（不提交进仓库） |
+| App Group | `group.io.shtong.app`，主 App 与扩展共享配置/状态的通道（两个 entitlements 都已声明） |
+| 平台通道 | Dart 与原生之间经 `io.shtong.app/core` 通道通信（Dart/Swift 侧实现由对应代码负责，本文档不展开） |
 
-1. **Core integration.** The Dart side has no iOS core yet. The mihomo
-   core must be built for iOS
-   (gomobile XCFramework, or an embedded mihomo build) and driven from
-   `PacketTunnelProvider`, reading the active profile from the shared app
-   group. The desktop/mobile `CoreController` in `lib/core/` has no iOS
-   implementation yet.
-2. **Signing.** `DEVELOPMENT_TEAM` is empty in the project; set your Apple
-   Developer team, create the App IDs `io.shtong.app` and
-   `io.shtong.app.PacketTunnel` with the Network Extension + VPN + App Groups
-   capabilities, and provision them. A paid Apple Developer account is
-   required (Network Extension is not available with free provisioning).
-3. **First build on a Mac.** `flutter pub get`, then
-   `cd ios && pod install`, then open `Runner.xcworkspace` (not the
-   `.xcodeproj`) in Xcode and build. Expect the project file, entitlements,
-   and the extension wiring to need fixes — it has never been opened in Xcode.
-4. **CI.** The GitHub workflow does not build iOS yet; add an
-   `macos-latest` job once a manual build succeeds.
+签名相关现状：
 
-## Dart side
+- `DEVELOPMENT_TEAM` 在仓库里是空的，`CODE_SIGN_STYLE = Automatic`。
+  CI 签名构建时只在**临时 checkout** 里注入 Team ID 并切手动签名
+  （Runner 与 PacketTunnel 各绑自己的 provisioning profile），不回写仓库。
+- `Runner/Runner.entitlements`：VPN API（`allow-vpn`）+ App Group。
+- `PacketTunnel/PacketTunnel.entitlements`：`packet-tunnel-provider` + App Group。
+- AppIcon 已生成：`Runner/Assets.xcassets/AppIcon.appiconset/` 内含
+  iPhone/iPad 全尺寸 + 1024 marketing 图标（无 alpha 通道）。
+  换图标后重跑 `python3 client/tool/generate_ios_icons.py`（需 Pillow，
+  源图默认 `client/assets/images/icon.png`）。
 
-There is no iOS core integration on the Dart side yet: no iOS
-`CoreController`, no gomobile XCFramework, and the `PacketTunnel` Network
-Extension in `ios/PacketTunnel/` fails closed. The iOS core must be built
-and driven from `PacketTunnelProvider` through the app group
-`group.io.shtong.app`, behind the `io.shtong.app/core` platform channel.
-It is not wired into `lib/core/controller.dart` and must not be treated as
-an implementation.
+## 2. Apple Developer 准备（一次性）
+
+前置：**付费** Apple Developer Program 账号（99 美元/年）。免费账号用不了
+Network Extension，也上不了 TestFlight，这条路走不通。
+
+按顺序做：
+
+1. **记下 Team ID**：developer.apple.com → Membership，10 位字母数字。
+   这是 secret `APPLE_TEAM_ID`。
+2. **建 App Group**：Certificates, Identifiers & Profiles → Identifiers →
+   App Groups，新建 `group.io.shtong.app`。
+3. **建两个 App ID**（Identifiers → App IDs → App，Explicit）：
+   - `io.shtong.app`（主 App）：勾选 **Network Extensions**、
+     **Personal VPN**（对应 entitlements 里的 `allow-vpn`）、
+     **App Groups** 并关联 `group.io.shtong.app`。
+   - `io.shtong.app.PacketTunnel`（扩展）：勾选 **Network Extensions**、
+     **App Groups** 并关联同一 App Group。
+   - 能力勾选与 entitlements 对不上，签名或安装时会直接报错；改了能力要
+     重新生成 provisioning profile。
+4. **建 App Store Connect App 记录**：appstoreconnect.apple.com → 我的 App →
+   新建 App，平台 iOS，bundle id 选 `io.shtong.app`，名称与 SKU 自定
+   （名称全店唯一，被占就换）。没有这条记录，IPA 传不上去。
+5. **建分发证书**：Certificates → 新建 **Apple Distribution** 证书。
+   在 Mac 上用钥匙串访问生成 CSR 上传，下载 `.cer` 后导入钥匙串，
+   再把证书**连同私钥**导出为 `.p12` 并设密码。
+   （没有 Mac 时可用 openssl 生成 CSR 与私钥再拼 `.p12`，流程更绕，
+   且第一次构建本来就需要 Mac 排障，建议借/买一台 Mac 或用云 Mac。）
+6. **建两个 provisioning profile**：Profiles → 新建 **App Store Connect**
+   类型（旧名 App Store），分别选：
+   - App ID `io.shtong.app` + 上面的 Apple Distribution 证书；
+   - App ID `io.shtong.app.PacketTunnel` + 同一证书。
+   下载两个 `.mobileprovision` 文件。注意别选成 Ad Hoc / Development。
+7. **建 App Store Connect API key**：App Store Connect → 用户和访问 →
+   集成 → App Store Connect API → 生成密钥，角色至少 **App Manager**
+   （上传构建需要）。下载 `.p8` 文件——**只能下载一次**，丢了只能吊销重建。
+   记下 **Key ID** 和页面顶部的 **Issuer ID**。
+
+## 3. GitHub Secrets 清单
+
+仓库 Settings → Secrets and variables → Actions → New repository secret，
+逐个添加。共 8 个：
+
+| Secret | 内容 | 形式 |
+|---|---|---|
+| `APPLE_TEAM_ID` | Team ID（10 位） | 明文 |
+| `IOS_DISTRIBUTION_CERTIFICATE_P12` | Apple Distribution 证书+私钥的 `.p12` | **base64** |
+| `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD` | 导出 `.p12` 时设的密码 | 明文 |
+| `IOS_PROVISIONING_PROFILE` | 主 App 的 `.mobileprovision` | **base64** |
+| `IOS_PACKET_TUNNEL_PROVISIONING_PROFILE` | PacketTunnel 的 `.mobileprovision` | **base64** |
+| `APP_STORE_CONNECT_KEY_ID` | API key 的 Key ID | 明文 |
+| `APP_STORE_CONNECT_ISSUER_ID` | API 的 Issuer ID | 明文 |
+| `APP_STORE_CONNECT_PRIVATE_KEY` | `.p8` 私钥文件 | **base64**（原始 PEM 文本也接受） |
+
+base64 编码方法（在放有证书文件的**本地机器**上执行，输出整段粘进 secret，
+不要经过聊天中转）：
+
+```bash
+# macOS / Linux
+base64 -i distribution.p12 | pbcopy        # macOS：直接进剪贴板
+base64 -w0 distribution.p12                # Linux：-w0 保证单行
+base64 -w0 Shtong_AppStore.mobileprovision
+base64 -w0 Shtong_PacketTunnel_AppStore.mobileprovision
+base64 -w0 AuthKey_XXXXXXXXXX.p8
+```
+
+```powershell
+# Windows PowerShell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("distribution.p12")) | Set-Clipboard
+```
+
+注意：
+
+- 前 5 个是**签名组**：要么全有（签名构建），要么全无（未签名编译检查）；
+  只配一部分 CI 会直接报错并列出缺哪个，不会悄悄降级。
+- 后 3 个是**上传组**：只有勾选上传 TestFlight 时才需要。
+- 证书/profile 过期（profile 一般 1 年、证书 1 年）后重做第 2 节 5/6 步
+  并更新对应 secret；API key 不过期但可吊销。
+
+## 4. CI 触发方式
+
+工作流 `.github/workflows/ios-testflight.yaml`，**仅手动触发**
+（Actions → ios-testflight → Run workflow），不会随 tag 或 push 自动跑。
+两个输入：
+
+| 输入 | 默认 | 说明 |
+|---|---|---|
+| `upload_testflight` | `false` | 是否把签名 IPA 上传到 TestFlight |
+| `build_number` | 空 | 可选构建号覆盖（纯数字）；空 = 用 `client/pubspec.yaml` 的构建号 |
+
+运行模式由 secrets 自动决定：
+
+- **无签名 secrets**：`flutter build ipa --no-codesign`，产物作为名为
+  `shtong-ios-UNSIGNED-not-installable` 的 artifact 上传。
+  **未签名 IPA 不能安装、不能上 TestFlight**，它只证明代码能在 Mac
+  runner 上编译链接。先用这个模式把编译问题排干净，再配签名。
+- **有签名 secrets**：导入证书与两个 profile 到临时 keychain → 注入
+  Team ID 与手动签名 → `xcodebuild archive` + `exportArchive`
+  （ExportOptions：`app-store-connect`）→ 签名 IPA 作为
+  `shtong-ios-signed-ipa` artifact 上传；`upload_testflight=true` 时再用
+  App Store Connect API key 经 `xcrun altool` 上传。
+  （`notarytool` 是 macOS 公证工具，不适用于 iOS 上传，不要用。）
+- 临时 keychain、证书、profile、`.p8` 在 job 结束时统一删除；
+  日志不打印任何 secret 内容。
+
+流水线固定版本：Flutter 3.50.1、Go 1.27.1、Xcode 26.3/26.2（与
+`build.yaml` 一致），macos runner，checkout 带子模块，依次跑
+`client/tool/build_ios_core.sh`（产出 `Mobile.xcframework`）、
+`flutter pub get`、`pod install`，然后按模式构建。
+
+构建号纪律：TestFlight 要求同一版本号下构建号**单调递增且不重复**。
+重复上传同一构建号会被 App Store Connect 拒绝；每次上传前要么改
+pubspec 构建号，要么在触发时填一个更大的 `build_number`。
+
+与 `build.yaml` 里 tag 触发的 `ios-experimental` job 的关系：那个 job
+保持原样（未签名、允许失败、不阻塞发布）；正式 TestFlight 构建只走
+本工作流。
+
+## 5. TestFlight 测试员
+
+IPA 上传成功后，App Store Connect 需要一段时间处理（几分钟到几十分钟），
+期间在 TestFlight 页签看不到构建，属正常。
+
+- **内部测试员**（自己团队成员，App Store Connect 用户）：处理完即可测，
+  不需要 Beta 审核。先加自己。
+- **外部测试员**（邮箱邀请或公开链接）：**首个构建要过 Beta App 审核**
+  （通常 1 天左右），需要填测试信息、反馈邮箱、隐私政策 URL 等；
+  VPN 类应用审核会问用途，提前准备说明。后续构建一般免审或快速过。
+- 测试员在 iPhone 上装 TestFlight App，接受邀请后安装四海通；
+  构建有效期 90 天，过期要传新构建。
+- 出口合规：上传后可能被问加密使用问题（`ITSAppUsesNonExemptEncryption`）。
+  Info.plist 已预置该键为 `false`（声称只用豁免加密）；代理/VPN 应用
+  是否适用豁免须在首次上传前如实确认，不适用就改键并走申报流程。
+
+## 6. 真机验证清单
+
+第一次拿到 TestFlight 构建后，在真机上逐项验证（模拟器验不了隧道）：
+
+- [ ] TestFlight 能安装、能打开，图标与名称（四海通）正确。
+- [ ] 导入订阅/配置成功，节点列表正常显示。
+- [ ] 点连接：系统弹出 VPN 配置授权，允许后状态栏出现 VPN 图标。
+- [ ] 隧道真通：浏览器打开境外站点、测速有流量；分流规则生效。
+- [ ] 断开连接后网络恢复正常，无残留 DNS/路由问题。
+- [ ] 切 Wi-Fi/蜂窝、锁屏再解锁、杀掉 App 后隧道行为符合预期
+      （扩展进程独立存活或按设计重连）。
+- [ ] 主 App 与扩展经 App Group 共享的配置一致：改配置后重连生效。
+- [ ] 长时间运行（数小时）无扩展被系统杀掉、无异常耗电/发热。
+- [ ] 卸载重装、覆盖升级（新构建号）后配置与授权状态正常。
+
+## 7. 已知未验证风险
+
+- **从未在 Xcode 打开/构建过**：工程文件、scheme、entitlements、
+  扩展嵌入（Embed App Extensions）都可能需要修；`pod install` 从未跑过
+  （PacketTunnel 故意不在 Podfile 里，只链 Mobile.xcframework，
+  其 base configuration 是 PacketTunnel/PacketTunnel.xcconfig）。
+- **`build_ios_core.sh` 与 `Mobile.xcframework` 的接口未对齐验证**：
+  CI 假设脚本在仓库根目录以 `bash client/tool/build_ios_core.sh` 运行、
+  产物在 `client/ios/Frameworks/Mobile.xcframework`；脚本或产物缺失时
+  CI 直接报错——第一次跑请盯紧这一步日志。
+- **签名注入是 CI 临时改工程**：按 target 写 `DEVELOPMENT_TEAM` /
+  手动签名 / profile 名的逻辑已在本地对当前 pbxproj 模拟验证
+  （6 个配置、两 target 各 3 个），但真实 archive/export 未跑过；
+  Pods target 的签名行为未验证。
+- **未签名 IPA 产物形态未验证**：假设 `flutter build ipa --no-codesign`
+  产出 `client/build/ios/ipa/*.ipa`；若只产出 xcarchive，artifact 步骤
+  会报错，届时改上传路径。
+- **altool 上传未验证**：命令按 App Store Connect API key 的标准用法写；
+  若 altool 在新 Xcode 中被移除，改用 Transporter 或
+  `xcrun altool` 的替代上传方式。
+- **审核与政策风险**：VPN/代理类应用上 TestFlight 外部测试与 App Store
+  都有被拒可能；本路线只保证「能构建、能上传」，不保证过审。
+- **内存限制**：Network Extension 进程有严格内存上限（约 50 MB 量级），
+  mihomo 内核在扩展里的内存占用未实测，超限会被系统杀掉。
+- **出口合规**（见第 5 节）：键已预置 `false`，豁免适用性未确认。

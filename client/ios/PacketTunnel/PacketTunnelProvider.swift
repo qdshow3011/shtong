@@ -1,35 +1,294 @@
+import Foundation
 import NetworkExtension
 
 /// Packet tunnel provider for shtong (四海通).
 ///
-/// UNVERIFIED: this scaffold has never been built (no Mac/Xcode on the build
-/// VM), and the mihomo core is NOT integrated on iOS yet. `startTunnel`
-/// currently fails closed so the extension can never claim to run traffic
-/// it cannot handle. The remaining work is to build the core for iOS
-/// (gomobile XCFramework, or an embedded mihomo build) and drive it from
-/// here, reading the active profile from the shared app group
-/// (`group.io.shtong.app`). See `ios/README.md`.
+/// The Go core runs in this extension. It reads its home directory from
+/// the shared app group (`group.io.shtong.app`, `home/` inside it), where
+/// the app persists `setup-params.json` with the last init/setup params;
+/// `config.yaml` there is written by the core itself. The tunnel starts
+/// without capturing traffic (no included routes, no DNS) so the app can
+/// reach the core before the user turns the proxy on; the app flips
+/// capture with a `setCapture` provider message. Without the `Mobile`
+/// framework the provider fails closed with an explicit error.
+///
+/// UNVERIFIED: never compiled or run (no Mac/Xcode on the build VM). The
+/// utun file descriptor is taken from `packetFlow` through the
+/// `socket.fileDescriptor` key path, the common workaround, and dup'd
+/// because the system owns the original.
 final class PacketTunnelProvider: NEPacketTunnelProvider {
+    private static let appGroupIdentifier = "group.io.shtong.app"
+    private static let ipv4Address = "198.18.0.1"
+    private static let ipv4SubnetMask = "255.255.255.252"
+    private static let ipv4Dns = "198.18.0.2"
+    private static let ipv6Address = "fdfe:dcba:9876::1"
+    private static let ipv6Dns = "fdfe:dcba:9876::2"
+    private static let mtu = 1500
+    private static let maxBufferedEvents = 512
+
+    private let eventLock = NSLock()
+    private var bufferedEvents: [String] = []
+
+    private var groupHome: URL? {
+        FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier:
+                PacketTunnelProvider.appGroupIdentifier
+        )?.appendingPathComponent("home", isDirectory: true)
+    }
+
+    private func failure(_ message: String) -> NSError {
+        NSError(
+            domain: "io.shtong.app.PacketTunnel",
+            code: -1,
+            userInfo: [NSLocalizedDescriptionKey: message]
+        )
+    }
+
     override func startTunnel(
         options: [String: NSObject]?,
         completionHandler: @escaping (Error?) -> Void
     ) {
-        completionHandler(
-            NSError(
-                domain: "io.shtong.app.PacketTunnel",
-                code: -1,
-                userInfo: [
-                    NSLocalizedDescriptionKey:
-                        "shtong iOS core is not integrated yet",
-                ]
+        guard CoreBridge.isAvailable else {
+            completionHandler(failure(CoreBridge.unavailableMessage))
+            return
+        }
+        guard let home = groupHome else {
+            completionHandler(
+                failure(
+                    "app group container is unavailable; check the "
+                        + "group.io.shtong.app entitlement"
+                )
             )
-        )
+            return
+        }
+        do {
+            try FileManager.default.createDirectory(
+                at: home,
+                withIntermediateDirectories: true
+            )
+            let config = home.appendingPathComponent("config.yaml")
+            if !FileManager.default.fileExists(atPath: config.path) {
+                try Data().write(to: config)
+            }
+        } catch {
+            completionHandler(error)
+            return
+        }
+        let params = setupParams(home: home)
+        CoreBridge.setEventListener { [weak self] data in
+            self?.bufferEvent(data)
+        }
+        setTunnelNetworkSettings(settings(capture: false)) { [weak self] error in
+            guard let self = self else { return }
+            if let error = error {
+                completionHandler(error)
+                return
+            }
+            CoreBridge.quickSetup(
+                initParams: params.initParams,
+                setupParams: params.setupParams
+            ) { message in
+                DispatchQueue.main.async {
+                    if !message.isEmpty {
+                        completionHandler(self.failure(message))
+                        return
+                    }
+                    guard let fd = self.tunFileDescriptor() else {
+                        completionHandler(
+                            self.failure(
+                                "utun file descriptor is unavailable"
+                            )
+                        )
+                        return
+                    }
+                    let started = CoreBridge.startTun(
+                        fd: fd,
+                        stack: "gvisor",
+                        address: PacketTunnelProvider.ipv4Address + "/30,"
+                            + PacketTunnelProvider.ipv6Address + "/126",
+                        dns: PacketTunnelProvider.ipv4Dns + ","
+                            + PacketTunnelProvider.ipv6Dns,
+                        options: "{\"mtu\":\(PacketTunnelProvider.mtu),"
+                            + "\"congestion-controller\":\"\"}"
+                    )
+                    if started {
+                        completionHandler(nil)
+                    } else {
+                        completionHandler(
+                            self.failure("core TUN did not start")
+                        )
+                    }
+                }
+            }
+        }
     }
 
     override func stopTunnel(
         with reason: NEProviderStopReason,
         completionHandler: @escaping () -> Void
     ) {
+        CoreBridge.stopTun()
+        CoreBridge.setEventListener(nil)
         completionHandler()
+    }
+
+    override func handleAppMessage(
+        _ messageData: Data,
+        completionHandler: ((Data?) -> Void)?
+    ) {
+        guard
+            let object = try? JSONSerialization.jsonObject(with: messageData)
+                as? [String: Any],
+            let type = object["type"] as? String
+        else {
+            completionHandler?(nil)
+            return
+        }
+        switch type {
+        case "invokeMethod":
+            guard let payload = object["payload"] as? String else {
+                completionHandler?(nil)
+                return
+            }
+            CoreBridge.invokeMethod(payload) { response in
+                completionHandler?(response ?? self.unavailableResponse())
+            }
+        case "pollEvents":
+            let events = drainEvents()
+            completionHandler?(
+                try? JSONSerialization.data(
+                    withJSONObject: ["events": events]
+                )
+            )
+        case "setCapture":
+            let enabled = (object["enabled"] as? NSNumber)?.boolValue ?? false
+            setTunnelNetworkSettings(settings(capture: enabled)) { error in
+                var reply: [String: Any] = ["ok": error == nil]
+                if let error = error {
+                    reply["error"] = error.localizedDescription
+                }
+                completionHandler?(
+                    try? JSONSerialization.data(withJSONObject: reply)
+                )
+            }
+        default:
+            completionHandler?(nil)
+        }
+    }
+
+    private func settings(capture: Bool) -> NEPacketTunnelNetworkSettings {
+        let settings = NEPacketTunnelNetworkSettings(
+            tunnelRemoteAddress: PacketTunnelProvider.ipv4Address
+        )
+        let ipv4 = NEIPv4Settings(
+            addresses: [PacketTunnelProvider.ipv4Address],
+            subnetMasks: [PacketTunnelProvider.ipv4SubnetMask]
+        )
+        ipv4.includedRoutes = capture ? [NEIPv4Route.default()] : []
+        settings.ipv4Settings = ipv4
+        let ipv6 = NEIPv6Settings(
+            addresses: [PacketTunnelProvider.ipv6Address],
+            networkPrefixLengths: [126]
+        )
+        ipv6.includedRoutes = capture ? [NEIPv6Route.default()] : []
+        settings.ipv6Settings = ipv6
+        if capture {
+            let dns = NEDNSSettings(
+                servers: [
+                    PacketTunnelProvider.ipv4Dns,
+                    PacketTunnelProvider.ipv6Dns,
+                ]
+            )
+            dns.matchDomains = [""]
+            settings.dnsSettings = dns
+        }
+        settings.mtu = NSNumber(value: PacketTunnelProvider.mtu)
+        return settings
+    }
+
+    private func tunFileDescriptor() -> Int32? {
+        guard
+            let number = packetFlow.value(
+                forKeyPath: "socket.fileDescriptor"
+            ) as? NSNumber
+        else {
+            return nil
+        }
+        let fd = dup(number.int32Value)
+        return fd >= 0 ? fd : nil
+    }
+
+    private func setupParams(
+        home: URL
+    ) -> (initParams: String, setupParams: String) {
+        var initParams: [String: Any] = [
+            "home-dir": home.path,
+            "version": 0,
+        ]
+        var setupParams: [String: Any] = [
+            "selected-map": [String: String](),
+            "options": ["test-url": "https://www.gstatic.com/generate_204"],
+        ]
+        let file = home.appendingPathComponent("setup-params.json")
+        if
+            let data = try? Data(contentsOf: file),
+            let object = try? JSONSerialization.jsonObject(with: data)
+                as? [String: Any]
+        {
+            if let saved = object["init"] as? [String: Any] {
+                initParams = saved
+                initParams["home-dir"] = home.path
+            }
+            if let saved = object["setup"] as? [String: Any] {
+                setupParams = saved
+            }
+        }
+        return (
+            jsonString(initParams),
+            jsonString(setupParams)
+        )
+    }
+
+    private func jsonString(_ object: [String: Any]) -> String {
+        guard
+            let data = try? JSONSerialization.data(withJSONObject: object),
+            let text = String(data: data, encoding: .utf8)
+        else {
+            return "{}"
+        }
+        return text
+    }
+
+    private func unavailableResponse() -> Data {
+        let response: [String: Any] = [
+            "error": [
+                "code": "core_unavailable",
+                "message": CoreBridge.unavailableMessage,
+            ],
+        ]
+        return (try? JSONSerialization.data(withJSONObject: response))
+            ?? Data()
+    }
+
+    private func bufferEvent(_ data: Data) {
+        guard let text = String(data: data, encoding: .utf8) else {
+            return
+        }
+        eventLock.lock()
+        bufferedEvents.append(text)
+        if bufferedEvents.count > PacketTunnelProvider.maxBufferedEvents {
+            bufferedEvents.removeFirst(
+                bufferedEvents.count - PacketTunnelProvider.maxBufferedEvents
+            )
+        }
+        eventLock.unlock()
+    }
+
+    private func drainEvents() -> [String] {
+        eventLock.lock()
+        let events = bufferedEvents
+        bufferedEvents = []
+        eventLock.unlock()
+        return events
     }
 }

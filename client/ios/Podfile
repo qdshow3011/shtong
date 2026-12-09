@@ -33,9 +33,9 @@ target 'Runner' do
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
 end
 
-target 'PacketTunnel' do
-  use_frameworks!
-end
+# PacketTunnel deliberately has no Podfile target: it links only the
+# gomobile Mobile.xcframework, and a CocoaPods integration would rewrite
+# its base configuration away from PacketTunnel/PacketTunnel.xcconfig.
 
 post_install do |installer|
   installer.pods_project.targets.each do |target|

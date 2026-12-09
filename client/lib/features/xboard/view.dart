@@ -11,7 +11,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:shtong/features/quick_connect/logic.dart';
+
 import 'api_client.dart';
+import 'devices_view.dart';
 import 'invite_view.dart';
 import 'models.dart';
 import 'nodes_view.dart';
@@ -122,6 +125,52 @@ class _XboardAccountView extends ConsumerWidget {
         ),
         generateSection(
           items: [
+            if (_healthText(context, state) case final health?)
+              DecorationListItem(
+                leading: const GlyphIcon(AppGlyphs.warning),
+                title: Text(health),
+                subtitle: Text(appLocalizations.nodeRateTrafficHint),
+              ),
+            DecorationListItem(
+              leading: const GlyphIcon(AppGlyphs.refresh),
+              title: Text(appLocalizations.syncNow),
+              subtitle: Text(
+                state.busy
+                    ? appLocalizations.syncingAccount
+                    : state.syncError != null
+                    ? appLocalizations.syncFailedRetry
+                    : state.lastSyncAt == null
+                    ? appLocalizations.updateSubscription
+                    : state.lastSyncAt!.show,
+              ),
+              onPressed: state.busy
+                  ? null
+                  : () {
+                      unawaited(
+                        globalState.safeRun(
+                          () => notifier.syncAccount(),
+                          silence: false,
+                          title: appLocalizations.syncNow,
+                        ),
+                      );
+                    },
+            ),
+          ],
+        ),
+        if (state.announcements.isNotEmpty)
+          generateSection(
+            title: appLocalizations.announcements,
+            items: [
+              for (final item in state.announcements)
+                DecorationListItem(
+                  leading: const GlyphIcon(AppGlyphs.info),
+                  title: Text(item.title),
+                  subtitle: item.content.isEmpty ? null : Text(item.content),
+                ),
+            ],
+          ),
+        generateSection(
+          items: [
             ListItem.open(
               leading: const GlyphIcon(AppGlyphs.sparkle),
               title: Text(appLocalizations.xboardPlans),
@@ -131,6 +180,11 @@ class _XboardAccountView extends ConsumerWidget {
               leading: const GlyphIcon(AppGlyphs.devices),
               title: Text(appLocalizations.xboardNodes),
               widget: const XboardNodesView(),
+            ),
+            ListItem.open(
+              leading: const GlyphIcon(AppGlyphs.devices),
+              title: Text(appLocalizations.devices),
+              widget: const XboardDevicesView(),
             ),
             ListItem.open(
               leading: const GlyphIcon(AppGlyphs.exchanges),
@@ -218,6 +272,24 @@ class _XboardAccountView extends ConsumerWidget {
       ],
     );
   }
+}
+
+String? _healthText(BuildContext context, XboardState state) {
+  final l10n = context.appLocalizations;
+  return switch (subscriptionHealth(
+    authed: state.authed,
+    subscribe: state.subscribe,
+    bootstrap: state.bootstrap,
+    deviceCount: state.devices.isEmpty ? null : state.devices.length,
+    syncFailed: state.syncError != null,
+  )) {
+    SubscriptionHealth.expired => l10n.subscriptionExpired,
+    SubscriptionHealth.trafficExhausted => l10n.subscriptionTrafficExhausted,
+    SubscriptionHealth.deviceLimitReached => l10n.subscriptionDeviceLimit,
+    SubscriptionHealth.noPlan => l10n.accountSummaryNoPlan,
+    SubscriptionHealth.syncFailed => l10n.syncFailedRetry,
+    SubscriptionHealth.ok || SubscriptionHealth.signedOut => null,
+  };
 }
 
 enum _XboardAuthMode { login, register, forget }
@@ -345,7 +417,7 @@ class _XboardAuthViewState extends ConsumerState<_XboardAuthView> {
               },
             ),
             FormRow(
-              title: appLocalizations.xboardPanelUrl,
+              title: appLocalizations.advancedPanelSettings,
               trailing: FormRowTextField(
                 controller: _urlController,
                 hintText: appLocalizations.xboardPanelUrlHint,

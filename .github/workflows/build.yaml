@@ -17,8 +17,10 @@
 #   runs if client/ios/Runner.xcodeproj/project.pbxproj exists, attempts an
 #   unsigned `flutter build ipa --no-codesign`, uploads the IPA as an
 #   artifact, and never fails the release (continue-on-error: true, and the
-#   upload job does not depend on it). The iOS target in this repo is an
-#   UNVERIFIED scaffold -- do not present iOS as working.
+#   upload job does not depend on it). Signed/TestFlight iOS builds live in
+#   the manually dispatched .github/workflows/ios-testflight.yaml (see
+#   client/ios/README.md). The iOS target in this repo is still UNVERIFIED
+#   on a Mac/device -- do not present iOS as working.
 # - Checks kept from upstream where cheap and verifiable: dart format /
 #   analyze / test (+75% coverage gate), Go core vet/test, Rust fmt/test.
 #   Dropped: the rsFeature strip check and the changelog verify step
@@ -393,6 +395,16 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_26.3.app || sudo xcode-select -s /Applications/Xcode_26.2.app
           xcodebuild -version
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+          cache-dependency-path: client/core/go.sum
+
+      - name: Build iOS core (Mobile.xcframework)
+        run: bash client/tool/build_ios_core.sh
 
       - name: Install dependencies
         working-directory: client

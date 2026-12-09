@@ -192,9 +192,19 @@ class NetworkTakeoverTile extends StatelessWidget {
   }
 }
 
-void _setVpn(WidgetRef ref, bool value) => ref
-    .read(vpnSettingProvider.notifier)
-    .update((state) => state.copyWith(enable: value));
+void _setVpn(WidgetRef ref, bool value) {
+  if (system.isIOS) {
+    ref.read(setupActionProvider.notifier).setRunning(value);
+    return;
+  }
+  ref
+      .read(vpnSettingProvider.notifier)
+      .update((state) => state.copyWith(enable: value));
+}
+
+bool _vpnEnabled(WidgetRef ref) => system.isIOS
+    ? ref.watch(isStartProvider)
+    : ref.watch(vpnSettingProvider.select((state) => state.enable));
 
 /// The VPN switch in the grid's control row, in place of the takeover tiles.
 class VpnTile extends ConsumerWidget {
@@ -204,9 +214,7 @@ class VpnTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final metrics = _tileMetricsOf(DashboardDensityScope.of(context));
-    final enabled = ref.watch(
-      vpnSettingProvider.select((state) => state.enable),
-    );
+    final enabled = _vpnEnabled(ref);
     return DashboardCard(
       padding: EdgeInsets.zero,
       child: DashboardSwitchRow(
@@ -239,9 +247,7 @@ class VpnCard extends ConsumerWidget {
     final appLocalizations = context.appLocalizations;
     final colorScheme = context.colorScheme;
     final colors = DashboardColors.of(context);
-    final enabled = ref.watch(
-      vpnSettingProvider.select((state) => state.enable),
-    );
+    final enabled = _vpnEnabled(ref);
     void change(bool value) => _setVpn(ref, value);
     return DashboardCard(
       semanticLabel: 'VPN',

@@ -47,8 +47,9 @@ class __DiagnosticsViewState extends ConsumerState<_DiagnosticsView> {
       final notifier = ref.read(xboardProvider.notifier);
       await notifier.init();
       if (ref.read(xboardProvider).authed) {
-        await notifier.refreshSubscribe().catchError((Object _) {});
-        await notifier.refreshServers().catchError((Object _) {});
+        await notifier
+            .syncAccount(importProfile: false)
+            .catchError((Object _) {});
       }
     } finally {
       if (mounted) setState(() => _refreshing = false);
@@ -76,19 +77,27 @@ class __DiagnosticsViewState extends ConsumerState<_DiagnosticsView> {
     final network = ref.watch(networkSettingProvider);
     final vpn = ref.watch(vpnSettingProvider);
     final profiles = ref.watch(profilesProvider);
+    final running = ref.watch(isStartProvider);
     final summary = summarizeDiagnostics(
       panelUrlSet: xboard.baseUrl.isNotEmpty,
       authed: xboard.authed,
       hasSubscriptionProfile: profiles.any(
         (profile) => profile.type == ProfileType.url,
       ),
-      running: ref.watch(isStartProvider),
+      running: running,
       currentDelayMs: delay,
       dnsEnabled:
           config.dns.enable ||
           !config.dnsOverrideKeys.contains(DnsOverrideKey.enable),
-      systemProxyEnabled: system.isAndroid ? vpn.enable : network.systemProxy,
-      tunEnabled: config.tun.enable || (system.isAndroid && vpn.enable),
+      systemProxyEnabled: system.isAndroid
+          ? vpn.enable
+          : system.isIOS
+          ? running
+          : network.systemProxy,
+      tunEnabled:
+          config.tun.enable ||
+          (system.isAndroid && vpn.enable) ||
+          (system.isIOS && running),
       mixedPort: config.mixedPort,
       socksPort: config.socksPort == 0 ? config.mixedPort : config.socksPort,
     );
@@ -124,7 +133,9 @@ class __DiagnosticsViewState extends ConsumerState<_DiagnosticsView> {
                 DecorationListItem(
                   leading: GlyphIcon(_glyphOf(item)),
                   title: Text(_titleOf(context, item.kind)),
-                  subtitle: Text(_valueOf(context, item, config, network, vpn)),
+                  subtitle: Text(
+                    _valueOf(context, item, config, network, vpn, running),
+                  ),
                   trailing: Text(_statusOf(context, item.status)),
                 ),
             ],
@@ -167,6 +178,7 @@ class __DiagnosticsViewState extends ConsumerState<_DiagnosticsView> {
     PatchClashConfig config,
     NetworkProps network,
     VpnProps vpn,
+    bool running,
   ) {
     final l10n = context.appLocalizations;
     return switch (item.valueKey) {
@@ -181,10 +193,16 @@ class __DiagnosticsViewState extends ConsumerState<_DiagnosticsView> {
       'dnsOn' => l10n.diagnosticDnsOn,
       'dnsOff' => l10n.diagnosticDnsOff,
       'takeoverValue' => l10n.diagnosticTakeoverValue(
-        (system.isAndroid ? vpn.enable : network.systemProxy)
+        (system.isAndroid
+                ? vpn.enable
+                : system.isIOS
+                ? running
+                : network.systemProxy)
             ? l10n.enabled
             : l10n.disabled,
-        (config.tun.enable || (system.isAndroid && vpn.enable))
+        (config.tun.enable ||
+                (system.isAndroid && vpn.enable) ||
+                (system.isIOS && running))
             ? l10n.enabled
             : l10n.disabled,
       ),

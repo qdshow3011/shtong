@@ -1,0 +1,367 @@
+# shtong iOS build -> TestFlight pipeline (manual dispatch only).
+#
+# Two modes, decided by which secrets exist (see client/ios/README.md):
+# - No signing secrets: `flutter build ipa --no-codesign`, uploaded as an
+#   artifact explicitly named UNSIGNED / not installable. This only proves
+#   the code compiles and links on a Mac runner; it cannot be installed on
+#   a device or sent to TestFlight.
+# - Signing secrets present (APPLE_TEAM_ID + distribution .p12 + both
+#   provisioning profiles): import into a temporary keychain, patch
+#   DEVELOPMENT_TEAM / manual signing into the CI checkout's project,
+#   xcodebuild archive + exportArchive (app-store-connect), upload the IPA
+#   as an artifact, and -- only when the upload_testflight input is true --
+#   upload to TestFlight with the App Store Connect API key via altool.
+# Partial signing secrets fail the run instead of silently going unsigned.
+#
+# Certificate, profiles and the .p8 key are base64-encoded secrets; they are
+# decoded only into $RUNNER_TEMP / the temp keychain and deleted in the
+# final cleanup step. Never commit them, never print them.
+# This workflow is separate from build.yaml's tag-triggered
+# ios-experimental job, which stays best-effort and never blocks a release.
+name: ios-testflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload_testflight:
+        description: 'Upload the signed IPA to TestFlight (needs signing + App Store Connect secrets)'
+        required: true
+        type: boolean
+        default: false
+      build_number:
+        description: 'Optional build number override, digits only (empty = pubspec build number)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: '3.50.1'
+  GO_VERSION: '1.27.1'
+  UPLOAD_TESTFLIGHT: ${{ inputs.upload_testflight }}
+  # secrets cannot be referenced in a step `if:`, so presence is captured
+  # once as plain env flags (same pattern as build.yaml's HAS_KEYSTORE).
+  HAS_TEAM_ID: ${{ secrets.APPLE_TEAM_ID != '' }}
+  HAS_CERT_P12: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_P12 != '' }}
+  HAS_CERT_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD != '' }}
+  HAS_MAIN_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE != '' }}
+  HAS_TUNNEL_PROFILE: ${{ secrets.IOS_PACKET_TUNNEL_PROVISIONING_PROFILE != '' }}
+  HAS_ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID != '' }}
+  HAS_ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID != '' }}
+  HAS_ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY != '' }}
+  HAS_SIGNING: ${{ secrets.APPLE_TEAM_ID != '' && secrets.IOS_DISTRIBUTION_CERTIFICATE_P12 != '' && secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD != '' && secrets.IOS_PROVISIONING_PROFILE != '' && secrets.IOS_PACKET_TUNNEL_PROVISIONING_PROFILE != '' }}
+  HAS_ASC: ${{ secrets.APP_STORE_CONNECT_KEY_ID != '' && secrets.APP_STORE_CONNECT_ISSUER_ID != '' && secrets.APP_STORE_CONNECT_PRIVATE_KEY != '' }}
+
+jobs:
+  ios:
+    name: iOS (TestFlight pipeline)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Validate inputs and secrets combination
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          if [[ -n "$BUILD_NUMBER" && ! "$BUILD_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::build_number must be digits only, got a non-numeric value."
+            exit 1
+          fi
+          signing_flags=("$HAS_TEAM_ID" "$HAS_CERT_P12" "$HAS_CERT_PASSWORD" "$HAS_MAIN_PROFILE" "$HAS_TUNNEL_PROFILE")
+          signing_names=(APPLE_TEAM_ID IOS_DISTRIBUTION_CERTIFICATE_P12 IOS_DISTRIBUTION_CERTIFICATE_PASSWORD IOS_PROVISIONING_PROFILE IOS_PACKET_TUNNEL_PROVISIONING_PROFILE)
+          present=0
+          missing=()
+          for i in "${!signing_flags[@]}"; do
+            if [[ "${signing_flags[$i]}" == 'true' ]]; then
+              present=$((present + 1))
+            else
+              missing+=("${signing_names[$i]}")
+            fi
+          done
+          if ((present > 0 && present < ${#signing_flags[@]})); then
+            echo "::error::Partial iOS signing secrets. Missing: ${missing[*]}. Set all five signing secrets for a signed build, or none for an unsigned compile check."
+            exit 1
+          fi
+          if [[ "$UPLOAD_TESTFLIGHT" == 'true' && "$HAS_SIGNING" != 'true' ]]; then
+            echo "::error::upload_testflight=true needs the five signing secrets; an unsigned IPA cannot go to TestFlight."
+            exit 1
+          fi
+          if [[ "$UPLOAD_TESTFLIGHT" == 'true' && "$HAS_ASC" != 'true' ]]; then
+            echo "::error::upload_testflight=true needs APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID and APP_STORE_CONNECT_PRIVATE_KEY."
+            exit 1
+          fi
+          if [[ "$HAS_SIGNING" == 'true' ]]; then
+            echo 'Mode: SIGNED (archive + exportArchive; TestFlight upload only if requested).' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Mode: UNSIGNED compile check only. The IPA artifact is NOT installable and cannot go to TestFlight.' >> "$GITHUB_STEP_SUMMARY"
+            echo '::warning::No iOS signing secrets configured; building an UNSIGNED IPA that cannot be installed.'
+          fi
+
+      - name: Setup Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app || sudo xcode-select -s /Applications/Xcode_26.2.app
+          xcodebuild -version
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+          cache-dependency-path: client/core/go.sum
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Apply build number override
+        if: inputs.build_number != ''
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          # CI checkout only; the committed pubspec is untouched. Rewriting
+          # the build number here covers both the unsigned flutter build
+          # and the signed xcodebuild archive (via Generated.xcconfig).
+          sed -E "s/^(version: [^+]+)\+[0-9]+/\1+$BUILD_NUMBER/" client/pubspec.yaml > client/pubspec.yaml.tmp
+          mv client/pubspec.yaml.tmp client/pubspec.yaml
+          grep '^version:' client/pubspec.yaml
+
+      - name: Build iOS core (Mobile.xcframework)
+        run: |
+          if [[ ! -f client/tool/build_ios_core.sh ]]; then
+            echo '::error::client/tool/build_ios_core.sh is missing; the iOS core build script has not landed yet.'
+            exit 1
+          fi
+          bash client/tool/build_ios_core.sh
+          if [[ -d client/ios/Frameworks/Mobile.xcframework ]]; then
+            echo 'Mobile.xcframework present.'
+          else
+            echo '::error::build_ios_core.sh ran but client/ios/Frameworks/Mobile.xcframework was not found; the Xcode project links it, so the build cannot proceed.'
+            exit 1
+          fi
+
+      - name: Install Flutter dependencies
+        working-directory: client
+        run: flutter pub get
+
+      - name: Install pods
+        working-directory: client/ios
+        run: pod install
+
+      - name: Build unsigned IPA (no signing secrets)
+        if: env.HAS_SIGNING != 'true'
+        working-directory: client
+        run: flutter build ipa --no-codesign
+
+      - name: Upload unsigned IPA artifact (not installable)
+        if: env.HAS_SIGNING != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: shtong-ios-UNSIGNED-not-installable
+          path: ./client/build/ios/ipa/*.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Import signing certificate and provisioning profiles
+        if: env.HAS_SIGNING == 'true'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          CERT_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_P12 }}
+          CERT_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          MAIN_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+          TUNNEL_PROFILE_BASE64: ${{ secrets.IOS_PACKET_TUNNEL_PROVISIONING_PROFILE }}
+        run: |
+          umask 077
+          keychain="$RUNNER_TEMP/app-signing.keychain-db"
+          keychain_password="$(openssl rand -base64 24)"
+          printf '%s' "$CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/distribution.p12"
+          printf '%s' "$MAIN_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/main.mobileprovision"
+          printf '%s' "$TUNNEL_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/tunnel.mobileprovision"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          security import "$RUNNER_TEMP/distribution.p12" -k "$keychain" -P "$CERT_PASSWORD" -A -t cert -f pkcs12
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" > /dev/null
+          identities="$(security find-identity -v -p codesigning "$keychain" | grep -c 'Apple Distribution' || true)"
+          if [[ "$identities" -lt 1 ]]; then
+            echo '::error::No "Apple Distribution" identity in the imported .p12; export an Apple Distribution certificate with its private key.'
+            exit 1
+          fi
+          install_profile() {
+            local file="$1" expected_suffix="$2" env_prefix="$3"
+            local plist="$RUNNER_TEMP/profile-$env_prefix.plist"
+            security cms -D -i "$file" > "$plist"
+            local uuid name app_id
+            uuid="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$plist")"
+            name="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$plist")"
+            app_id="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$plist")"
+            if [[ "$app_id" != "$APPLE_TEAM_ID.$expected_suffix" ]]; then
+              echo "::error::Provisioning profile for $expected_suffix does not match APPLE_TEAM_ID.$expected_suffix (wrong profile or wrong team secret)."
+              exit 1
+            fi
+            mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles" \
+                     "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+            cp "$file" "$HOME/Library/MobileDevice/Provisioning Profiles/$uuid.mobileprovision"
+            cp "$file" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/$uuid.mobileprovision"
+            echo "${env_prefix}_PROFILE_NAME=$name" >> "$GITHUB_ENV"
+            echo "${env_prefix}_PROFILE_UUID=$uuid" >> "$GITHUB_ENV"
+            rm -f "$plist"
+          }
+          install_profile "$RUNNER_TEMP/main.mobileprovision" 'io.shtong.app' MAIN
+          install_profile "$RUNNER_TEMP/tunnel.mobileprovision" 'io.shtong.app.PacketTunnel' TUNNEL
+          echo 'Certificate and both provisioning profiles imported into the temporary keychain.'
+
+      - name: Inject team and manual signing into the CI checkout
+        if: env.HAS_SIGNING == 'true'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          # The committed project keeps DEVELOPMENT_TEAM empty and automatic
+          # signing; only this throwaway checkout is patched, per target, so
+          # Runner and PacketTunnel each get their own profile. Pods targets
+          # are deliberately not patched.
+          python3 - <<'PYEOF'
+          import os, re, sys
+          path = 'client/ios/Runner.xcodeproj/project.pbxproj'
+          text = open(path).read()
+          profiles = {
+              'io.shtong.app': os.environ['MAIN_PROFILE_NAME'],
+              'io.shtong.app.PacketTunnel': os.environ['TUNNEL_PROFILE_NAME'],
+          }
+          team = os.environ['APPLE_TEAM_ID']
+          if not re.fullmatch(r'[A-Z0-9]+', team):
+              sys.exit('APPLE_TEAM_ID does not look like a team id')
+          patched = 0
+          def patch(block):
+              global patched
+              m = re.search(r'PRODUCT_BUNDLE_IDENTIFIER = (io\.shtong\.app(?:\.PacketTunnel)?);', block.group(0))
+              if not m:
+                  return block.group(0)
+              name = profiles[m.group(1)].replace('\\', '\\\\').replace('"', '\\"')
+              out = re.sub(r'DEVELOPMENT_TEAM = "[^"]*";', f'DEVELOPMENT_TEAM = "{team}";', block.group(0))
+              out = out.replace('CODE_SIGN_STYLE = Automatic;', 'CODE_SIGN_STYLE = Manual;')
+              out = out.replace(
+                  'CODE_SIGN_STYLE = Manual;',
+                  'CODE_SIGN_STYLE = Manual;\n\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";'
+                  f'\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "{name}";', 1)
+              patched += 1
+              return out
+          text = re.sub(r'\t\t[0-9A-Fa-f]{24} /\* [^*]+ \*/ = \{.*?\n\t\t\};', patch, text, flags=re.S)
+          if patched < 2:
+              sys.exit(f'patched only {patched} build configurations; project layout changed?')
+          open(path, 'w').write(text)
+          print(f'patched {patched} build configurations (Runner + PacketTunnel)')
+          PYEOF
+
+      - name: Archive and export signed IPA
+        if: env.HAS_SIGNING == 'true'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          umask 077
+          # Generate Flutter's xcconfig / plugin registrant for the archive.
+          (cd client && flutter build ios --release --config-only --no-codesign)
+          python3 - <<'PYEOF'
+          import os, plistlib
+          options = {
+              'method': 'app-store-connect',
+              'teamID': os.environ['APPLE_TEAM_ID'],
+              'signingStyle': 'manual',
+              'signingCertificate': 'Apple Distribution',
+              'provisioningProfiles': {
+                  'io.shtong.app': os.environ['MAIN_PROFILE_NAME'],
+                  'io.shtong.app.PacketTunnel': os.environ['TUNNEL_PROFILE_NAME'],
+              },
+              'destination': 'export',
+              'uploadSymbols': True,
+              'stripSwiftSymbols': True,
+              'manageAppVersionAndBuildNumber': False,
+          }
+          with open(os.path.join(os.environ['RUNNER_TEMP'], 'ExportOptions.plist'), 'wb') as f:
+              plistlib.dump(options, f)
+          PYEOF
+          xcodebuild archive \
+            -workspace client/ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Shtong.xcarchive"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Shtong.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+          ipa="$(find "$RUNNER_TEMP/export" -maxdepth 1 -name '*.ipa' | head -n 1)"
+          if [[ -z "$ipa" ]]; then
+            echo '::error::exportArchive produced no IPA.'
+            exit 1
+          fi
+          echo "IPA_PATH=$ipa" >> "$GITHUB_ENV"
+          echo "Signed IPA exported: $(basename "$ipa")" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload signed IPA artifact
+        if: env.HAS_SIGNING == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: shtong-ios-signed-ipa
+          path: ${{ env.IPA_PATH }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload to TestFlight
+        if: env.HAS_SIGNING == 'true' && inputs.upload_testflight
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          umask 077
+          key_dir="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$key_dir"
+          key_file="$key_dir/AuthKey_${ASC_KEY_ID}.p8"
+          # Secret is base64 of the .p8 file; raw PEM is also accepted.
+          if [[ "$ASC_PRIVATE_KEY" == *'BEGIN PRIVATE KEY'* ]]; then
+            printf '%s\n' "$ASC_PRIVATE_KEY" > "$key_file"
+          else
+            printf '%s' "$ASC_PRIVATE_KEY" | base64 --decode > "$key_file"
+          fi
+          chmod 600 "$key_file"
+          # altool is the App Store Connect upload path for iOS IPAs;
+          # notarytool is for macOS notarization and does not apply here.
+          xcrun altool --upload-app --type ios --file "$IPA_PATH" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          echo 'IPA uploaded to App Store Connect; wait for processing, then add testers in TestFlight.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up signing material
+        if: always()
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+        run: |
+          set +e
+          security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db"
+          rm -f "$RUNNER_TEMP/distribution.p12" \
+                "$RUNNER_TEMP/main.mobileprovision" \
+                "$RUNNER_TEMP/tunnel.mobileprovision" \
+                "$RUNNER_TEMP/ExportOptions.plist"
+          for uuid in "$MAIN_PROFILE_UUID" "$TUNNEL_PROFILE_UUID"; do
+            if [[ -n "$uuid" ]]; then
+              rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/$uuid.mobileprovision" \
+                    "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/$uuid.mobileprovision"
+            fi
+          done
+          if [[ -n "$ASC_KEY_ID" ]]; then
+            rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          fi
+          rm -rf "$RUNNER_TEMP/Shtong.xcarchive" "$RUNNER_TEMP/export"
+          echo 'Temporary keychain, profiles, API key and archives removed.'

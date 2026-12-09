@@ -138,8 +138,8 @@ final List<HotKeyAction> defaultHotKeyActions = system.isWindows
 
 const List<DashboardWidget> defaultDashboardWidgets = [
   DashboardWidget.currentOutbound,
-  DashboardWidget.networkSpeed,
   DashboardWidget.outboundMode,
+  DashboardWidget.networkSpeed,
   DashboardWidget.vpnButton,
   DashboardWidget.networkTakeover,
   DashboardWidget.intranetIp,
@@ -151,11 +151,12 @@ const List<DashboardWidget> defaultDashboardWidgets = [
 
 /// A phone starts without the VPN switch and the diagnostic cards, which stay
 /// addable. The field default keeps the shared list because it must be const.
-final List<DashboardWidget> platformDefaultDashboardWidgets = system.isAndroid
+final List<DashboardWidget> platformDefaultDashboardWidgets =
+    system.isAndroid || system.isIOS
     ? const [
         DashboardWidget.currentOutbound,
-        DashboardWidget.networkSpeed,
         DashboardWidget.outboundMode,
+        DashboardWidget.networkSpeed,
         DashboardWidget.profiles,
         DashboardWidget.proxyGroups,
       ]

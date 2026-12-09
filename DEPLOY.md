@@ -277,7 +277,7 @@ certbot --nginx -d shtong.example.com
 
 ### 2.10 上游订阅导入（粘贴订阅链接自动导入节点）
 
-服务端支持把合法取得且允许导入的上游订阅链接导入为面板节点。后台前端源码不在本仓库内（只有编译产物），当前先交付后台 API；前端接入时在节点管理中增加“上游订阅”入口即可。
+服务端支持把合法取得且允许导入的上游订阅链接导入为面板节点。登录管理后台后，点右下角“上游订阅导入”进入独立管理页：粘贴订阅链接，选择权限组、路由、标签与倍率，先点“预览”查看脱敏节点清单，确认后点“确认导入”；已保存的订阅源可在同页同步或删除。
 
 - 接口分组：`server/upstream-subscription`（位于管理安全路径下，沿用后台鉴权）。
 - 流程：先调用 `preview` 粘贴链接预览脱敏节点清单；确认权限组、倍率、标签、显示状态后调用 `import` 落库；已保存的订阅源可调用 `sync` 手动同步，也可设置 `sync_interval_minutes` 后由调度器自动同步。`sync_interval_minutes` 为空或 0 时默认不自动同步。
@@ -337,12 +337,12 @@ dart tool/package.dart linux --dry-run --arch arm64   # 只列出产物与步骤
 | Linux | deb / rpm / AppImage **无签名** | 无需密钥；如需可自行加 GPG 签名。 |
 | iOS | 见 3.4 节 | Apple Developer Program + 证书 + provisioning profile |
 
-### 3.4 iOS：脚手架、未验证（请勿当作已工作）
+### 3.4 iOS：TestFlight 路线已备、未验证（请勿当作已工作）
 
-- 上游 FlClash **没有 iOS 目标**（仓库中不存在 `ios/` 目录）；shtong 的 `client/ios/` 已有脚手架（Runner + Network Extension 目标），但**未经 Mac 机器验证**。
-- 出 iOS 安装包（.ipa）需要：Apple Developer Program 账号（$99/年）、App ID + Network Extension 授权、签名证书与 provisioning profile、Xcode 构建流水线；且 iOS 代理类应用上架 App Store 有政策风险，通常只能走 TestFlight / 企业分发 / 自签（AltStore 等）。
-- **本仓库的 iOS 目标未经 Mac 机器验证——脚手架已有，但没跑过 `pod install`、没在 Xcode 打开过，mihomo 内核也未接入 iOS。** CI 里的 iOS 任务是实验性的：仅当 `client/ios/Runner.xcodeproj/project.pbxproj` 存在时才运行，尝试 `flutter build ipa --no-codesign` 并把未签名 IPA 作为 artifact 上传，任务本身设为 `continue-on-error: true`，失败不影响整个发布流程。
-- 在有人用真机 / TestFlight 验证通过之前，**不要向用户承诺 iOS 可用**。
+- 上游 FlClash **没有 iOS 目标**（仓库中不存在 `ios/` 目录）；shtong 的 `client/ios/` 有 Runner + PacketTunnel（Network Extension）两个目标，AppIcon 已生成，TestFlight 流水线见 3.6 节。
+- 出 iOS 安装包（.ipa）需要：Apple Developer Program 账号（$99/年）、两个 App ID（`io.shtong.app` / `io.shtong.app.PacketTunnel`）+ Network Extension/VPN/App Groups 能力、签名证书与两个 provisioning profile；且 iOS 代理类应用上架 App Store 有政策风险，本仓库走 TestFlight 分发。
+- **本仓库的 iOS 目标仍未经 Mac 机器验证——没在 Xcode 打开过、没上过 TestFlight、没在真机跑过。** `build.yaml` 里的 `ios-experimental` 任务保持实验性：tag 时尝试 `flutter build ipa --no-codesign` 并把未签名 IPA 作为 artifact 上传，`continue-on-error: true`，失败不影响发布。
+- 在真机验证清单（见 `client/ios/README.md` 第 6 节）全部打勾之前，**不要向用户承诺 iOS 可用**。
 
 ### 3.5 CI 出包（打标签即发布）
 
@@ -354,6 +354,14 @@ dart tool/package.dart linux --dry-run --arch arm64   # 只列出产物与步骤
 4. iOS 任务独立、实验性、允许失败（见 3.4 节），不阻塞发布。
 
 CI 已去掉上游的 Homebrew cask 推送、F-Droid 推送与 Telegram 通知（没有对应的 Secrets 与目标仓库）。检查类任务（dart format / analyze / test、Go、Rust）随手动触发与标签推送运行，路径均已改为 `client/` 下。
+
+### 3.6 iOS TestFlight（手动触发）
+
+iOS 不走上面的 tag 发布，单独用 `.github/workflows/ios-testflight.yaml`（Actions 页面手动触发，输入 `upload_testflight` 与可选 `build_number`）：
+
+- 无签名 Secrets 时只出**未签名 IPA**（artifact 名带 `UNSIGNED-not-installable`，不能安装、不能上 TestFlight），仅作编译检查。
+- 配齐签名组 5 个 Secrets（`APPLE_TEAM_ID`、分发证书 `.p12` 及密码、两个 provisioning profile，证书/profile 为 base64）后出签名 IPA；再配齐 App Store Connect API 组 3 个 Secrets 并勾选 `upload_testflight`，才上传 TestFlight。
+- Apple 侧准备（付费账号、两个 App ID 与能力、App 记录、API key、证书与 profiles）、Secrets 的 base64 编码方法、测试员与真机验证清单、已知未验证风险，全部见 [`client/ios/README.md`](client/ios/README.md)。`.p8` 私钥、证书密码、Apple ID 密码不要发聊天、不要进仓库，只放本地安全存储与 GitHub Secrets。
 
 ---
 
@@ -382,3 +390,26 @@ CI 已去掉上游的 Homebrew cask 推送、F-Droid 推送与 Telegram 通知�
 - [ ] Linux：deb / rpm / AppImage 至少一种可安装运行。
 - [ ] iOS：**未验证**——不要勾选此项，直到真机/TestFlight 验证通过。
 - [ ] 客户端用面板订阅链接导入配置，可正常连接、测速、分流；订阅流量头（`subscription-userinfo`）可展示。
+
+---
+
+## 五、客户端 bootstrap / 设备接口（服务端，2026-12-09 新增）
+
+登录后的客户端启动聚合接口，鉴权与现有用户接口一致：`Authorization: Bearer <登录返回的 auth_data>`，响应沿用现有 `{status, message, data, error}` 信封。
+
+| 接口 | 说明 | 限流 |
+|---|---|---|
+| `GET /api/v1/user/client/bootstrap` | 一次返回 `user{email,plan_name,expired_at,transfer_enable,u,d,device_limit}`、`subscription{status,expired_at,traffic_exhausted,message}`、`nodes[{id,name,type,rate,tags,online,maintenance,sort,region,available}]`、`announcements[]`（已发布公告前 5 条）、`service{server_time,maintenance,email_configured,payment_configured,messages}` | 60/分钟 |
+| `GET /api/v1/user/client/devices` | 已登记设备列表、`count`、`device_limit` | 60/分钟 |
+| `POST /api/v1/user/client/devices/register` | 登记/刷新设备：`device_id` 必填（`[A-Za-z0-9._-]`，≤128），`name/platform/app_version` 可选；同 `device_id` 重复登记只更新。超过套餐 `device_limit`（>0 时）拒绝新设备 | 30/分钟 |
+| `POST /api/v1/user/client/devices/remove` | 移除设备 `{device_id}`；登记时绑定的登录会话一并失效（`session_revoked`） | 30/分钟 |
+| `POST /api/v1/user/client/subscription/reset` | 重置订阅（轮换订阅 token 与节点 uuid，旧订阅链接立即失效），返回新 `subscribe_url`；旧的 `GET /api/v1/user/resetSecurity` 保留兼容。不轮换的“刷新”直接重调 bootstrap / `getSubscribe` | 5/分钟 |
+
+要点与边界：
+
+- `subscription.status` 取值：`active` / `expired` / `traffic_exhausted` / `no_plan` / `banned`，`message` 为可直接展示的白话说明。过期/耗尽时节点仍按权限组列出展示元数据（方便续费界面展示），实际可用性以 `status` 为准；订阅下发仍走原有 `/s/{token}` 安全模型。
+- 节点只给展示元数据：不含 host、端口、协议设置、上游订阅链接或任何节点凭据。按用户权限组（`group_ids`）过滤，只列 `show=true` 的节点，按 `sort` 排序；`online` 来自节点心跳（5 分钟窗口），`maintenance` 为节点维护标记或 `enabled=false`。
+- 迁移 `2026_12_09_000002_add_client_bootstrap_fields_and_user_devices`：`v2_server` 新增 `region`（可空）与 `maintenance`（默认 false），新建 `v2_user_device` 设备登记表。部署时先跑 `php artisan migrate` 再切新代码（bootstrap 对新列做了存在性判断，旧库未迁移时也能返回、只是 region 只能靠 tags/名称解析、maintenance 只看 `enabled`）。
+- `region` 解析顺序：节点 `region` 字段 → 标签 `region:JP` / `地区：日本` → 标签/名称中的地区关键词（香港→HK 等）。后台节点保存接口（ServerSave）已接受 `region` / `maintenance` 字段；管理前端若未加输入框，可先经后台 API 或改库设置。
+- 设备登记是客户端会话管理，与节点侧在线 IP 计数（`DeviceStateService` / `device_limit_mode`）是两套口径：移除设备会失效其绑定的登录会话，但不会断开已建立的节点连接。
+- SMTP 与支付是外部配置，接口不假装已配置：未配置时 `service.email_configured` / `payment_configured` 为 `false`，`service.messages` 给出白话提示，客户端应据此隐藏或置灰相应入口。`service.maintenance` 反映应用维护模式（`php artisan down`）。

@@ -391,6 +391,41 @@ class ProfilesAction extends _$ProfilesAction {
     }
   }
 
+  /// Imports or updates the profile for [link] without navigating away:
+  /// an existing profile with the same URL (or [previousLink] after a
+  /// subscription reset) is updated in place instead of duplicated.
+  Future<Profile?> upsertProfileFromLink(
+    String link, {
+    String? label,
+    String? previousLink,
+  }) async {
+    final existing = ref
+        .read(profilesProvider)
+        .where(
+          (profile) =>
+              profile.type == ProfileType.url &&
+              (profile.url == link ||
+                  (previousLink != null &&
+                      previousLink.isNotEmpty &&
+                      profile.url == previousLink)),
+        )
+        .firstOrNull;
+    if (existing != null) {
+      final target = existing.copyWith(
+        url: link,
+        label: existing.label.isEmpty ? (label ?? '') : existing.label,
+      );
+      await updateProfile(target);
+      return ref.read(profilesProvider).getProfile(existing.id);
+    }
+    final profile = await _withAgeSecretKey(
+      Profile.normal(label: label, url: link),
+      _download,
+    );
+    putProfile(profile);
+    return profile;
+  }
+
   /// Ids are taken up front so the list keeps the order of [links]; the share
   /// links among them make up one profile, in the place of the first.
   Future<void> addProfilesFromLinks(List<String> links) async {

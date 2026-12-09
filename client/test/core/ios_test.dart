@@ -1,0 +1,344 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:shtong/common/common.dart';
+import 'package:shtong/core/event.dart';
+import 'package:shtong/core/ios.dart';
+import 'package:shtong/core/method.dart';
+import 'package:shtong/core/spill.dart';
+import 'package:shtong/models/models.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart';
+
+import '../helpers/app_paths.dart';
+
+class _Listener with CoreEventListener {
+  final loaded = <String>[];
+  final crashes = <String>[];
+
+  @override
+  void onLoaded(String providerName) {
+    loaded.add(providerName);
+  }
+
+  @override
+  void onCrash(String message) {
+    crashes.add(message);
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  const coreChannel = MethodChannel('io.shtong.app/core');
+  const serviceChannel = MethodChannel('io.shtong.app/service');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+  late Directory sandbox;
+  late Directory group;
+  late CoreIOS core;
+  late List<String> serviceCalls;
+  late List<bool> captureCalls;
+  late List<Map<String, Object?>> coreCalls;
+  late Object? Function(Map<String, Object?> call) coreResponder;
+  late Exception? startError;
+
+  Uint8List encodeResponse(Map<String, Object?> call, Object? result) {
+    return Uint8List.fromList(
+      utf8.encode(json.encode({'id': call['id'], 'result': result})),
+    );
+  }
+
+  setUp(() async {
+    sandbox = await Directory.systemTemp.createTemp('shtong-ios-sandbox');
+    group = await Directory.systemTemp.createTemp('shtong-ios-group');
+    await useAppPaths(sandbox);
+    serviceCalls = [];
+    captureCalls = [];
+    coreCalls = [];
+    startError = null;
+    coreResponder = (call) => encodeResponse(call, null);
+    messenger.setMockMethodCallHandler(serviceChannel, (call) async {
+      serviceCalls.add(call.method);
+      switch (call.method) {
+        case 'appGroupPath':
+          return group.path;
+        case 'start':
+          if (startError case final error?) {
+            throw error;
+          }
+          return true;
+        case 'stop':
+          return true;
+        case 'setCapture':
+          captureCalls.add(call.arguments as bool);
+          return true;
+        default:
+          throw MissingPluginException();
+      }
+    });
+    messenger.setMockMethodCallHandler(coreChannel, (call) async {
+      final decoded = Map<String, Object?>.from(
+        json.decode(call.arguments as String) as Map,
+      );
+      coreCalls.add(decoded);
+      return coreResponder(decoded);
+    });
+    core = CoreIOS.scoped();
+  });
+
+  tearDown(() async {
+    await core.close();
+    messenger.setMockMethodCallHandler(coreChannel, null);
+    messenger.setMockMethodCallHandler(serviceChannel, null);
+    clearCoreSpillHomes();
+    await sandbox.delete(recursive: true);
+    await group.delete(recursive: true);
+  });
+
+  test('invokeMethod before start answers core_unavailable', () async {
+    await expectLater(
+      core.invokeMethod(method: CoreMethod.proxyList),
+      throwsA(
+        isA<CoreMethodException>().having(
+          (error) => error.code,
+          'code',
+          'core_unavailable',
+        ),
+      ),
+    );
+    expect(coreCalls, isEmpty);
+  });
+
+  test('start failure surfaces the native message', () async {
+    startError = PlatformException(
+      code: 'core_unavailable',
+      message: 'Mobile framework is not linked',
+    );
+    await expectLater(
+      core.start(),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          'Mobile framework is not linked',
+        ),
+      ),
+    );
+  });
+
+  test('invokeMethod forwards the envelope and unwraps the result', () async {
+    await core.start();
+    coreResponder = (call) => encodeResponse(call, {'ok': true});
+    final result = await core.invokeMethod(
+      method: CoreMethod.proxyList,
+      arguments: {'name': 'a'},
+    );
+    expect(result, {'ok': true});
+    expect(coreCalls.single['method'], 'proxy.list');
+    expect(coreCalls.single['arguments'], {'name': 'a'});
+  });
+
+  test('a core error envelope keeps its code', () async {
+    await core.start();
+    coreResponder = (call) => Uint8List.fromList(
+      utf8.encode(
+        json.encode({
+          'id': call['id'],
+          'error': {'code': 'config_rejected', 'message': 'bad profile'},
+        }),
+      ),
+    );
+    await expectLater(
+      core.invokeMethod(method: CoreMethod.configSetup),
+      throwsA(
+        isA<CoreMethodException>().having(
+          (error) => error.code,
+          'code',
+          'config_rejected',
+        ),
+      ),
+    );
+  });
+
+  test('a native core_unavailable stays core_unavailable', () async {
+    await core.start();
+    messenger.setMockMethodCallHandler(coreChannel, (call) async {
+      throw PlatformException(
+        code: 'core_unavailable',
+        message: 'tunnel is not running',
+      );
+    });
+    await expectLater(
+      core.invokeMethod(method: CoreMethod.proxyList),
+      throwsA(
+        isA<CoreMethodException>().having(
+          (error) => error.code,
+          'code',
+          'core_unavailable',
+        ),
+      ),
+    );
+  });
+
+  test('init rewrites home to the app group and syncs profile files', () async {
+    final profile = File(join(sandbox.path, 'profiles', '1.yaml'));
+    await profile.parent.create(recursive: true);
+    await profile.writeAsString('proxies: []');
+    await File(join(sandbox.path, MMDB)).writeAsString('geo');
+    await core.start();
+    await core.init(InitParams(homeDir: sandbox.path, version: 17));
+    final arguments = coreCalls.single['arguments'] as Map;
+    expect(arguments['home-dir'], group.path);
+    expect(arguments['version'], 17);
+    expect(
+      await File(join(group.path, 'profiles', '1.yaml')).readAsString(),
+      'proxies: []',
+    );
+    expect(await File(join(group.path, MMDB)).exists(), isTrue);
+    final params =
+        json.decode(
+              await File(join(group.path, 'setup-params.json')).readAsString(),
+            )
+            as Map;
+    expect((params['init'] as Map)['home-dir'], group.path);
+  });
+
+  test('setupConfig rewrites the profile path and persists params', () async {
+    await core.start();
+    await core.init(InitParams(homeDir: sandbox.path, version: 17));
+    coreCalls.clear();
+    await core.setupConfig(
+      SetupParams(
+        base: SetupBase(
+          path: join(sandbox.path, 'profiles', '1.yaml'),
+          overlay: '{}',
+        ),
+        selectedMap: const {},
+        options: const CoreOptions(testUrl: defaultTestUrl),
+      ),
+    );
+    final arguments = coreCalls.single['arguments'] as Map;
+    expect(
+      (arguments['base'] as Map)['path'],
+      join(group.path, 'profiles', '1.yaml'),
+    );
+    final params =
+        json.decode(
+              await File(join(group.path, 'setup-params.json')).readAsString(),
+            )
+            as Map;
+    expect(
+      ((params['setup'] as Map)['base'] as Map)['path'],
+      join(group.path, 'profiles', '1.yaml'),
+    );
+    expect((params['init'] as Map)['version'], 17);
+  });
+
+  test('setupConfig while stopped only persists for the next start', () async {
+    await core.init(InitParams(homeDir: sandbox.path, version: 17));
+    await core.setupConfig(
+      const SetupParams(
+        selectedMap: {},
+        options: CoreOptions(testUrl: defaultTestUrl),
+      ),
+    );
+    expect(coreCalls, isEmpty);
+    final params =
+        json.decode(
+              await File(join(group.path, 'setup-params.json')).readAsString(),
+            )
+            as Map;
+    expect(params['setup'], isNotNull);
+  });
+
+  test('listener start and stop flip tunnel capture', () async {
+    await core.start();
+    await core.startListener();
+    await core.stopListener();
+    expect(captureCalls, [true, false]);
+    expect(coreCalls.map((call) => call['method']), [
+      'listener.start',
+      'listener.stop',
+    ]);
+  });
+
+  test('stopListener tolerates a tunnel stopped outside the app', () async {
+    messenger.setMockMethodCallHandler(serviceChannel, (call) async {
+      switch (call.method) {
+        case 'appGroupPath':
+          return group.path;
+        case 'setCapture':
+          throw PlatformException(
+            code: 'core_unavailable',
+            message: 'tunnel is not running',
+          );
+        default:
+          return true;
+      }
+    });
+    await core.stopListener();
+  });
+
+  test('events reach the core event manager', () async {
+    final listener = _Listener();
+    coreEventManager.addListener(listener);
+    addTearDown(() => coreEventManager.removeListener(listener));
+    await core.start();
+    final payload = Uint8List.fromList(
+      utf8.encode(
+        json.encode({
+          'method': 'message',
+          'arguments': [
+            {'type': 'loaded', 'data': 'provider-a'},
+          ],
+        }),
+      ),
+    );
+    await messenger.handlePlatformMessage(
+      'io.shtong.app/service',
+      const StandardMethodCodec().encodeMethodCall(
+        MethodCall('event', payload),
+      ),
+      (_) {},
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(listener.loaded, ['provider-a']);
+  });
+
+  test('an unexpected stop crashes the session and closes the core', () async {
+    final listener = _Listener();
+    coreEventManager.addListener(listener);
+    addTearDown(() => coreEventManager.removeListener(listener));
+    await core.start();
+    await messenger.handlePlatformMessage(
+      'io.shtong.app/service',
+      const StandardMethodCodec().encodeMethodCall(
+        const MethodCall('stopped', {'message': 'tunnel went away'}),
+      ),
+      (_) {},
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(listener.crashes, ['tunnel went away']);
+    await expectLater(
+      core.invokeMethod(method: CoreMethod.proxyList),
+      throwsA(
+        isA<CoreMethodException>().having(
+          (error) => error.code,
+          'code',
+          'core_unavailable',
+        ),
+      ),
+    );
+  });
+
+  test('close is terminal and idempotent', () async {
+    await core.start();
+    await core.close();
+    await core.close();
+    expect(serviceCalls.where((call) => call == 'stop'), hasLength(1));
+    await expectLater(core.start(), throwsStateError);
+  });
+}

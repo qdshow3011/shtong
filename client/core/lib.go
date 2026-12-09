@@ -1,9 +1,8 @@
-//go:build android
+//go:build android || ios
 
 package core
 
 import (
-	"core/platform"
 	t "core/tun"
 	"encoding/json"
 	"errors"
@@ -48,7 +47,7 @@ func (th *TunHandler) start(fd int, stack, address, dns, options string) bool {
 	th.mu.Lock()
 	th.initHook()
 	th.mu.Unlock()
-	socketProtection.activate(th.callbacks.Protect)
+	socketProtection.activate(tunProtect(th.callbacks))
 
 	// t.Start runs outside th.mu on purpose: a socket opened anywhere inside
 	// Start reaches the hooks on this very goroutine, and the owner lookup's
@@ -96,12 +95,7 @@ func (th *TunHandler) handleResolveProcess(source, target net.Addr) (int, string
 	case "tcp", "tcp4", "tcp6":
 		protocol = syscall.IPPROTO_TCP
 	}
-	var uid int
-	if sdkVersion.Load() < 29 {
-		uid = platform.QuerySocketUidFromProcFs(source, target)
-	} else {
-		uid = th.callbacks.ResolveUid(protocol, source.String(), target.String())
-	}
+	uid := resolveUid(th.callbacks, protocol, source, target)
 	if uid < 0 {
 		return -1, ""
 	}
@@ -119,7 +113,7 @@ var (
 // A refused protect never fails the dial: the socket waits for the next VPN.
 func init() {
 	dialer.DefaultSocketHook = func(network, address string, conn syscall.RawConn) error {
-		if platform.ShouldBlockConnection() {
+		if shouldBlockConnection() {
 			return errBlocked
 		}
 		socketProtection.guard(conn)
@@ -195,7 +189,7 @@ func handleStartTun(callbacks TunCallbacks, fd int, stack, address, dns, options
 		return true
 	}
 	// start() already cleared the handler, so nothing protects sockets from
-	// here on. Android has the routes up regardless, so the caller has to tear
+	// here on. The host has the routes up regardless, so the caller has to tear
 	// the VPN down rather than leave the device pointed at a black hole.
 	tunHandler = nil
 	return false
@@ -226,7 +220,7 @@ func handleUpdateDns(value string) {
 	})
 }
 
-// gobind runs an export on the caller's thread and turns no panic into a Java
+// gobind runs an export on the caller's thread and turns no panic into a host
 // exception, so a panic that leaves one ends the whole application.
 func recoverExport(name string) {
 	if r := recover(); r != nil {
@@ -290,8 +284,8 @@ func QuickSetup(initParamsString, setupParamsString string, answer func(string))
 	}()
 }
 
-// The listener goes away with the Flutter engine, which never gets to release
-// the route watch it held, while the service and this core run on.
+// The listener goes away with the host UI, which never gets to release the
+// route watch it held, while the service and this core run on.
 func SetEventListener(listener func([]byte)) {
 	defer recoverExport("setEventListener")
 	eventListenerLock.Lock()
@@ -359,8 +353,8 @@ func StopListener() {
 
 var forceGCPending atomic.Bool
 
-// Android calls this from onLowMemory and onTrimMemory on the main thread, which
-// the Flutter UI shares, and a full collection of a large profile spans frames.
+// The host calls this from its memory-pressure callback on the main thread,
+// which the UI shares, and a full collection of a large profile spans frames.
 func ForceGC() {
 	defer recoverExport("forceGC")
 	if !forceGCPending.CompareAndSwap(false, true) {

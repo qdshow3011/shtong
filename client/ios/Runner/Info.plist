@@ -36,6 +36,12 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>四海通使用相机扫描订阅二维码</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>四海通从相册读取订阅二维码图片</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>四海通连接局域网内的节点与设备</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

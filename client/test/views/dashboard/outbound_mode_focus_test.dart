@@ -130,7 +130,7 @@ void main() {
 
     expect(
       trail,
-      <String>['Global proxy', 'Direct'],
+      <String>['Global proxy', 'Manual selection'],
       reason:
           'arrow right should step through the modes, the selected one '
           'included, without the card itself taking a turn, got $trail',
@@ -152,7 +152,7 @@ void main() {
 
     expect(
       trail.first,
-      anyOf('Smart routing', 'Global proxy', 'Direct'),
+      anyOf('Smart routing', 'Global proxy', 'Manual selection'),
       reason: 'arrow down should land on a mode button, got $trail',
     );
     expect(trail.last, 'below');

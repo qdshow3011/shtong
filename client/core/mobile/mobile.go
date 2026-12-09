@@ -1,8 +1,9 @@
-//go:build android
+//go:build android || ios
 
 // Every callback returns an error so that gobind clears a Java exception and
 // hands it over as that error; a method without one leaves the exception
-// pending, and the next JNI call on that thread aborts the process.
+// pending, and the next JNI call on that thread aborts the process. The same
+// shape generates the Objective-C protocols the iOS host implements.
 package mobile
 
 import (

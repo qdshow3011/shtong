@@ -41,7 +41,8 @@ String? _installConfigUrl(Uri uri) {
 
 const _linkChannel = MethodChannel('$packageName/link');
 
-/// The links Android hands MainActivity. The plugin holds those that come
+/// The links Android hands MainActivity and iOS hands the AppDelegate.
+/// The native side holds those that come
 /// before `takeLinks` and pushes the rest, holding again any nobody takes.
 @visibleForTesting
 Stream<Uri> androidLinks([MethodChannel channel = _linkChannel]) {
@@ -80,7 +81,7 @@ class LinkManager {
 
   @visibleForTesting
   Stream<Uri> Function() uriLinkStream = () =>
-      Platform.isAndroid ? androidLinks() : desktopLinks();
+      Platform.isAndroid || Platform.isIOS ? androidLinks() : desktopLinks();
 
   Future<void> initAppLinksListen(
     Function(String url) installConfigCallBack,

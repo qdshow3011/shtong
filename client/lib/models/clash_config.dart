@@ -2310,7 +2310,7 @@ extension MitmExt on Mitm {
       'decrypt-tls': decryptUntrusted || trustedFingerprint != null,
       'ca-fingerprint': decryptUntrusted ? '' : trustedFingerprint ?? '',
       'limits': {
-        ..._mitmLimits(isAndroid: system.isAndroid),
+        ..._mitmLimits(isAndroid: system.isAndroid || system.isIOS),
         'capture-entries': ?captureEntries,
       },
     };

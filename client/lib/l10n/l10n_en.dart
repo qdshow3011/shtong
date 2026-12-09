@@ -4774,4 +4774,149 @@ class AppLocalizationsEn extends AppLocalizations {
   String proxyRate(String rate) {
     return 'Rate $rate×';
   }
+
+  @override
+  String get sortRecommended => 'Recommended';
+
+  @override
+  String get sortByDelay => 'By delay';
+
+  @override
+  String get sortByRate => 'By rate';
+
+  @override
+  String get autoSelectNode => 'Auto select';
+
+  @override
+  String get nodeMaintenance => 'Maintenance';
+
+  @override
+  String get nodeNotInSubscription => 'Not in subscription yet; sync to use it';
+
+  @override
+  String get nodeRateTrafficHint =>
+      'Higher rate deducts more traffic: 1 GB on a 2x node counts as 2 GB.';
+
+  @override
+  String get nodesEmptySignedOut =>
+      'Not signed in. Sign in or register and nodes will sync here automatically.';
+
+  @override
+  String get nodesEmptyNoPlan =>
+      'Signed in, but no active plan. Buy a plan and nodes will appear automatically.';
+
+  @override
+  String get nodesEmptyNotSynced =>
+      'Subscription has not synced yet. Refresh to retry, or sync again from the account page.';
+
+  @override
+  String get nodesEmptyNoNodes =>
+      'Your plan is active, but the panel has no nodes right now. Refresh later or contact support.';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String get syncFailedRetry => 'Sync failed. Check your network and retry.';
+
+  @override
+  String get syncingAccount => 'Syncing account and subscription…';
+
+  @override
+  String get subscriptionExpired =>
+      'Your plan has expired. Renew to keep using it.';
+
+  @override
+  String get subscriptionTrafficExhausted =>
+      'Traffic is used up. Renew or reset traffic to continue.';
+
+  @override
+  String get subscriptionDeviceLimit =>
+      'Online devices exceed your plan limit. Sign out elsewhere or upgrade.';
+
+  @override
+  String get announcements => 'Announcements';
+
+  @override
+  String get announcementsEmpty => 'No announcements';
+
+  @override
+  String get devices => 'Devices';
+
+  @override
+  String get devicesEmpty => 'No device records';
+
+  @override
+  String get devicesUnavailable =>
+      'This panel does not provide a device list; check the panel website.';
+
+  @override
+  String get deviceRemove => 'Remove device';
+
+  @override
+  String get currentDevice => 'This device';
+
+  @override
+  String get advancedPanelSettings => 'Advanced (panel address)';
+
+  @override
+  String get panelPresetHint =>
+      'The service address is preset; changing it can break sign-in.';
+
+  @override
+  String get registerOrLogin => 'Register / Sign in';
+
+  @override
+  String get goBuyPlan => 'Buy a plan';
+
+  @override
+  String get updateSubscription => 'Update subscription';
+
+  @override
+  String get featureHub => 'Features';
+
+  @override
+  String get localPortsCopy => 'Local ports (tap to copy)';
+
+  @override
+  String get httpSocksPort => 'HTTP / SOCKS5 mixed port';
+
+  @override
+  String get tunPermissionHint =>
+      'TUN takes over all traffic; the system will ask for admin or VPN permission. Allow it in system settings if it fails.';
+
+  @override
+  String get customRulesDns => 'Custom rules / DNS';
+
+  @override
+  String get realtimeLogsConnections => 'Live logs / connections / DNS queries';
+
+  @override
+  String get autoFailover => 'Auto best / failover';
+
+  @override
+  String get autoFailoverDesc =>
+      'Auto groups in the subscription pick by delay and fail over; you can also auto-pick a node now.';
+
+  @override
+  String get bootAutoConnect => 'Connect on boot';
+
+  @override
+  String get reconnectNetwork => 'Reconnect / network change';
+
+  @override
+  String get reconnectNetworkDesc =>
+      'On network change the core is notified and rebuilds connections; after sleep, refresh diagnostics or reconnect if needed.';
+
+  @override
+  String get exitStatus => 'Exit status';
+
+  @override
+  String get notYetSupported => 'Not available in this version';
+
+  @override
+  String get nodeSelected => 'Node selected';
+
+  @override
+  String get accountEntries => 'Nodes / Account / Settings / Diagnostics';
 }

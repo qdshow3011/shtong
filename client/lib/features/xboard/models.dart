@@ -35,7 +35,43 @@ List<String> xboardAsStringList(Object? value) {
   if (value is List) {
     return [for (final item in value) item.toString()];
   }
+  if (value is String && value.isNotEmpty) {
+    return [
+      for (final item in value.split(RegExp(r'[,|]')))
+        if (item.trim().isNotEmpty) item.trim(),
+    ];
+  }
   return const [];
+}
+
+double xboardAsDouble(Object? value, [double fallback = 0]) {
+  if (value is num) return value.toDouble();
+  if (value is String) return double.tryParse(value) ?? fallback;
+  return fallback;
+}
+
+/// Panel timestamps arrive as epoch seconds, epoch milliseconds, or ISO
+/// strings depending on the endpoint; all become epoch seconds, 0 unknown.
+int xboardAsEpochSeconds(Object? value) {
+  if (value is num) {
+    final raw = value.toInt();
+    return raw > 100000000000 ? raw ~/ 1000 : raw;
+  }
+  if (value is String && value.isNotEmpty) {
+    final parsed = int.tryParse(value);
+    if (parsed != null) return xboardAsEpochSeconds(parsed);
+    final date = DateTime.tryParse(value);
+    if (date != null) return date.millisecondsSinceEpoch ~/ 1000;
+  }
+  return 0;
+}
+
+Map<String, Object?>? xboardAsMap(Object? value) {
+  if (value is Map<String, Object?>) return value;
+  if (value is Map) {
+    return {for (final e in value.entries) e.key.toString(): e.value};
+  }
+  return null;
 }
 
 /// Amounts the panel returns are in fen (cents); a yuan is 100 fen.
@@ -276,18 +312,28 @@ class XboardNode {
     this.rate = 1,
     this.tags = const [],
     this.isOnline = false,
+    this.maintenance = false,
+    this.sort = 0,
+    this.region = '',
     this.lastCheckAt = 0,
   });
 
   factory XboardNode.fromJson(Map<String, Object?> json) {
+    final maintenance = xboardAsBool(
+      json['maintenance'] ?? json['is_maintenance'],
+    );
+    final onlineValue = json['online'] ?? json['is_online'];
     return XboardNode(
       id: xboardAsInt(json['id']),
       type: xboardAsString(json['type']),
       name: xboardAsString(json['name']),
-      rate: json['rate'] is num ? (json['rate'] as num).toDouble() : 1,
+      rate: xboardAsDouble(json['rate'], 1),
       tags: xboardAsStringList(json['tags']),
-      isOnline: xboardAsInt(json['is_online']) == 1,
-      lastCheckAt: xboardAsInt(json['last_check_at']),
+      isOnline: !maintenance && xboardAsBool(onlineValue),
+      maintenance: maintenance,
+      sort: xboardAsInt(json['sort']),
+      region: xboardAsString(json['region']),
+      lastCheckAt: xboardAsEpochSeconds(json['last_check_at']),
     );
   }
 
@@ -297,6 +343,9 @@ class XboardNode {
   final double rate;
   final List<String> tags;
   final bool isOnline;
+  final bool maintenance;
+  final int sort;
+  final String region;
   final int lastCheckAt;
 }
 
@@ -605,4 +654,134 @@ class XboardAppConfig {
   final bool commissionEnabled;
   final bool trafficLogEnabled;
   final bool couponEnabled;
+}
+
+class XboardAnnouncement {
+  const XboardAnnouncement({
+    this.id = 0,
+    this.title = '',
+    this.content = '',
+    this.createdAt = 0,
+  });
+
+  factory XboardAnnouncement.fromJson(Map<String, Object?> json) {
+    return XboardAnnouncement(
+      id: xboardAsInt(json['id']),
+      title: xboardAsString(json['title']),
+      content: xboardAsString(json['content'] ?? json['body']),
+      createdAt: xboardAsEpochSeconds(json['created_at'] ?? json['updated_at']),
+    );
+  }
+
+  final int id;
+  final String title;
+  final String content;
+  final int createdAt;
+}
+
+class XboardDevice {
+  const XboardDevice({
+    this.id = '',
+    this.name = '',
+    this.platform = '',
+    this.lastSeenAt = 0,
+    this.current = false,
+  });
+
+  factory XboardDevice.fromJson(Map<String, Object?> json) {
+    return XboardDevice(
+      id: xboardAsString(json['id'] ?? json['device_id']),
+      name: xboardAsString(json['name'] ?? json['device_name']),
+      platform: xboardAsString(json['platform'] ?? json['os']),
+      lastSeenAt: xboardAsEpochSeconds(
+        json['last_seen_at'] ?? json['last_active_at'] ?? json['updated_at'],
+      ),
+      current: xboardAsBool(json['current'] ?? json['is_current']),
+    );
+  }
+
+  final String id;
+  final String name;
+  final String platform;
+  final int lastSeenAt;
+  final bool current;
+}
+
+/// The aggregated client bootstrap payload. Every field is optional on the
+/// wire: a partial payload still yields what it carries, and the caller
+/// falls back to the individual endpoints for the rest.
+class XboardBootstrap {
+  const XboardBootstrap({
+    this.email = '',
+    this.planName = '',
+    this.expiredAt = 0,
+    this.transferEnable = 0,
+    this.upload = 0,
+    this.download = 0,
+    this.deviceLimit,
+    this.subscriptionStatus = '',
+    this.subscriptionExpiredAt = 0,
+    this.trafficExhausted = false,
+    this.nodes = const [],
+    this.announcements = const [],
+    this.devices = const [],
+    this.service = const {},
+  });
+
+  factory XboardBootstrap.fromJson(Map<String, Object?> json) {
+    final user = xboardAsMap(json['user']) ?? const <String, Object?>{};
+    final subscription =
+        xboardAsMap(json['subscription']) ?? const <String, Object?>{};
+    final service = xboardAsMap(json['service']) ?? const <String, Object?>{};
+    List<Map<String, Object?>> mapsOf(Object? value) {
+      if (value is! List) return const [];
+      return [for (final item in value) ?xboardAsMap(item)];
+    }
+
+    return XboardBootstrap(
+      email: xboardAsString(user['email']),
+      planName: xboardAsString(user['plan_name'] ?? subscription['plan_name']),
+      expiredAt: xboardAsEpochSeconds(user['expired_at']),
+      transferEnable: xboardAsInt(
+        user['transfer_enable'] ?? subscription['transfer_enable'],
+      ),
+      upload: xboardAsInt(user['u'] ?? subscription['u']),
+      download: xboardAsInt(user['d'] ?? subscription['d']),
+      deviceLimit: xboardAsNullableInt(
+        user['device_limit'] ?? subscription['device_limit'],
+      ),
+      subscriptionStatus: xboardAsString(subscription['status']),
+      subscriptionExpiredAt: xboardAsEpochSeconds(subscription['expired_at']),
+      trafficExhausted: xboardAsBool(subscription['traffic_exhausted']),
+      nodes: [
+        for (final item in mapsOf(json['nodes'])) XboardNode.fromJson(item),
+      ],
+      announcements: [
+        for (final item in mapsOf(json['announcements']))
+          XboardAnnouncement.fromJson(item),
+      ],
+      devices: [
+        for (final item in mapsOf(json['devices'] ?? service['devices']))
+          XboardDevice.fromJson(item),
+      ],
+      service: service,
+    );
+  }
+
+  final String email;
+  final String planName;
+  final int expiredAt;
+  final int transferEnable;
+  final int upload;
+  final int download;
+  final int? deviceLimit;
+  final String subscriptionStatus;
+  final int subscriptionExpiredAt;
+  final bool trafficExhausted;
+  final List<XboardNode> nodes;
+  final List<XboardAnnouncement> announcements;
+  final List<XboardDevice> devices;
+  final Map<String, Object?> service;
+
+  bool get hasUser => email.isNotEmpty || planName.isNotEmpty;
 }

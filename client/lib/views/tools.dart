@@ -1,5 +1,6 @@
 import 'package:shtong/common/common.dart';
 import 'package:shtong/enum/enum.dart';
+import 'package:shtong/features/quick_connect/feature_hub.dart';
 import 'package:shtong/features/xboard/xboard.dart';
 import 'package:shtong/l10n/l10n.dart';
 import 'package:shtong/models/models.dart';
@@ -73,6 +74,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         const _AdvancedConfigItem(),
         const _GeneralItem(),
         const _XboardItem(),
+        const _FeatureHubItem(),
       ],
     );
   }
@@ -222,6 +224,19 @@ class _XboardItem extends StatelessWidget {
       leading: const GlyphIcon(AppGlyphs.account),
       title: Text(context.appLocalizations.xboard),
       widget: const XboardView(),
+    );
+  }
+}
+
+class _FeatureHubItem extends StatelessWidget {
+  const _FeatureHubItem();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListItem.open(
+      leading: const GlyphIcon(AppGlyphs.bolt),
+      title: Text(context.appLocalizations.featureHub),
+      widget: const FeatureHubView(),
     );
   }
 }

@@ -11,9 +11,23 @@ import 'method.dart';
 /// Mirrors spilledResponseDirName in core/spill.go.
 const coreSpillDirectoryName = 'responses';
 
+final _spillHomes = <String>{};
+
+/// The iOS Core spills under its app group home, not the app sandbox home.
+void registerCoreSpillHome(String homeDir) {
+  _spillHomes.add(homeDir);
+}
+
+@visibleForTesting
+void clearCoreSpillHomes() {
+  _spillHomes.clear();
+}
+
 Future<bool> _isSpilled(String file) async {
-  final directory = join(await appPath.homeDirPath, coreSpillDirectoryName);
-  return equals(dirname(file), directory);
+  final homes = {await appPath.homeDirPath, ..._spillHomes};
+  return homes.any(
+    (home) => equals(dirname(file), join(home, coreSpillDirectoryName)),
+  );
 }
 
 /// A transport decodes a message at least this large off the UI isolate.
