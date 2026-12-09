@@ -15,7 +15,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "970000000000000000000011"
+               BlueprintIdentifier = "97C146ED1CF9000F007C117D"
                BuildableName = "Shtong.app"
                BlueprintName = "Runner"
                ReferencedContainer = "container:Runner.xcodeproj">

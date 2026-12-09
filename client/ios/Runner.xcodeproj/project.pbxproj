@@ -67,7 +67,7 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		970000000000000000000019 /* Frameworks */ = {
+		97C146EB1CF9000F007C117D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -90,13 +90,13 @@
 			children = (
 				970000000000000000000003 /* Runner */,
 				970000000000000000000004 /* PacketTunnel */,
-				970000000000000000000031 /* Flutter */,
+				9740EEB11CF90186004384FC /* Flutter */,
 				970000000000000000000005 /* Products */,
 				970000000000000000000048 /* Mobile.xcframework */,
 			);
 			sourceTree = "<group>";
 		};
-		970000000000000000000031 /* Flutter */ = {
+		9740EEB11CF90186004384FC /* Flutter */ = {
 			isa = PBXGroup;
 			children = (
 				97000000000000000000002F /* Debug.xcconfig */,
@@ -145,12 +145,12 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		970000000000000000000011 /* Runner */ = {
+		97C146ED1CF9000F007C117D /* Runner */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 97000000000000000000002B /* Build configuration list for PBXNativeTarget "Runner" */;
 			buildPhases = (
 				970000000000000000000018 /* Sources */,
-				970000000000000000000019 /* Frameworks */,
+				97C146EB1CF9000F007C117D /* Frameworks */,
 				97000000000000000000001A /* Resources */,
 				97000000000000000000001D /* Embed App Extensions */,
 				97000000000000000000004B /* Embed Frameworks */,
@@ -187,13 +187,13 @@
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		970000000000000000000001 /* Project object */ = {
+		97C146E61CF9000F007C117D /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
-					970000000000000000000011 = {
+					97C146ED1CF9000F007C117D = {
 						CreatedOnToolsVersion = 14.3;
 						LastSwiftMigration = 1430;
 					};
@@ -216,7 +216,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				970000000000000000000011 /* Runner */,
+				97C146ED1CF9000F007C117D /* Runner */,
 				970000000000000000000012 /* PacketTunnel */,
 			);
 		};
@@ -311,7 +311,7 @@
 /* Begin PBXContainerItemProxy section */
 		97000000000000000000002E /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = 970000000000000000000001 /* Project object */;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 970000000000000000000012;
 			remoteInfo = PacketTunnel;
@@ -727,5 +727,5 @@
 
 
 	};
-	rootObject = 970000000000000000000001 /* Project object */;
+	rootObject = 97C146E61CF9000F007C117D /* Project object */;
 }
