@@ -124,7 +124,8 @@ void main() {
         p.join(temp.path, 'besthubs-0.9.5-windows-arm64-setup.exe'),
       ).deleteSync();
 
-      const missing = 'besthubs-0.9.5-windows-arm64-setup.exe, which is missing';
+      const missing =
+          'besthubs-0.9.5-windows-arm64-setup.exe, which is missing';
       expect(releaseContractFailures(Directory.current.path, temp.path), [
         '$releaseNotesTemplate looks for $missing',
         'in-app updater looks for $missing',
