@@ -191,15 +191,9 @@ class Xboard extends _$Xboard {
     String email,
     String password, {
     String? inviteCode,
-    String? emailCode,
   }) async {
     final result = await _guarded(
-      () => _api().register(
-        email,
-        password,
-        inviteCode: inviteCode,
-        emailCode: emailCode,
-      ),
+      () => _api().register(email, password, inviteCode: inviteCode),
     );
     await _saveSession(email, result.token, result.authData);
     await syncAccount().catchError((Object _) {});

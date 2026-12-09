@@ -4339,6 +4339,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get xboardPasswordTooShort => '密码至少 8 位';
 
   @override
+  String get xboardConfirmPassword => '确认密码';
+
+  @override
+  String get xboardPasswordMismatch => '两次输入的密码不一致';
+
+  @override
   String get xboardOrderStatus => '状态';
 
   @override

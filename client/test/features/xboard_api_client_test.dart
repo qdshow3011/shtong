@@ -131,7 +131,7 @@ void main() {
       expect(adapter.requests, hasLength(1));
     });
 
-    test('register only sends invite and email codes when present', () async {
+    test('register sends no email code, invite only when present', () async {
       final (:adapter, :client) = _client({
         '/api/v1/passport/auth/register': _ok({
           'token': 'tok',
@@ -143,17 +143,11 @@ void main() {
         'email': 'a@example.com',
         'password': 'secret',
       });
-      await client.register(
-        'a@example.com',
-        'secret',
-        inviteCode: 'INV',
-        emailCode: '123456',
-      );
+      await client.register('a@example.com', 'secret', inviteCode: 'INV');
       expect(adapter.requests.last.data, {
         'email': 'a@example.com',
         'password': 'secret',
         'invite_code': 'INV',
-        'email_code': '123456',
       });
     });
 

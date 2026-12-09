@@ -74,7 +74,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       backgroundColor: DashboardColors.of(context).page,
       title: editing
           ? appLocalizations.editDashboard
-          : appLocalizations.dashboard,
+          : appLocalizations.quickConnect,
       actions: [
         if (!editing) const LiveStatusButton(),
         if (editable && !editing)

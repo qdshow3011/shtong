@@ -1,10 +1,17 @@
 import 'dart:async';
 
 import 'package:shtong/common/common.dart';
+import 'package:shtong/enum/enum.dart';
+import 'package:shtong/features/xboard/devices_view.dart';
+import 'package:shtong/features/xboard/invite_view.dart';
+import 'package:shtong/features/xboard/orders_view.dart';
+import 'package:shtong/features/xboard/plans_view.dart';
+import 'package:shtong/features/xboard/tickets_view.dart';
 import 'package:shtong/features/xboard/nodes_view.dart';
 import 'package:shtong/features/xboard/state.dart';
 import 'package:shtong/features/xboard/view.dart';
 import 'package:shtong/providers/providers.dart';
+import 'package:shtong/state.dart';
 import 'package:shtong/ui/icons/icons.dart';
 import 'package:shtong/ui/ui.dart';
 import 'package:shtong/views/config/advanced.dart';
@@ -20,6 +27,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'diagnostics.dart';
+import 'help_view.dart';
 import 'logic.dart';
 
 /// One entry page for the capabilities that already exist elsewhere:
@@ -53,6 +61,13 @@ class FeatureHubView extends ConsumerWidget {
     final socksPort = config.socksPort == 0
         ? config.mixedPort
         : config.socksPort;
+    final hasAutoGroup = ref
+        .watch(groupsProvider)
+        .any(
+          (group) =>
+              group.type == GroupType.URLTest ||
+              group.type == GroupType.Fallback,
+        );
     return Scaffold(
       title: l10n.featureHub,
       body: ListView(
@@ -93,6 +108,41 @@ class FeatureHubView extends ConsumerWidget {
             ],
           ),
           generateSection(
+            title: l10n.xboardAccount,
+            items: [
+              ListItem.open(
+                leading: const GlyphIcon(AppGlyphs.sparkle),
+                title: Text(l10n.xboardPlans),
+                widget: const XboardPlansView(),
+              ),
+              ListItem.open(
+                leading: const GlyphIcon(AppGlyphs.devices),
+                title: Text(l10n.devices),
+                widget: const XboardDevicesView(),
+              ),
+              ListItem.open(
+                leading: const GlyphIcon(AppGlyphs.link),
+                title: Text(l10n.xboardInvite),
+                widget: const XboardInviteView(),
+              ),
+              ListItem.open(
+                leading: const GlyphIcon(AppGlyphs.exchanges),
+                title: Text(l10n.xboardOrders),
+                widget: const XboardOrdersView(),
+              ),
+              ListItem.open(
+                leading: const GlyphIcon(AppGlyphs.info),
+                title: Text(l10n.announcements),
+                widget: const HelpView(),
+              ),
+              ListItem.open(
+                leading: const GlyphIcon(AppGlyphs.send),
+                title: Text(l10n.xboardTickets),
+                widget: const XboardTicketsView(),
+              ),
+            ],
+          ),
+          generateSection(
             title: l10n.localPortsCopy,
             items: [
               DecorationListItem(
@@ -110,9 +160,16 @@ class FeatureHubView extends ConsumerWidget {
                 trailing: const GlyphIcon(AppGlyphs.copy, size: 18),
                 onPressed: () => unawaited(_copy('127.0.0.1:$socksPort')),
               ),
+              ListItem.open(
+                leading: const GlyphIcon(AppGlyphs.settings),
+                title: Text(l10n.port),
+                subtitle: Text('${config.mixedPort}'),
+                widget: const GeneralView(),
+              ),
             ],
           ),
           generateSection(
+            title: l10n.network,
             items: [
               ListItem.open(
                 leading: const GlyphIcon(AppGlyphs.shuffle),
@@ -141,6 +198,7 @@ class FeatureHubView extends ConsumerWidget {
             ],
           ),
           generateSection(
+            title: l10n.diagnostics,
             items: [
               ListItem.open(
                 leading: const GlyphIcon(AppGlyphs.logs),
@@ -161,11 +219,15 @@ class FeatureHubView extends ConsumerWidget {
             ],
           ),
           generateSection(
+            title: l10n.autoFailover,
             items: [
               DecorationListItem(
                 leading: const GlyphIcon(AppGlyphs.sparkle),
                 title: Text(l10n.autoFailover),
-                subtitle: Text(l10n.autoFailoverDesc),
+                subtitle: Text(
+                  '${hasAutoGroup ? l10n.enabled : l10n.disabled} · '
+                  '${l10n.autoFailoverDesc}',
+                ),
                 onPressed: () =>
                     pushNestedPage<void>(context, const XboardNodesView()),
               ),
@@ -185,10 +247,22 @@ class FeatureHubView extends ConsumerWidget {
                 title: Text(l10n.reconnectNetwork),
                 subtitle: Text(l10n.reconnectNetworkDesc),
                 onPressed: () => unawaited(
-                  ref
-                      .read(xboardProvider.notifier)
-                      .syncAccount()
-                      .catchError((Object _) {}),
+                  globalState.safeRun(
+                    () async {
+                      await ref
+                          .read(xboardProvider.notifier)
+                          .syncAccount()
+                          .catchError((Object _) {});
+                      final setup = ref.read(setupActionProvider.notifier);
+                      if (ref.read(isStartProvider)) {
+                        await setup.restartVpn();
+                      } else {
+                        await setup.setRunning(true);
+                      }
+                    },
+                    silence: false,
+                    title: l10n.reconnectNetwork,
+                  ),
                 ),
               ),
             ],

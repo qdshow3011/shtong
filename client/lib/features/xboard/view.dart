@@ -307,6 +307,7 @@ class _XboardAuthViewState extends ConsumerState<_XboardAuthView> {
   late final TextEditingController _urlController;
   late final TextEditingController _emailController;
   late final TextEditingController _passwordController;
+  late final TextEditingController _confirmPasswordController;
   late final TextEditingController _codeController;
   late final TextEditingController _inviteController;
   var _mode = _XboardAuthMode.login;
@@ -319,6 +320,7 @@ class _XboardAuthViewState extends ConsumerState<_XboardAuthView> {
     _urlController = TextEditingController(text: widget.baseUrl);
     _emailController = TextEditingController();
     _passwordController = TextEditingController();
+    _confirmPasswordController = TextEditingController();
     _codeController = TextEditingController();
     _inviteController = TextEditingController();
   }
@@ -328,6 +330,7 @@ class _XboardAuthViewState extends ConsumerState<_XboardAuthView> {
     _urlController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     _codeController.dispose();
     _inviteController.dispose();
     super.dispose();
@@ -368,11 +371,13 @@ class _XboardAuthViewState extends ConsumerState<_XboardAuthView> {
           if (password.length < 8) {
             throw XboardException(appLocalizations.xboardPasswordTooShort);
           }
+          if (_confirmPasswordController.text != password) {
+            throw XboardException(appLocalizations.xboardPasswordMismatch);
+          }
           await notifier.register(
             email,
             password,
             inviteCode: _inviteController.text.trim(),
-            emailCode: _codeController.text.trim(),
           );
         case _XboardAuthMode.forget:
           await notifier.forgetPassword(
@@ -452,15 +457,25 @@ class _XboardAuthViewState extends ConsumerState<_XboardAuthView> {
             ),
             if (isRegister)
               FormRow(
+                title: appLocalizations.xboardConfirmPassword,
+                trailing: FormRowSecretTextField(
+                  controller: _confirmPasswordController,
+                  hintText: appLocalizations.required,
+                  textInputAction: TextInputAction.next,
+                ),
+              ),
+            if (isRegister)
+              FormRow(
                 title: appLocalizations.xboardInviteCodeOptional,
                 trailing: FormRowTextField(
                   controller: _inviteController,
                   hintText: appLocalizations.optional,
-                  textInputAction: TextInputAction.next,
+                  textInputAction: TextInputAction.done,
                   autocorrect: false,
+                  onFieldSubmitted: (_) => _submit(),
                 ),
               ),
-            if (isRegister || isForget)
+            if (isForget)
               FormRow(
                 title: appLocalizations.xboardEmailCode,
                 trailing: FormRowTextField(
@@ -471,7 +486,7 @@ class _XboardAuthViewState extends ConsumerState<_XboardAuthView> {
                   onFieldSubmitted: (_) => _submit(),
                 ),
               ),
-            if (isRegister || isForget)
+            if (isForget)
               DecorationListItem(
                 leading: const GlyphIcon(AppGlyphs.send),
                 title: Text(appLocalizations.xboardSendCode),

@@ -80,10 +80,10 @@ class AppController extends Controller
             'security_config' => [
                 'tos_url' => admin_setting('tos_url', 'https://example.com/tos'), // 服务条款 URL
                 'privacy_policy_url' => admin_setting('app_privacy_policy_url', 'https://example.com/privacy'), // 隐私政策 URL
-                'is_email_verify' => (int) admin_setting('email_verify', 1), // 是否开启邮箱验证 (0/1)
+                'is_email_verify' => 0, // 注册不使用邮箱验证码，旧 email_verify 设置忽略
                 'is_invite_force' => (int) admin_setting('invite_force', 0), // 是否强制邀请码 (0/1)
                 'email_whitelist_suffix' => (int) admin_setting('email_whitelist_suffix', 0), // 邮箱白名单后缀 (0/1)
-                'is_captcha' => (int) admin_setting('captcha_enable', 1), // 是否开启验证码 (0/1)
+                'is_captcha' => (int) admin_setting('captcha_enable', 0), // 是否开启人机验证码 (0/1)，默认关
                 'captcha_type' => admin_setting('captcha_type', 'recaptcha'), // 验证码类型 (recaptcha/turnstile)
                 'recaptcha_site_key' => admin_setting('recaptcha_site_key', '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'), // reCAPTCHA 站点密钥
                 'recaptcha_v3_site_key' => admin_setting('recaptcha_v3_site_key', '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'), // reCAPTCHA v3 站点密钥

@@ -183,7 +183,7 @@ REDIS_PORT=6379
 CACHE_DRIVER=redis
 QUEUE_CONNECTION=redis
 
-MAIL_DRIVER=smtp           # 注册验证、找回密码、提醒邮件用
+MAIL_DRIVER=smtp           # 找回密码、提醒邮件用；注册不需要邮箱验证码，SMTP 未配置也可注册
 MAIL_HOST=
 MAIL_PORT=2525
 MAIL_USERNAME=
@@ -199,6 +199,7 @@ INSTALLED=false            # 安装完成后由安装程序改写；为 true 时
 
 - `.env` 包含密钥与数据库密码，**绝不能提交进仓库**（根 `.gitignore` 已排除 `.env`）。
 - 管理接口挂在可变安全路径下：`/api/v2/{secure_path}/...`，`secure_path` 默认是 `hash('crc32b', APP_KEY)`，可在后台修改；修改后须重启服务（本机：`systemctl reload php8.2-fpm`；Docker 部署下为 `docker compose restart`）。
+- 注册不需要邮箱验证码：客户端注册只填邮箱、密码、确认密码与可选邀请码，后端注册接口不校验 `email_code`，后台旧 `email_verify` 开关在代码层忽略（保存时强制关）。SMTP 只用于找回密码与通知邮件；找回密码仍须邮箱验证码，未配 SMTP 时该流程不可用，但不影响注册与登录。
 - 网页订阅直链为 `GET /{subscribe_path}/{token}`，`subscribe_path` 默认 `s`，即 `https://面板域名/s/{token}`。
 
 ### 2.4 数据库与 Redis
@@ -377,7 +378,7 @@ iOS 不走上面的 tag 发布，单独用 `.github/workflows/ios-testflight.yam
 - [ ] `.env` 的 `APP_DEBUG=false`，`.env` 未进仓库。
 - [ ] 数据库有备份方案（定期备份，恢复演练过一次）。
 - [ ] Horizon 正在运行（管理后台系统状态页可见队列统计），定时任务 cron 已加。
-- [ ] 邮件可发出（注册验证/找回密码测试通过）。
+- [ ] 邮件可发出（找回密码/提醒测试通过；注册不依赖邮件，无需为注册配 SMTP）。
 - [ ] 至少一个节点已接通 Xboard-Node 并显示在线（5 分钟心跳），订阅链接 `https://面板域名/s/{token}` 可拉取。
 - [ ] 用测试账号走完一遍：注册 → 买套餐/下单 → 支付回调 → 订阅拉取 → 客户端连接成功。
 

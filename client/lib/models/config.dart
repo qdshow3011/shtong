@@ -157,8 +157,6 @@ final List<DashboardWidget> platformDefaultDashboardWidgets =
         DashboardWidget.currentOutbound,
         DashboardWidget.outboundMode,
         DashboardWidget.networkSpeed,
-        DashboardWidget.profiles,
-        DashboardWidget.proxyGroups,
       ]
     : defaultDashboardWidgets;
 

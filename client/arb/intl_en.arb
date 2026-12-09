@@ -1535,6 +1535,8 @@
     }
   },
   "xboardPasswordTooShort": "Password must be at least 8 characters",
+  "xboardConfirmPassword": "Confirm password",
+  "xboardPasswordMismatch": "Passwords do not match",
   "xboardOrderStatus": "Status",
   "quickConnect": "Quick connect",
   "quickConnectDesc": "Account, mode, current node and diagnostics in one place",

@@ -5,7 +5,6 @@ namespace Tests\Unit\Services\Auth;
 use App\Models\User;
 use App\Services\Auth\RegisterService;
 use App\Services\UserService;
-use App\Utils\CacheKey;
 use App\Utils\Helper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -36,56 +35,39 @@ class RegisterServiceTest extends TestCase
         $this->service = app(RegisterService::class);
     }
 
-    public function test_validate_register_rejects_missing_cached_email_code(): void
+    public function test_validate_register_needs_no_email_code_even_with_legacy_email_verify_on(): void
     {
-        [$success, $result] = $this->service->validateRegister($this->makeRequest([
-            'email_code' => '123456',
-        ]));
-
-        $this->assertFalse($success);
-        $this->assertSame(400, $result[0]);
-    }
-
-    public function test_validate_register_rejects_boolean_email_code(): void
-    {
-        [$success, $result] = $this->service->validateRegister($this->makeRequest([
-            'email_code' => false,
-        ]));
-
-        $this->assertFalse($success);
-        $this->assertSame(422, $result[0]);
-    }
-
-    public function test_validate_register_accepts_matching_cached_email_code(): void
-    {
-        Cache::put(CacheKey::get('EMAIL_VERIFY_CODE', 'user@example.com'), 123456, 300);
-
-        [$success, $result] = $this->service->validateRegister($this->makeRequest([
-            'email_code' => '123456',
-        ]));
+        // setUp leaves the legacy email_verify setting on; registration ignores it.
+        [$success, $result] = $this->service->validateRegister($this->makeRequest());
 
         $this->assertTrue($success);
         $this->assertNull($result);
     }
 
-    public function test_validate_register_uses_canonical_email_for_verification_code(): void
+    public function test_validate_register_ignores_a_wrong_or_malformed_email_code(): void
     {
-        $email = "Jose\u{0301}@EXAMPLE.COM";
-        Cache::put(CacheKey::get('EMAIL_VERIFY_CODE', User::normalizeEmail($email)), 123456, 300);
+        foreach (['000000', false] as $emailCode) {
+            [$success, $result] = $this->service->validateRegister($this->makeRequest([
+                'email_code' => $emailCode,
+            ]));
 
-        [$success, $result] = $this->service->validateRegister($this->makeRequest([
-            'email' => $email,
-            'email_code' => '123456',
-        ]));
+            $this->assertTrue($success);
+            $this->assertNull($result);
+        }
+    }
+
+    public function test_register_creates_user_without_email_code(): void
+    {
+        [$success, $result] = $this->service->register($this->makeRequest());
 
         $this->assertTrue($success);
-        $this->assertNull($result);
+        $this->assertSame('user@example.com', $result->email);
+        $this->assertSame(1, User::byEmail('user@example.com')->count());
     }
 
     public function test_register_handles_a_concurrent_duplicate_email_insert(): void
     {
         $email = 'race@example.com';
-        Cache::put(CacheKey::get('EMAIL_VERIFY_CODE', $email), 123456, 300);
 
         $this->mock(UserService::class)
             ->shouldReceive('createUser')
@@ -113,7 +95,6 @@ class RegisterServiceTest extends TestCase
 
         [$success, $result] = $this->service->register($this->makeRequest([
             'email' => $email,
-            'email_code' => '123456',
         ]));
 
         $this->assertFalse($success);

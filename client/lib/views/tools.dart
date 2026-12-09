@@ -66,15 +66,15 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return generateSection(
       title: context.appLocalizations.settings,
       items: [
+        const _XboardItem(),
+        const _FeatureHubItem(),
+        const _GeneralItem(),
         const _LocaleItem(),
         const _ThemeItem(),
         if (system.isDesktop) const _HotkeyItem(),
         if (system.isAndroid) const _AccessItem(),
         const _BackupItem(),
         const _AdvancedConfigItem(),
-        const _GeneralItem(),
-        const _XboardItem(),
-        const _FeatureHubItem(),
       ],
     );
   }
@@ -100,7 +100,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       _getOtherList(developerMode),
     ];
     return Scaffold(
-      title: context.appLocalizations.tools,
+      title: context.appLocalizations.featureHub,
       body: Builder(
         builder: (context) => PrismListView(
           key: toolsStoreKey,

@@ -4,6 +4,7 @@ import 'package:shtong/common/common.dart';
 import 'package:shtong/enum/enum.dart';
 import 'package:shtong/features/quick_connect/diagnostics.dart';
 import 'package:shtong/features/quick_connect/feature_hub.dart';
+import 'package:shtong/features/quick_connect/help_view.dart';
 import 'package:shtong/features/quick_connect/logic.dart';
 import 'package:shtong/features/xboard/nodes_view.dart';
 import 'package:shtong/features/xboard/state.dart';
@@ -302,11 +303,19 @@ class _OutboundModeCardState extends ConsumerState<OutboundModeCard> {
                 dot: running,
               ),
               Expanded(
-                child: Text(
-                  _selectionText(context, mode, selection),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DashboardText.rowTitle(context),
+                child: Semantics(
+                  button: true,
+                  label: l10n.manualSelection,
+                  child: GestureDetector(
+                    onTap: () =>
+                        pushNestedPage<void>(context, const XboardNodesView()),
+                    child: Text(
+                      _selectionText(context, mode, selection),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DashboardText.rowTitle(context),
+                    ),
+                  ),
                 ),
               ),
               if (delay != null)
@@ -354,67 +363,44 @@ class _OutboundModeCardState extends ConsumerState<OutboundModeCard> {
               ),
               Expanded(
                 child: _EntryButton(
-                  glyph: AppGlyphs.settings,
-                  label: l10n.settings,
+                  glyph: AppGlyphs.tools,
+                  label: l10n.featureHub,
                   onPressed: () =>
                       pushNestedPage<void>(context, const FeatureHubView()),
                 ),
               ),
               Expanded(
                 child: _EntryButton(
-                  glyph: AppGlyphs.radar,
-                  label: l10n.diagnostics,
-                  onPressed: () => showDiagnosticsSheet(context),
+                  glyph: AppGlyphs.info,
+                  label: l10n.announcements,
+                  onPressed: () =>
+                      pushNestedPage<void>(context, const HelpView()),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final accountButton = FilledButton.icon(
-                onPressed: summary.busy
-                    ? null
-                    : summary.kind == AccountSummaryKind.signedIn
-                    ? canImport
-                          ? () => _importSubscription(context, ref)
-                          : null
-                    : () => _openAccount(context),
-                icon: GlyphIcon(
-                  summary.kind == AccountSummaryKind.signedIn
-                      ? AppGlyphs.cloudDownload
-                      : AppGlyphs.account,
-                  fill: 1,
-                ),
-                label: Text(
-                  summary.kind == AccountSummaryKind.signedIn
-                      ? l10n.quickImportOrUpdate
-                      : l10n.registerOrLogin,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              );
-              final manualButton = TonalButton(
-                glyph: AppGlyphs.proxies,
-                label: l10n.manualSelection,
-                onPressed: () =>
-                    pushNestedPage<void>(context, const XboardNodesView()),
-              );
-              if (constraints.maxWidth < 420) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 10,
-                  children: [accountButton, manualButton],
-                );
-              }
-              return Row(
-                spacing: 10,
-                children: [
-                  Expanded(child: accountButton),
-                  manualButton,
-                ],
-              );
-            },
+          FilledButton.icon(
+            onPressed: summary.busy
+                ? null
+                : summary.kind == AccountSummaryKind.signedIn
+                ? canImport
+                      ? () => _importSubscription(context, ref)
+                      : null
+                : () => _openAccount(context),
+            icon: GlyphIcon(
+              summary.kind == AccountSummaryKind.signedIn
+                  ? AppGlyphs.cloudDownload
+                  : AppGlyphs.account,
+              fill: 1,
+            ),
+            label: Text(
+              summary.kind == AccountSummaryKind.signedIn
+                  ? l10n.quickImportOrUpdate
+                  : l10n.registerOrLogin,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ],
       ),
@@ -461,7 +447,15 @@ class _OutboundModeBarState extends ConsumerState<OutboundModeBar> {
     );
     final summary = _summaryOf(ref);
     final accountText = _accountText(context, summary);
-    final selectionText = _selectionText(context, mode, selection);
+    final running = ref.watch(isStartProvider);
+    final delay = selection == null
+        ? null
+        : ref.watch(delayProvider(proxyName: selection.node));
+    final selectionText = [
+      running ? l10n.running : l10n.notRunning,
+      _selectionText(context, mode, selection),
+      if (delay != null && delay > 0) '$delay ms',
+    ].join(' · ');
     final outer = dashboardCardRadius(density) - OutboundModeBar._inset;
     return DashboardCard(
       semanticLabel: '${l10n.quickConnect}. $selectionText. $accountText',
@@ -529,6 +523,20 @@ class _OutboundModeBarState extends ConsumerState<OutboundModeBar> {
                 tooltip: l10n.diagnostics,
                 onPressed: () => showDiagnosticsSheet(context),
               ),
+              if (showSummary) ...[
+                DashboardIconButton(
+                  glyph: AppGlyphs.tools,
+                  tooltip: l10n.featureHub,
+                  onPressed: () =>
+                      pushNestedPage<void>(context, const FeatureHubView()),
+                ),
+                DashboardIconButton(
+                  glyph: AppGlyphs.info,
+                  tooltip: l10n.announcements,
+                  onPressed: () =>
+                      pushNestedPage<void>(context, const HelpView()),
+                ),
+              ],
             ],
           );
         },

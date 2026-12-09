@@ -226,14 +226,12 @@ class XboardApiClient {
     String email,
     String password, {
     String? inviteCode,
-    String? emailCode,
   }) async {
     final data = await _post('/api/v1/passport/auth/register', {
       'email': email,
       'password': password,
       if (inviteCode != null && inviteCode.isNotEmpty)
         'invite_code': inviteCode,
-      if (emailCode != null && emailCode.isNotEmpty) 'email_code': emailCode,
     });
     return _authFrom(data);
   }

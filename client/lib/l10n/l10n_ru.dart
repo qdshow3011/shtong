@@ -4593,6 +4593,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get xboardPasswordTooShort => 'Password must be at least 8 characters';
 
   @override
+  String get xboardConfirmPassword => 'Confirm password';
+
+  @override
+  String get xboardPasswordMismatch => 'Passwords do not match';
+
+  @override
   String get xboardOrderStatus => 'Status';
 
   @override

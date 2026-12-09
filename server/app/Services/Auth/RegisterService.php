@@ -83,19 +83,6 @@ class RegisterService
             }
         }
 
-        // 检查邮箱验证
-        if ((int) admin_setting('email_verify', 0)) {
-            $emailCode = $request->input('email_code');
-            if (!is_scalar($emailCode) || !preg_match('/^\d{6}$/', (string) $emailCode)) {
-                return [false, [422, __('Email verification code cannot be empty')]];
-            }
-
-            $cachedEmailCode = Cache::get(CacheKey::get('EMAIL_VERIFY_CODE', $emailIdentity));
-            if ($cachedEmailCode === null || !hash_equals((string) $cachedEmailCode, (string) $emailCode)) {
-                return [false, [400, __('Incorrect email verification code')]];
-            }
-        }
-
         // 检查邮箱是否存在
         $exist = User::byEmail($emailIdentity)->first();
         if ($exist) {
@@ -182,11 +169,6 @@ class RegisterService
         }
 
         HookManager::call('user.register.after', $user);
-
-        // 清除邮箱验证码
-        if ((int) admin_setting('email_verify', 0)) {
-            Cache::forget(CacheKey::get('EMAIL_VERIFY_CODE', $email));
-        }
 
         // 更新最近登录时间
         $user->last_login_at = time();

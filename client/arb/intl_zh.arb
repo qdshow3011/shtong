@@ -1349,6 +1349,8 @@
     }
   },
   "xboardPasswordTooShort": "密码至少 8 位",
+  "xboardConfirmPassword": "确认密码",
+  "xboardPasswordMismatch": "两次输入的密码不一致",
   "xboardOrderStatus": "状态",
   "quickConnect": "一键连接",
   "quickConnectDesc": "账号、模式、当前节点与诊断汇总在一处",

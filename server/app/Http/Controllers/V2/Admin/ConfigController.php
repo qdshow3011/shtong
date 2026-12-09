@@ -170,7 +170,8 @@ class ConfigController extends Controller
                 'android_download_url' => admin_setting('android_download_url', '')
             ],
             'safe' => [
-                'email_verify' => (bool) admin_setting('email_verify', 0),
+                // Registration ignores email codes; keep the legacy toggle reported off.
+                'email_verify' => false,
                 'safe_mode_enable' => (bool) admin_setting('safe_mode_enable', 0),
                 'secure_path' => admin_setting('secure_path', admin_setting('frontend_admin_path', hash('crc32b', config('app.key')))),
                 'email_whitelist_enable' => (bool) admin_setting('email_whitelist_enable', 0),
@@ -225,6 +226,9 @@ class ConfigController extends Controller
             if (isset($templateKeys[$k])) {
                 SubscribeTemplate::setContent($templateKeys[$k], $v);
                 continue;
+            }
+            if ($k == 'email_verify') {
+                $v = 0;
             }
             if ($k == 'frontend_theme') {
                 $themeService = app(ThemeService::class);

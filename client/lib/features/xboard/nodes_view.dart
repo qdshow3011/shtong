@@ -81,7 +81,6 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
       if (node.favorite) l10n.favorite,
       if (node.recent) l10n.recentUse,
       if (!node.inSubscription) l10n.nodeNotInSubscription,
-      if (node.type.isNotEmpty) node.type,
     ].join(' · ');
   }
 
@@ -166,6 +165,21 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
               generateSection(
                 footer: l10n.nodeRateTrafficHint,
                 items: [
+                  DecorationListItem(
+                    leading: const GlyphIcon(AppGlyphs.status),
+                    title: Text(
+                      catalog
+                              .where((node) => node.selected)
+                              .firstOrNull
+                              ?.name ??
+                          l10n.noCurrentNode,
+                    ),
+                    subtitle: Text(
+                      ref.watch(isStartProvider)
+                          ? l10n.running
+                          : l10n.notRunning,
+                    ),
+                  ),
                   ListItem<NodeSort>.options(
                     leading: const GlyphIcon(AppGlyphs.sort),
                     title: Text(l10n.sort),
@@ -208,6 +222,18 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
                         leading: const GlyphIcon(AppGlyphs.sparkle),
                         title: Text(l10n.goBuyPlan),
                         widget: const XboardPlansView(),
+                      ),
+                    if (reason == NodeEmptyReason.notSynced)
+                      DecorationListItem(
+                        leading: const GlyphIcon(AppGlyphs.refresh),
+                        title: Text(l10n.syncNow),
+                        onPressed: () => unawaited(_refresh()),
+                      ),
+                    if (reason == NodeEmptyReason.noNodes)
+                      DecorationListItem(
+                        leading: const GlyphIcon(AppGlyphs.refresh),
+                        title: Text(l10n.xboardRefresh),
+                        onPressed: () => unawaited(_refresh()),
                       ),
                   ],
                 ),

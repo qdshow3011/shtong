@@ -1349,6 +1349,8 @@
     }
   },
   "xboardPasswordTooShort": "Password must be at least 8 characters",
+  "xboardConfirmPassword": "Confirm password",
+  "xboardPasswordMismatch": "Passwords do not match",
   "xboardOrderStatus": "Status",
   "quickConnect": "Connexion rapide",
   "quickConnectDesc": "Compte, mode, nœud actuel et diagnostic au même endroit",

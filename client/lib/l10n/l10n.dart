@@ -8124,6 +8124,18 @@ abstract class AppLocalizations {
   /// **'Password must be at least 8 characters'**
   String get xboardPasswordTooShort;
 
+  /// No description provided for @xboardConfirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get xboardConfirmPassword;
+
+  /// No description provided for @xboardPasswordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match'**
+  String get xboardPasswordMismatch;
+
   /// No description provided for @xboardOrderStatus.
   ///
   /// In en, this message translates to:

@@ -1349,6 +1349,8 @@
     }
   },
   "xboardPasswordTooShort": "Password must be at least 8 characters",
+  "xboardConfirmPassword": "Confirm password",
+  "xboardPasswordMismatch": "Passwords do not match",
   "xboardOrderStatus": "Status",
   "quickConnect": "クイック接続",
   "quickConnectDesc": "アカウント、モード、現在のノード、診断をまとめて表示",
