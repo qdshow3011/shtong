@@ -1,6 +1,6 @@
 # iOS / TestFlight 路线说明
 
-本文档是四海通 iOS 版走 **TestFlight** 分发的完整操作手册：架构、Apple 侧准备、
+本文档是BestHubs iOS 版走 **TestFlight** 分发的完整操作手册：架构、Apple 侧准备、
 GitHub Secrets、CI 触发、测试员与真机验证清单。
 
 > **现状（务必先读）**：iOS 目标至今**没有在 Mac / Xcode 上真正构建过**，也没有
@@ -16,7 +16,7 @@ GitHub Secrets、CI 触发、测试员与真机验证清单。
 
 | 组件 | 说明 |
 |---|---|
-| 主 App `Runner` | Flutter 应用，产品名 Shtong，显示名「四海通」，bundle id `io.shtong.app`，iOS 15.0+，Swift 5 |
+| 主 App `Runner` | Flutter 应用，产品名 BestHubs，显示名「BestHubs」，bundle id `io.shtong.app`，iOS 15.0+，Swift 5 |
 | 网络扩展 `PacketTunnel` | `NEPacketTunnelProvider` 扩展，bundle id `io.shtong.app.PacketTunnel`，真正跑代理隧道的进程 |
 | Go 内核 `Mobile.xcframework` | mihomo 内核经 gomobile 打成的 XCFramework，预期产物路径 `client/ios/Frameworks/Mobile.xcframework`，由 `client/tool/build_ios_core.sh` 在 CI 里现构建（不提交进仓库） |
 | App Group | `group.io.shtong.app`，主 App 与扩展共享配置/状态的通道（两个 entitlements 都已声明） |
@@ -161,7 +161,7 @@ IPA 上传成功后，App Store Connect 需要一段时间处理（几分钟到�
 - **外部测试员**（邮箱邀请或公开链接）：**首个构建要过 Beta App 审核**
   （通常 1 天左右），需要填测试信息、反馈邮箱、隐私政策 URL 等；
   VPN 类应用审核会问用途，提前准备说明。后续构建一般免审或快速过。
-- 测试员在 iPhone 上装 TestFlight App，接受邀请后安装四海通；
+- 测试员在 iPhone 上装 TestFlight App，接受邀请后安装BestHubs；
   构建有效期 90 天，过期要传新构建。
 - 出口合规：上传后可能被问加密使用问题（`ITSAppUsesNonExemptEncryption`）。
   Info.plist 已预置该键为 `false`（声称只用豁免加密）；代理/VPN 应用
@@ -171,7 +171,7 @@ IPA 上传成功后，App Store Connect 需要一段时间处理（几分钟到�
 
 第一次拿到 TestFlight 构建后，在真机上逐项验证（模拟器验不了隧道）：
 
-- [ ] TestFlight 能安装、能打开，图标与名称（四海通）正确。
+- [ ] TestFlight 能安装、能打开，图标与名称（BestHubs）正确。
 - [ ] 导入订阅/配置成功，节点列表正常显示。
 - [ ] 点连接：系统弹出 VPN 配置授权，允许后状态栏出现 VPN 图标。
 - [ ] 隧道真通：浏览器打开境外站点、测速有流量；分流规则生效。

@@ -1,7 +1,7 @@
 import Foundation
 import NetworkExtension
 
-/// Packet tunnel provider for shtong (四海通).
+/// Packet tunnel provider for BestHubs.
 ///
 /// The Go core runs in this extension. It reads its home directory from
 /// the shared app group (`group.io.shtong.app`, `home/` inside it), where

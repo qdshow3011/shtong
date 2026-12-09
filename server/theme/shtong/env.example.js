@@ -4,7 +4,7 @@ window.settings = {
   // 站点名称
   title: 'shtong',
   // 站点描述
-  description: '四海通',
+  description: 'BestHubs',
   assets_path: '/assets',
   // 主题色
   theme: {

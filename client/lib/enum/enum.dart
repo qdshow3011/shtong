@@ -557,6 +557,7 @@ enum PageLabel {
   proxies,
   profiles,
   tools,
+  account,
   logs,
   requests,
   resources,

@@ -1,4 +1,4 @@
-display_name: 四海通
+display_name: BestHubs
 package_name: shtong
 maintainer:
   name: qdshow3011
@@ -28,12 +28,12 @@ supported_mime_type:
   - x-scheme-handler/flclash
 
 keywords:
-  - Shtong
+  - BestHubs
   - Clash
   - ClashMeta
   - Proxy
 
-generic_name: 四海通
+generic_name: BestHubs
 
 categories:
   - Network

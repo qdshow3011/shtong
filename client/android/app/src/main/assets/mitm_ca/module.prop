@@ -1,6 +1,6 @@
 id=shtong_mitm_ca
-name=Shtong MITM CA
+name=BestHubs MITM CA
 version=1
 versionCode=1
-author=Shtong
-description=Adds Shtong's MITM certificate to the system's trusted CAs.
+author=BestHubs
+description=Adds BestHubs' MITM certificate to the system's trusted CAs.

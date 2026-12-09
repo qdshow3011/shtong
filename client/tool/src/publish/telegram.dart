@@ -10,7 +10,7 @@ Uri releasePageUri(String repository, String tag) {
 Map<String, Object> telegramReleaseMessage(String repository, String tag) {
   return {
     'chat_id': telegramChannel,
-    'text': 'Shtong $tag\n${releasePageUri(repository, tag)}',
+    'text': 'BestHubs $tag\n${releasePageUri(repository, tag)}',
   };
 }
 

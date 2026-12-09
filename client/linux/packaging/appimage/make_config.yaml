@@ -1,4 +1,4 @@
-display_name: 四海通
+display_name: BestHubs
 
 icon: ./assets/images/icon.png
 
@@ -9,12 +9,12 @@ supported_mime_type:
   - x-scheme-handler/flclash
 
 keywords:
-  - Shtong
+  - BestHubs
   - Clash
   - ClashMeta
   - Proxy
 
-generic_name: 四海通
+generic_name: BestHubs
 
 categories:
   - Network

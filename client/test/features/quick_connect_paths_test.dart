@@ -33,6 +33,8 @@ void main() {
     expect(l10n.quickConnect, '一键连接');
     expect(l10n.xboardNodes, '节点');
     expect(l10n.featureHub, '功能');
+    expect(l10n.xboard, 'BestHubs账号');
+    expect(l10n.xboardAccount, 'BestHubs账号');
     expect(l10n.announcements, '公告');
   });
 
@@ -83,7 +85,7 @@ void main() {
       'Announcements',
       'Tickets',
       'Nodes',
-      'Account',
+      'BestHubs Account',
     ]) {
       expect(find.text(label), findsWidgets, reason: label);
     }
@@ -124,7 +126,7 @@ void main() {
       ),
     );
 
-    for (final label in ['Nodes', 'Account', 'Features', 'Announcements']) {
+    for (final label in ['Nodes', 'BestHubs Account', 'Features', 'Announcements']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     expect(find.text('Settings'), findsNothing);

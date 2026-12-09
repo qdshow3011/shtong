@@ -9,7 +9,7 @@ import 'package:shtong/enum/enum.dart';
 import 'package:shtong/models/models.dart';
 import 'package:flutter/widgets.dart';
 
-const appName = 'Shtong';
+const appName = 'BestHubs';
 const appHelperService = 'ShtongHelperService';
 const coreManifestName = 'manifest.json';
 const browserUa =

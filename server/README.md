@@ -1,6 +1,6 @@
-# shtong 服务端（四海通面板后端）
+# BestHubs服务端（面板后端）
 
-> 来源：基于 [cedar2025/Xboard](https://github.com/cedar2025/Xboard)（MIT 许可，HEAD `d826a3b`）改名而来，LICENSE 文件原样保留在本目录根目录。shtong 对它做的改动：面板与默认主题改名、四海通品牌、Dockerfile 改为本地构建、新增 `compose.shtong.yaml`、部署走仓库根目录的 DEPLOY.md。artisan 命令仍叫 `xboard:install` / `xboard:update`（内部标识未改），订阅接口仍认 `flclash` UA。
+> 来源：基于 [cedar2025/Xboard](https://github.com/cedar2025/Xboard)（MIT 许可，HEAD `d826a3b`）改名而来，LICENSE 文件原样保留在本目录根目录。BestHubs对它做的改动：面板与默认主题改名、BestHubs品牌、Dockerfile 改为本地构建、新增 `compose.shtong.yaml`、部署走仓库根目录的 DEPLOY.md。artisan 命令仍叫 `xboard:install` / `xboard:update`（内部标识未改），订阅接口仍认 `flclash` UA。
 
 ## 是什么
 

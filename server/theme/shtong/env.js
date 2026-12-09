@@ -7,7 +7,7 @@ window.settings = {
     color: 'anyway', //可选default、blue、black、、darkblue
   },
   // 站点描述
-  description: '四海通',
+  description: 'BestHubs',
   assets_path: '/assets',
   // 版本号
   version: '0.1.1-dev',

@@ -171,7 +171,7 @@ final class CoreChannel: NSObject {
                     CoreChannel.providerBundleIdentifier
                 proto.serverAddress = "shtong"
                 manager.protocolConfiguration = proto
-                manager.localizedDescription = "四海通"
+                manager.localizedDescription = "BestHubs"
                 manager.isEnabled = true
                 manager.saveToPreferences { saveError in
                     DispatchQueue.main.async {

@@ -1,5 +1,6 @@
 import 'package:shtong/common/app_ports.dart';
 import 'package:shtong/enum/enum.dart';
+import 'package:shtong/features/xboard/view.dart';
 import 'package:shtong/models/models.dart';
 import 'package:shtong/ui/icons/app_glyphs.dart';
 import 'package:shtong/views/views.dart';
@@ -56,6 +57,12 @@ class Navigation implements NavigationPort {
         glyph: AppGlyphs.tools,
         label: PageLabel.tools,
         builder: (_) => const ToolsView(),
+        modes: [NavigationItemMode.desktop, NavigationItemMode.mobile],
+      ),
+      NavigationItem(
+        glyph: AppGlyphs.account,
+        label: PageLabel.account,
+        builder: (_) => const XboardView(),
         modes: [NavigationItemMode.desktop, NavigationItemMode.mobile],
       ),
     ];

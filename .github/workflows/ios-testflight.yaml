@@ -1,4 +1,4 @@
-# shtong iOS build -> TestFlight pipeline (manual dispatch only).
+# BestHubs iOS build -> TestFlight pipeline (manual dispatch only).
 #
 # Two modes, decided by which secrets exist (see client/ios/README.md):
 # - No signing secrets: `flutter build ipa --no-codesign`, uploaded as an
@@ -168,7 +168,7 @@ jobs:
         if: env.HAS_SIGNING != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: shtong-ios-UNSIGNED-not-installable
+          name: besthubs-ios-UNSIGNED-not-installable
           path: ./client/build/ios/ipa/*.ipa
           if-no-files-found: error
           retention-days: 14
@@ -297,9 +297,9 @@ jobs:
             -scheme Runner \
             -configuration Release \
             -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/Shtong.xcarchive"
+            -archivePath "$RUNNER_TEMP/BestHubs.xcarchive"
           xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/Shtong.xcarchive" \
+            -archivePath "$RUNNER_TEMP/BestHubs.xcarchive" \
             -exportPath "$RUNNER_TEMP/export" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
           ipa="$(find "$RUNNER_TEMP/export" -maxdepth 1 -name '*.ipa' | head -n 1)"
@@ -314,7 +314,7 @@ jobs:
         if: env.HAS_SIGNING == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: shtong-ios-signed-ipa
+          name: besthubs-ios-signed-ipa
           path: ${{ env.IPA_PATH }}
           if-no-files-found: error
           retention-days: 14
@@ -363,5 +363,5 @@ jobs:
           if [[ -n "$ASC_KEY_ID" ]]; then
             rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
           fi
-          rm -rf "$RUNNER_TEMP/Shtong.xcarchive" "$RUNNER_TEMP/export"
+          rm -rf "$RUNNER_TEMP/BestHubs.xcarchive" "$RUNNER_TEMP/export"
           echo 'Temporary keychain, profiles, API key and archives removed.'

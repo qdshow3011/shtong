@@ -530,7 +530,7 @@
 					Flutter,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.shtong.app;
-				PRODUCT_NAME = Shtong;
+				PRODUCT_NAME = BestHubs;
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -566,7 +566,7 @@
 					Flutter,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.shtong.app;
-				PRODUCT_NAME = Shtong;
+				PRODUCT_NAME = BestHubs;
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -602,7 +602,7 @@
 					Flutter,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.shtong.app;
-				PRODUCT_NAME = Shtong;
+				PRODUCT_NAME = BestHubs;
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";

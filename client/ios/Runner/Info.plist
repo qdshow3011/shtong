@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>四海通</string>
+	<string>BestHubs</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>四海通</string>
+	<string>BestHubs</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -31,17 +31,18 @@
 				<string>clashmeta</string>
 				<string>flclash</string>
 				<string>shtong</string>
+				<string>besthubs</string>
 			</array>
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>四海通使用相机扫描订阅二维码</string>
+	<string>BestHubs使用相机扫描订阅二维码</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>四海通从相册读取订阅二维码图片</string>
+	<string>BestHubs从相册读取订阅二维码图片</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>四海通连接局域网内的节点与设备</string>
+	<string>BestHubs连接局域网内的节点与设备</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

@@ -1,6 +1,6 @@
-# shtong / 四海通
+# BestHubs
 
-shtong（四海通）是一个代理客户端 + 面板后端的单体仓库（monorepo）：
+BestHubs是一个代理客户端 + 面板后端的单体仓库（monorepo）：
 
 - **客户端**（`client/`）：多平台代理客户端，基于 [FlClash](https://github.com/chen08209/FlClash) v0.9.5 衍生，Flutter 编写，内置 mihomo（Clash.Meta）内核，支持 Windows / macOS / Linux / Android；iOS 为新增目标（脚手架已建立，未验证），见下文状态说明。
 - **服务端**（`server/`）：订阅面板后端，基于 [Xboard](https://github.com/cedar2025/Xboard) 衍生，Laravel 12 + Octane，管理用户、套餐、订单、支付与节点，并向客户端下发订阅。
@@ -23,14 +23,14 @@ shtong/
 
 ## 许可证与署名
 
-- **客户端**基于 FlClash，遵循 **GPL-3.0**。shtong 客户端作为衍生作品同样以 GPL-3.0 发布；分发二进制时须提供完整对应源码；须保留原版权与许可证声明，对修改过的文件标注改动与日期；不得改为闭源或更宽松的许可证。
+- **客户端**基于 FlClash，遵循 **GPL-3.0**。BestHubs客户端作为衍生作品同样以 GPL-3.0 发布；分发二进制时须提供完整对应源码；须保留原版权与许可证声明，对修改过的文件标注改动与日期；不得改为闭源或更宽松的许可证。
 - **服务端**基于 Xboard，遵循 **MIT**（Copyright (c) 2019 Tokumeikoi）。复用代码时须保留版权与许可声明。
 - 节点后端如使用 Xboard-Node，其许可证为 **MPL-2.0**，修改其文件须遵守 MPL-2.0 要求。
 - 上游项目与作者：
   - FlClash：https://github.com/chen08209/FlClash（GPL-3.0）
   - Xboard：https://github.com/cedar2025/Xboard（MIT）
   - Xboard-Node：https://github.com/cedar2025/Xboard-Node（MPL-2.0）
-- “shtong / 四海通”是新的品牌与包名（`io.shtong.app`），不继续使用 FlClash 的品牌标识。代理类软件在不同司法辖区与应用商店的合规要求不同，发布前请自行评估目标市场的法律与商店政策。
+- “BestHubs”是新的品牌名，包名仍为 `io.shtong.app`，不继续使用 FlClash 的品牌标识。代理类软件在不同司法辖区与应用商店的合规要求不同，发布前请自行评估目标市场的法律与商店政策。
 
 ## 构建客户端
 
@@ -47,7 +47,7 @@ dart tool/package.dart macos          # 本机 macOS：dmg
 dart tool/package.dart linux          # 本机 Linux：deb + rpm + AppImage
 ```
 
-产物输出到 `client/dist/`，命名为 `shtong-<版本>-<系统>-<架构>[-<形式>].<扩展>`，并附 `manifest.json` 与 SHA256 校验文件。桌面端只能在对应系统上构建本机架构；Android 可在任意系统构建。不要直接用 `dart run` 调用打包脚本（会先跑 build hook），入口就是 `dart tool/package.dart`。
+产物输出到 `client/dist/`，命名为 `besthubs-<版本>-<系统>-<架构>[-<形式>].<扩展>`，并附 `manifest.json` 与 SHA256 校验文件。桌面端只能在对应系统上构建本机架构；Android 可在任意系统构建。不要直接用 `dart run` 调用打包脚本（会先跑 build hook），入口就是 `dart tool/package.dart`。
 
 也可以打标签后让 CI 出包：推送 `v*` 标签（如 `v0.9.6`）到 `qdshow3011/shtong`，GitHub Actions 会构建全部平台并创建 Release。详见 `.github/workflows/build.yaml` 开头的注释。
 

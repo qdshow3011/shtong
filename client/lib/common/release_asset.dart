@@ -2,7 +2,7 @@
 import 'dart:convert';
 import 'dart:ffi' show Abi;
 
-const releaseFilePrefix = 'shtong';
+const releaseFilePrefix = 'besthubs';
 
 enum ReleaseLine { dev, rs }
 

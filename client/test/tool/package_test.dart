@@ -194,25 +194,25 @@ hooks:
 
     expect(
       names(ReleaseOs.windows, ['exe', 'zip'], arch: ReleaseArch.arm64),
-      'shtong-0.9.4-pre.2-windows-arm64-setup.exe '
-      'shtong-0.9.4-pre.2-windows-arm64-portable.zip',
+      'besthubs-0.9.4-pre.2-windows-arm64-setup.exe '
+      'besthubs-0.9.4-pre.2-windows-arm64-portable.zip',
     );
     expect(
       names(ReleaseOs.linux, ['deb', 'rpm', 'appimage']),
-      'shtong-0.9.4-pre.2-linux-amd64.deb '
-      'shtong-0.9.4-pre.2-linux-amd64.rpm '
-      'shtong-0.9.4-pre.2-linux-amd64.AppImage',
+      'besthubs-0.9.4-pre.2-linux-amd64.deb '
+      'besthubs-0.9.4-pre.2-linux-amd64.rpm '
+      'besthubs-0.9.4-pre.2-linux-amd64.AppImage',
     );
     expect(
       names(ReleaseOs.macos, ['dmg'], arch: ReleaseArch.arm64),
-      'shtong-0.9.4-pre.2-macos-arm64.dmg',
+      'besthubs-0.9.4-pre.2-macos-arm64.dmg',
     );
     expect(
       names(ReleaseOs.android, ['apk']),
-      'shtong-0.9.4-pre.2-android-arm64.apk '
-      'shtong-0.9.4-pre.2-android-armv7.apk '
-      'shtong-0.9.4-pre.2-android-amd64.apk '
-      'shtong-0.9.4-pre.2-android-universal.apk',
+      'besthubs-0.9.4-pre.2-android-arm64.apk '
+      'besthubs-0.9.4-pre.2-android-armv7.apk '
+      'besthubs-0.9.4-pre.2-android-amd64.apk '
+      'besthubs-0.9.4-pre.2-android-universal.apk',
     );
     expect(() => names(ReleaseOs.macos, ['deb']), throwsA(isA<PackageError>()));
   });
@@ -387,7 +387,7 @@ hooks:
       );
       final checksums = writeManifest(dir, [entry]);
 
-      expect(checksums, 'shtong-0.9.4-SHA256SUMS');
+      expect(checksums, 'besthubs-0.9.4-SHA256SUMS');
       expect(
         File(p.join(dir, checksums)).readAsStringSync(),
         '${sha256.convert(utf8.encode(entry.name))}  ${entry.name}\n',
@@ -398,7 +398,7 @@ hooks:
       expect(json['checksums'], checksums);
       expect(json['artifacts'], [
         {
-          'name': 'shtong-0.9.4-linux-amd64.deb',
+          'name': 'besthubs-0.9.4-linux-amd64.deb',
           'sha256': entry.sha256,
           'size': entry.name.length,
           'line': 'rs',
@@ -426,17 +426,17 @@ hooks:
       final checksums = await mergeManifests([linux, macos], out);
 
       expect(readManifest(out).map((entry) => entry.name), [
-        'shtong-0.9.4-linux-amd64.deb',
-        'shtong-0.9.4-macos-arm64.dmg',
+        'besthubs-0.9.4-linux-amd64.deb',
+        'besthubs-0.9.4-macos-arm64.dmg',
       ]);
       expect(
         File(
           p.join(out, checksums),
         ).readAsLinesSync().map((l) => l.split('  ').last),
-        ['shtong-0.9.4-linux-amd64.deb', 'shtong-0.9.4-macos-arm64.dmg'],
+        ['besthubs-0.9.4-linux-amd64.deb', 'besthubs-0.9.4-macos-arm64.dmg'],
       );
       expect(
-        File(p.join(out, 'shtong-0.9.4-macos-arm64.dmg')).existsSync(),
+        File(p.join(out, 'besthubs-0.9.4-macos-arm64.dmg')).existsSync(),
         isTrue,
       );
     });

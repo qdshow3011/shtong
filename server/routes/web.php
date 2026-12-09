@@ -56,10 +56,10 @@ Route::get('/', function (Request $request) {
         }
 
         $renderParams = [
-            'title' => admin_setting('app_name', 'shtong'),
+            'title' => admin_setting('app_name', 'BestHubs'),
             'theme' => $theme,
             'version' => app(UpdateService::class)->getCurrentVersion(),
-            'description' => admin_setting('app_description', '四海通'),
+            'description' => admin_setting('app_description', 'BestHubs'),
             'logo' => admin_setting('logo'),
             'theme_config' => $themeService->getConfig($theme)
         ];
@@ -76,7 +76,7 @@ Route::get('/', function (Request $request) {
 //TODO:: 兼容
 Route::get('/' . admin_setting('secure_path', admin_setting('frontend_admin_path', hash('crc32b', config('app.key')))), function () {
     return view('admin', [
-        'title' => admin_setting('app_name', 'XBoard'),
+        'title' => admin_setting('app_name', 'BestHubs'),
         'theme_sidebar' => admin_setting('frontend_theme_sidebar', 'light'),
         'theme_header' => admin_setting('frontend_theme_header', 'dark'),
         'theme_color' => admin_setting('frontend_theme_color', 'default'),
@@ -89,7 +89,7 @@ Route::get('/' . admin_setting('secure_path', admin_setting('frontend_admin_path
 
 Route::get('/' . admin_setting('secure_path', admin_setting('frontend_admin_path', hash('crc32b', config('app.key')))) . '/upstream-subscription', function () {
     return view('admin-upstream-subscription', [
-        'title' => admin_setting('app_name', 'XBoard'),
+        'title' => admin_setting('app_name', 'BestHubs'),
         'secure_path' => admin_setting('secure_path', admin_setting('frontend_admin_path', hash('crc32b', config('app.key'))))
     ]);
 });
