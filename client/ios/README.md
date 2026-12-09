@@ -16,7 +16,7 @@ GitHub Secrets、CI 触发、测试员与真机验证清单。
 
 | 组件 | 说明 |
 |---|---|
-| 主 App `Runner` | Flutter 应用，产品名 Shtong，显示名「四海通」，bundle id `io.shtong.app`，iOS 13.0+，Swift 5 |
+| 主 App `Runner` | Flutter 应用，产品名 Shtong，显示名「四海通」，bundle id `io.shtong.app`，iOS 15.0+，Swift 5 |
 | 网络扩展 `PacketTunnel` | `NEPacketTunnelProvider` 扩展，bundle id `io.shtong.app.PacketTunnel`，真正跑代理隧道的进程 |
 | Go 内核 `Mobile.xcframework` | mihomo 内核经 gomobile 打成的 XCFramework，预期产物路径 `client/ios/Frameworks/Mobile.xcframework`，由 `client/tool/build_ios_core.sh` 在 CI 里现构建（不提交进仓库） |
 | App Group | `group.io.shtong.app`，主 App 与扩展共享配置/状态的通道（两个 entitlements 都已声明） |

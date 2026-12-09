@@ -304,7 +304,7 @@ class XboardApiClient {
 
   Future<List<int>> getStat() async {
     final data = await _get('/api/v1/user/getStat');
-    final value = data['value'];
+    final value = data['value'] ?? data['items'];
     if (value is List) return [for (final item in value) xboardAsInt(item)];
     return const [];
   }

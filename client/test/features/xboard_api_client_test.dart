@@ -1,0 +1,571 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:shtong/features/xboard/api_client.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+typedef _Reply = ({
+  int status,
+  Object? body,
+  Map<String, List<String>> headers,
+});
+
+_Reply _ok(Object? data) =>
+    (status: 200, body: {'status': 'success', 'data': data}, headers: const {});
+
+_Reply _raw(int status, Object? body, [Map<String, List<String>>? headers]) =>
+    (status: status, body: body, headers: headers ?? const {});
+
+class _Adapter implements HttpClientAdapter {
+  _Adapter(this.routes);
+
+  final Map<String, _Reply> routes;
+  final requests = <RequestOptions>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    final reply =
+        routes[options.uri.path] ??
+        _raw(404, {'status': 'fail', 'message': 'no route'});
+    final body = reply.body;
+    return ResponseBody.fromString(
+      body is String ? body : jsonEncode(body),
+      reply.status,
+      headers: {
+        'content-type': [
+          body is String ? 'text/plain' : 'application/json; charset=utf-8',
+        ],
+        ...reply.headers,
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+({_Adapter adapter, XboardApiClient client}) _client(
+  Map<String, _Reply> routes, {
+  String? authData,
+}) {
+  final adapter = _Adapter(routes);
+  final dio = Dio()..httpClientAdapter = adapter;
+  return (
+    adapter: adapter,
+    client: XboardApiClient(
+      baseUrl: 'panel.example.com/',
+      dio: dio,
+      authData: authData,
+    ),
+  );
+}
+
+void main() {
+  group('panel base url', () {
+    test('normalize adds scheme and strips trailing slashes', () {
+      expect(
+        normalizePanelBaseUrl(' panel.example.com// '),
+        'https://panel.example.com',
+      );
+      expect(
+        normalizePanelBaseUrl('http://panel.example.com/'),
+        'http://panel.example.com',
+      );
+      expect(normalizePanelBaseUrl('  '), '');
+    });
+
+    test('validity requires http(s) and a host', () {
+      expect(isValidPanelBaseUrl('panel.example.com'), isTrue);
+      expect(isValidPanelBaseUrl('http://127.0.0.1:8080'), isTrue);
+      expect(isValidPanelBaseUrl('ftp://panel.example.com'), isFalse);
+      expect(isValidPanelBaseUrl('https://'), isFalse);
+      expect(isValidPanelBaseUrl(''), isFalse);
+    });
+
+    test('client exposes the normalized base url', () {
+      final (:adapter, :client) = _client(const {});
+      expect(client.baseUrl, 'https://panel.example.com');
+      expect(adapter.requests, isEmpty);
+    });
+  });
+
+  group('auth endpoints', () {
+    test('login posts credentials and returns the session', () async {
+      final (:adapter, :client) = _client({
+        '/api/v1/passport/auth/login': _ok({
+          'token': 'tok',
+          'auth_data': 'Bearer abc',
+          'is_admin': true,
+        }),
+      });
+      final result = await client.login('a@example.com', 'secret');
+      expect(result.token, 'tok');
+      expect(result.authData, 'Bearer abc');
+      expect(result.isAdmin, isTrue);
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(request.data, {'email': 'a@example.com', 'password': 'secret'});
+      expect(request.headers['Authorization'], isNull);
+    });
+
+    test('login without a token fails plainly', () async {
+      final (:adapter, :client) = _client({
+        '/api/v1/passport/auth/login': _ok({'token': ''}),
+      });
+      await expectLater(
+        client.login('a@example.com', 'secret'),
+        throwsA(
+          isA<XboardException>().having(
+            (error) => error.message,
+            'message',
+            'Panel login returned no token',
+          ),
+        ),
+      );
+      expect(adapter.requests, hasLength(1));
+    });
+
+    test('register only sends invite and email codes when present', () async {
+      final (:adapter, :client) = _client({
+        '/api/v1/passport/auth/register': _ok({
+          'token': 'tok',
+          'auth_data': 'Bearer abc',
+        }),
+      });
+      await client.register('a@example.com', 'secret');
+      expect(adapter.requests.last.data, {
+        'email': 'a@example.com',
+        'password': 'secret',
+      });
+      await client.register(
+        'a@example.com',
+        'secret',
+        inviteCode: 'INV',
+        emailCode: '123456',
+      );
+      expect(adapter.requests.last.data, {
+        'email': 'a@example.com',
+        'password': 'secret',
+        'invite_code': 'INV',
+        'email_code': '123456',
+      });
+    });
+
+    test('forget and email verify post their fields', () async {
+      final (:adapter, :client) = _client({
+        '/api/v1/passport/auth/forget': _ok(true),
+        '/api/v1/passport/comm/sendEmailVerify': _ok(true),
+      });
+      await client.forget('a@example.com', '123456', 'new-secret');
+      expect(adapter.requests.last.data, {
+        'email': 'a@example.com',
+        'email_code': '123456',
+        'password': 'new-secret',
+      });
+      await client.sendEmailVerify('a@example.com');
+      expect(adapter.requests.last.data, {'email': 'a@example.com'});
+    });
+  });
+
+  group('envelope handling', () {
+    test('failure envelope surfaces the panel message', () async {
+      final (:client, adapter: _) = _client({
+        '/api/v1/user/info': _raw(200, {
+          'status': 'fail',
+          'message': 'Account banned',
+        }),
+      });
+      await expectLater(
+        client.userInfo(),
+        throwsA(
+          isA<XboardException>().having(
+            (error) => error.toString(),
+            'toString',
+            'Account banned',
+          ),
+        ),
+      );
+    });
+
+    test('non-map and list-mismatch responses are unexpected', () async {
+      final (:client, adapter: _) = _client({
+        '/api/v1/user/info': _raw(200, 'plain text'),
+        '/api/v1/user/notice/fetch': _ok({'not': 'a list'}),
+      });
+      await expectLater(client.userInfo(), throwsA(isA<XboardException>()));
+      await expectLater(
+        client.announcements(),
+        throwsA(isA<XboardException>()),
+      );
+    });
+
+    test('auth header rides along once authData is set', () async {
+      final (:adapter, :client) = _client({
+        '/api/v1/user/info': _ok({'email': 'a@example.com'}),
+      }, authData: 'Bearer abc');
+      await client.userInfo();
+      expect(adapter.requests.single.headers['Authorization'], 'Bearer abc');
+    });
+  });
+
+  group('account endpoints', () {
+    test('guest config, bootstrap, announcements and devices parse', () async {
+      final (:client, adapter: _) = _client({
+        '/api/v1/guest/comm/config': _ok({'app_name': 'Panel'}),
+        '/api/v1/user/client/bootstrap': _ok({
+          'user': {'email': 'a@example.com', 'plan_name': 'Pro'},
+          'nodes': [
+            {'id': 1, 'name': 'Tokyo 01', 'online': true},
+          ],
+        }),
+        '/api/v1/user/notice/fetch': _ok([
+          {'id': 7, 'title': 'Hi', 'content': 'Body'},
+          'junk',
+        ]),
+        '/api/v1/user/client/devices': _ok([
+          {'id': 'dev-1', 'name': 'Phone', 'current': true},
+          'junk',
+        ]),
+      });
+      expect((await client.guestConfig())['app_name'], 'Panel');
+      final bootstrap = await client.bootstrap();
+      expect(bootstrap.email, 'a@example.com');
+      expect(bootstrap.nodes.single.isOnline, isTrue);
+      expect((await client.announcements()).single.title, 'Hi');
+      expect((await client.devices()).single.id, 'dev-1');
+    });
+
+    test('devices accepts devices and value wrappers, else empty', () async {
+      final wrapped = _client({
+        '/api/v1/user/client/devices': _ok({
+          'devices': [
+            {'id': 'dev-1'},
+          ],
+        }),
+      });
+      expect((await wrapped.client.devices()).single.id, 'dev-1');
+      final valued = _client({
+        '/api/v1/user/client/devices': _ok([
+          {'id': 'dev-2'},
+        ]),
+      });
+      expect((await valued.client.devices()).single.id, 'dev-2');
+      final empty = _client({
+        '/api/v1/user/client/devices': _ok({'other': 1}),
+      });
+      expect(await empty.client.devices(), isEmpty);
+    });
+
+    test('register and remove device post bool envelopes', () async {
+      final (:adapter, :client) = _client({
+        '/api/v1/user/client/devices/register': _ok(true),
+        '/api/v1/user/client/devices/remove': _ok(true),
+      });
+      await client.registerDevice(deviceId: 'dev-1', platform: 'android');
+      expect(adapter.requests.last.data, {
+        'device_id': 'dev-1',
+        'platform': 'android',
+      });
+      await client.removeDevice('dev-1');
+      expect(adapter.requests.last.data, {'device_id': 'dev-1'});
+    });
+
+    test('device failure envelope throws the panel message', () async {
+      final (:client, adapter: _) = _client({
+        '/api/v1/user/client/devices/remove': _raw(200, {
+          'status': 'fail',
+          'message': 'Unknown device',
+        }),
+      });
+      await expectLater(
+        client.removeDevice('dev-1'),
+        throwsA(isA<XboardException>()),
+      );
+    });
+
+    test('user info, subscribe and stat parse', () async {
+      final (:client, adapter: _) = _client({
+        '/api/v1/user/info': _ok({'email': 'a@example.com', 'balance': 250}),
+        '/api/v1/user/getSubscribe': _ok({
+          'subscribe_url': 'https://example.invalid/sub',
+          'plan': {'id': 2, 'name': 'Pro'},
+        }),
+        '/api/v1/user/getStat': _ok([3, '4', 5]),
+      });
+      expect((await client.userInfo()).balance, 250);
+      expect((await client.getSubscribe()).plan?.name, 'Pro');
+      expect(await client.getStat(), [3, 4, 5]);
+      final empty = _client({
+        '/api/v1/user/getStat': _ok({'x': 1}),
+      });
+      expect(await empty.client.getStat(), isEmpty);
+    });
+
+    test('plans fetch from guest and user paths', () async {
+      final (:adapter, :client) = _client({
+        '/api/v1/guest/plan/fetch': _ok([
+          {'id': 1, 'name': 'Basic'},
+        ]),
+        '/api/v1/user/plan/fetch': _ok([
+          {'id': 2, 'name': 'Pro'},
+        ]),
+      });
+      expect((await client.planFetch(guest: true)).single.name, 'Basic');
+      expect((await client.planFetch()).single.name, 'Pro');
+      expect(adapter.requests.map((request) => request.uri.path), [
+        '/api/v1/guest/plan/fetch',
+        '/api/v1/user/plan/fetch',
+      ]);
+    });
+
+    test('servers return nodes with etag and honor not-modified', () async {
+      final (:adapter, :client) = _client({
+        '/api/v1/user/server/fetch': (
+          status: 200,
+          body: {
+            'status': 'success',
+            'data': [
+              {'id': 1, 'name': 'Tokyo 01', 'online': true},
+            ],
+          },
+          headers: {
+            'etag': ['"v1"'],
+          },
+        ),
+      });
+      final result = await client.serverFetch(etag: '"v0"');
+      expect(result.nodes.single.name, 'Tokyo 01');
+      expect(result.etag, '"v1"');
+      expect(result.notModified, isFalse);
+      expect(adapter.requests.single.headers['If-None-Match'], '"v0"');
+
+      final cached = _client({'/api/v1/user/server/fetch': _raw(304, '')});
+      final notModified = await cached.client.serverFetch(etag: '"v1"');
+      expect(notModified.notModified, isTrue);
+      expect(notModified.nodes, isEmpty);
+    });
+
+    test('traffic log accepts value and items wrappers', () async {
+      final valued = _client({
+        '/api/v1/user/stat/getTrafficLog': _ok([
+          {'record_at': 1700000000, 'u': 10, 'd': 20},
+          'junk',
+        ]),
+      });
+      expect((await valued.client.trafficLog()).single.upload, 10);
+      final itemed = _client({
+        '/api/v1/user/stat/getTrafficLog': _ok({
+          'items': [
+            {'record_at': 1700000000, 'u': 1, 'd': 2},
+          ],
+        }),
+      });
+      expect((await itemed.client.trafficLog()).single.download, 2);
+      final empty = _client({
+        '/api/v1/user/stat/getTrafficLog': _ok({'other': 1}),
+      });
+      expect(await empty.client.trafficLog(), isEmpty);
+    });
+  });
+
+  group('order endpoints', () {
+    test('save returns the trade number and sends the coupon', () async {
+      final (:adapter, :client) = _client({
+        '/api/v1/user/order/save': _ok('T1'),
+      });
+      expect(await client.orderSave(2, 'monthly', couponCode: 'OFF'), 'T1');
+      expect(adapter.requests.single.data, {
+        'plan_id': 2,
+        'period': 'monthly',
+        'coupon_code': 'OFF',
+      });
+      final nested = _client({
+        '/api/v1/user/order/save': _ok({'trade_no': 'T2'}),
+      });
+      expect(await nested.client.orderSave(2, 'monthly'), 'T2');
+      final empty = _client({'/api/v1/user/order/save': _ok('')});
+      await expectLater(
+        empty.client.orderSave(2, 'monthly'),
+        throwsA(isA<XboardException>()),
+      );
+    });
+
+    test('checkout, check, detail, fetch, methods and cancel', () async {
+      final (:adapter, :client) = _client({
+        '/api/v1/user/order/checkout': _ok({
+          'type': 1,
+          'data': 'https://example.invalid/pay',
+        }),
+        '/api/v1/user/order/check': _ok(3),
+        '/api/v1/user/order/detail': _ok({'id': 9, 'trade_no': 'T1'}),
+        '/api/v1/user/order/fetch': _ok([
+          {'id': 9, 'trade_no': 'T1', 'status': 3},
+        ]),
+        '/api/v1/user/order/getPaymentMethod': _ok([
+          {'id': 1, 'name': 'Alipay', 'payment': 'alipay'},
+        ]),
+        '/api/v1/user/order/cancel': _ok(true),
+      });
+      final checkout = await client.orderCheckout('T1', 1, token: 'tok');
+      expect(checkout.type, 1);
+      expect(checkout.paymentUrl, 'https://example.invalid/pay');
+      expect(adapter.requests.last.data, {
+        'trade_no': 'T1',
+        'method': 1,
+        'token': 'tok',
+      });
+      expect(await client.orderCheck('T1'), 3);
+      expect(adapter.requests.last.uri.queryParameters['trade_no'], 'T1');
+      expect((await client.orderDetail('T1')).id, 9);
+      expect((await client.orderFetch(status: 3)).single.status, 3);
+      expect(adapter.requests.last.uri.queryParameters['status'], '3');
+      expect((await client.getPaymentMethods()).single.name, 'Alipay');
+      await client.orderCancel('T1');
+      expect(adapter.requests.last.data, {'trade_no': 'T1'});
+    });
+
+    test('order check accepts string and status shapes', () async {
+      final stringy = _client({'/api/v1/user/order/check': _ok('2')});
+      expect(await stringy.client.orderCheck('T1'), 2);
+      final status = _client({
+        '/api/v1/user/order/check': _ok({'status': 1}),
+      });
+      expect(await status.client.orderCheck('T1'), 1);
+    });
+  });
+
+  group('ticket, invite, config endpoints', () {
+    test('ticket fetch, detail, save, reply and close', () async {
+      final (:adapter, :client) = _client({
+        '/api/v1/user/ticket/fetch': _ok([
+          {'id': 4, 'subject': 'Help'},
+        ]),
+        '/api/v1/user/ticket/save': _ok(true),
+        '/api/v1/user/ticket/reply': _ok(true),
+        '/api/v1/user/ticket/close': _ok(true),
+      });
+      expect((await client.ticketFetch()).single.subject, 'Help');
+      expect((await client.ticketDetail(4)).id, 4);
+      expect(adapter.requests.last.uri.queryParameters['id'], '4');
+      await client.ticketSave('Help', 1, 'body');
+      expect(adapter.requests.last.data, {
+        'subject': 'Help',
+        'level': 1,
+        'message': 'body',
+      });
+      await client.ticketReply(4, 'more');
+      expect(adapter.requests.last.data, {'id': 4, 'message': 'more'});
+      await client.ticketClose(4);
+      expect(adapter.requests.last.data, {'id': 4});
+
+      final missing = _client({'/api/v1/user/ticket/fetch': _ok([])});
+      await expectLater(
+        missing.client.ticketDetail(99),
+        throwsA(isA<XboardException>()),
+      );
+    });
+
+    test('invite fetch, invite save and reset security', () async {
+      final (:client, adapter: _) = _client({
+        '/api/v1/user/invite/fetch': _ok({
+          'codes': [
+            {'code': 'ABC'},
+          ],
+          'stat': [3, 1000, 200, 10, 800],
+        }),
+        '/api/v1/user/invite/save': _ok(true),
+        '/api/v1/user/resetSecurity': _ok({
+          'subscribe_url': 'https://example.invalid/new-sub',
+        }),
+      });
+      expect((await client.inviteFetch()).codes.single.code, 'ABC');
+      await client.inviteSave();
+      expect(await client.resetSecurity(), 'https://example.invalid/new-sub');
+      final valued = _client({
+        '/api/v1/user/resetSecurity': _ok('https://example.invalid/v'),
+      });
+      expect(await valued.client.resetSecurity(), 'https://example.invalid/v');
+    });
+
+    test('app config v2 parses, defaults and fails plainly', () async {
+      final (:client, adapter: _) = _client({
+        '/api/v2/client/app/getConfig': _ok({
+          'app_name': 'Panel',
+          'features': {'register': false},
+        }),
+      });
+      final config = await client.appConfigV2();
+      expect(config.appName, 'Panel');
+      expect(config.registerEnabled, isFalse);
+
+      final empty = _client({'/api/v2/client/app/getConfig': _ok('not a map')});
+      expect((await empty.client.appConfigV2()).appName, '');
+
+      final failed = _client({
+        '/api/v2/client/app/getConfig': _raw(200, {
+          'status': 'fail',
+          'message': 'No config',
+        }),
+      });
+      await expectLater(
+        failed.client.appConfigV2(),
+        throwsA(isA<XboardException>()),
+      );
+
+      final junk = _client({
+        '/api/v2/client/app/getConfig': _raw(200, 'plain'),
+      });
+      await expectLater(
+        junk.client.appConfigV2(),
+        throwsA(isA<XboardException>()),
+      );
+    });
+  });
+
+  group('subscription fetch', () {
+    test(
+      'sends the flclash user agent and parses the traffic header',
+      () async {
+        final (:adapter, :client) = _client({
+          '/sub': _raw(200, 'proxies: []', {
+            'subscription-userinfo': [
+              'upload=10; download=20; total=1000; expire=1893456000',
+            ],
+          }),
+        });
+        final result = await client.fetchSubscription(
+          'https://panel.example.com/sub',
+        );
+        expect(result.body, 'proxies: []');
+        expect(result.info.upload, 10);
+        expect(result.info.download, 20);
+        expect(result.info.total, 1000);
+        expect(result.info.expire, 1893456000);
+        expect(
+          adapter.requests.single.headers['User-Agent'],
+          xboardSubscriptionUserAgent,
+        );
+      },
+    );
+
+    test('empty subscription body fails plainly', () async {
+      final (:client, adapter: _) = _client({'/sub': _raw(200, '')});
+      await expectLater(
+        client.fetchSubscription('https://panel.example.com/sub'),
+        throwsA(
+          isA<XboardException>().having(
+            (error) => error.message,
+            'message',
+            'Empty subscription',
+          ),
+        ),
+      );
+    });
+  });
+}
