@@ -46,7 +46,7 @@ jobs:
 
           GH_REPO = os.environ["GH_REPO"]
           GH_TOKEN = os.environ.get("GH_TOKEN", "")
-          GITEE_TOKEN = os.environ.get("GITEE_TOKEN", "")
+          GITEE_TOKEN = os.environ.get("GITEE_TOKEN", "").strip()
           OWNER = os.environ["GITEE_OWNER"]
           REPO = os.environ["GITEE_REPO"]
           INPUT_TAG = os.environ.get("INPUT_TAG", "").strip()
