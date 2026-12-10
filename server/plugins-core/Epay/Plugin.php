@@ -63,7 +63,7 @@ class Plugin extends AbstractPlugin implements PaymentInterface
         ];
 
         if ($paymentType = $this->getConfig('type')) {
-            $params['type'] = $paymentType;
+            $params['type'] = trim(explode(',', (string) $paymentType)[0]);
         }
 
         ksort($params);

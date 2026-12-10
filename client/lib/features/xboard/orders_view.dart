@@ -7,6 +7,7 @@ import 'package:shtong/ui/ui.dart';
 import 'package:shtong/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'models.dart';
 import 'plans_view.dart';
@@ -107,6 +108,50 @@ class XboardOrderDetailView extends ConsumerStatefulWidget {
 
 class _XboardOrderDetailViewState extends ConsumerState<XboardOrderDetailView> {
   var _busy = false;
+  XboardCheckoutResult? _checkout;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.order.status == 0) {
+      unawaited(
+        ref
+            .read(xboardProvider.notifier)
+            .refreshPaymentMethods()
+            .catchError((Object _) {}),
+      );
+    }
+  }
+
+  Future<void> _payWith(XboardPaymentMethod method) async {
+    setState(() => _busy = true);
+    try {
+      final result = await ref
+          .read(xboardProvider.notifier)
+          .checkout(widget.order.tradeNo, method.id);
+      if (!mounted) return;
+      setState(() => _checkout = result);
+      final url = result.paymentUrl;
+      if (url != null) {
+        await launchUrl(
+          Uri.parse(url),
+          mode: LaunchMode.externalApplication,
+        );
+      }
+      await ref.read(xboardProvider.notifier).refreshOrders();
+    } catch (e) {
+      if (mounted) {
+        await dialogs.showAlert(
+          title: context.appLocalizations.tip,
+          message: TextSpan(
+            text: userFacingErrorMessage(e, context.appLocalizations),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _poll() async {
     setState(() => _busy = true);
@@ -138,7 +183,9 @@ class _XboardOrderDetailViewState extends ConsumerState<XboardOrderDetailView> {
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
+    final state = ref.watch(xboardProvider);
     final order = widget.order;
+    final checkout = _checkout;
     return Scaffold(
       title: order.tradeNo,
       isLoading: _busy,
@@ -188,6 +235,32 @@ class _XboardOrderDetailViewState extends ConsumerState<XboardOrderDetailView> {
                 title: Text(appLocalizations.xboardOrderCheck),
                 onPressed: _poll,
               ),
+              if (order.status == 0 && checkout == null)
+                for (final method in state.paymentMethods)
+                  DecorationListItem(
+                    leading: const GlyphIcon(AppGlyphs.exchanges),
+                    title: Text(
+                      '${appLocalizations.xboardOrderPay} · ${method.name}',
+                    ),
+                    onPressed: _busy ? null : () => _payWith(method),
+                  ),
+              if (checkout?.paymentCode != null &&
+                  QrCodeView.fits(checkout!.paymentCode!))
+                Center(child: QrCodeView(data: checkout.paymentCode!)),
+              if (checkout?.paymentUrl != null)
+                DecorationListItem(
+                  leading: const GlyphIcon(AppGlyphs.openExternal),
+                  title: Text(appLocalizations.xboardOpenPayment),
+                  subtitle: Text(checkout!.paymentUrl!),
+                  onPressed: () {
+                    unawaited(
+                      launchUrl(
+                        Uri.parse(checkout.paymentUrl!),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                    );
+                  },
+                ),
               if (order.status == 0)
                 DecorationListItem(
                   leading: const GlyphIcon(AppGlyphs.close),
