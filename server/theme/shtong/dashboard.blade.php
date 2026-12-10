@@ -46,8 +46,8 @@
     balance:{label:'我的余额',path:'/balance'}
   };
   var ICONS={
-    recharge:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
-    balance:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5A6 6 0 1 1 9 15"/><path d="M9 6.5v5M7.2 8h3.6"/></svg>'
+    recharge:'<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+    balance:'<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5A6 6 0 1 1 9 15"/><path d="M9 6.5v5M7.2 8h3.6"/></svg>'
   };
   var activePage=null, pendingPage=null, container=null, pollTimer=null;
   var originalTitle=document.title;
@@ -92,7 +92,7 @@
   // 与一级菜单页面一致的格式：页面内边距、标题层级、卡片、表格、按钮、主题色
   function styleBlock(primary){
     return '<style>'
-      +'.bh-page{height:100%;overflow-y:auto;box-sizing:border-box;padding:20px;color:var(--n-text-color,#1f2225);font-size:14px}'
+      +'.bh-page{display:block;visibility:visible;min-height:400px;height:100%;overflow-y:auto;box-sizing:border-box;padding:20px;color:var(--n-text-color,#1f2225);font-size:14px}'
       +'.bh-wrap{max-width:960px;margin:0 auto}'
       +'.bh-title{font-size:18px;font-weight:600;line-height:1.4;margin:0 0 16px}'
       +'.bh-card{background:var(--n-color,#fff);border:1px solid var(--n-border-color,#e5e7eb);border-radius:8px;padding:20px;margin-bottom:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}'
@@ -136,9 +136,27 @@
     if(value)content.setAttribute('data-bh-page',value);
     content.classList.remove('n-menu-item-content--selected');
     var iconEl=content.querySelector('.n-menu-item-content__icon');
-    if(iconEl){iconEl.innerHTML=icon;iconEl.style.display='inline-flex';iconEl.style.alignItems='center';}
-    var header=content.querySelector('.n-menu-item-content__header');
-    if(header)header.textContent=label; else content.textContent=label;
+    if(!iconEl){
+      iconEl=document.createElement('div');
+      iconEl.className='n-menu-item-content__icon';
+      iconEl.setAttribute('role','none');
+      content.insertBefore(iconEl,content.firstChild);
+    }
+    iconEl.innerHTML=icon;
+    iconEl.style.display='inline-flex';iconEl.style.alignItems='center';iconEl.style.justifyContent='center';iconEl.style.flex='none';
+    // naive-ui 标题类名是 n-menu-item-content-header（单横线）；写错会导致整项 textContent 替换、图标被清掉
+    var header=content.querySelector('.n-menu-item-content-header');
+    if(header){
+      var extra=header.querySelector('.n-menu-item-content-header__extra');
+      header.textContent=label;
+    }else{
+      var replaced=false;
+      Array.prototype.slice.call(content.childNodes).forEach(function(n){
+        if(n.nodeType===3&&n.textContent.trim()&&!replaced){n.textContent=label;replaced=true;}
+      });
+      if(!replaced){var span=document.createElement('span');span.textContent=label;content.appendChild(span);}
+    }
+    content.querySelectorAll('.n-menu-item-content__arrow').forEach(function(el){el.remove();});
     return clone;
   }
   function ensureMenu(){
@@ -166,7 +184,16 @@
       });
     }
   }
-  function contentArea(){return document.querySelector('.n-layout-content');}
+  function contentArea(){
+    var area=document.querySelector('.n-layout-content');
+    if(area)return area;
+    var sider=document.querySelector('.n-layout-sider');
+    if(sider&&sider.parentNode){
+      var sibs=Array.prototype.slice.call(sider.parentNode.children).filter(function(c){return c!==sider;});
+      if(sibs.length)return sibs[sibs.length-1];
+    }
+    return document.querySelector('main');
+  }
   function notice(el,msg){
     var n=el.querySelector('.bh-notice');
     if(n){n.textContent=msg;n.style.display='block';}
@@ -202,7 +229,8 @@
     function loadBalance(){
       return api('/api/v1/user/balance/info').then(function(r){
         if(r&&r.data)el.querySelector('#bh-bal').textContent=yuan(r.data.balance);
-      }).catch(function(){});
+        else el.querySelector('#bh-bal').textContent='加载失败';
+      }).catch(function(){el.querySelector('#bh-bal').textContent='加载失败';});
     }
     var statusText={0:'待支付',1:'已到账',2:'已取消'};
     function loadOrders(){
@@ -258,7 +286,8 @@
     api('/api/v1/user/order/getPaymentMethod').then(function(r){
       var sel=el.querySelector('#bh-method');
       (r&&r.data||[]).forEach(function(m){var o=document.createElement('option');o.value=m.id;o.textContent=m.name;sel.appendChild(o);});
-    }).catch(function(){});
+      if(!sel.options.length){var o=document.createElement('option');o.value='';o.textContent='暂无可用支付方式';sel.appendChild(o);}
+    }).catch(function(){var sel=el.querySelector('#bh-method');var o=document.createElement('option');o.value='';o.textContent='支付方式加载失败';sel.appendChild(o);});
     el.querySelector('#bh-pay').onclick=function(){
       var custom=parseFloat(el.querySelector('#bh-custom').value);
       var yuanAmt=custom>0?custom:amount;
@@ -318,6 +347,7 @@
         if(prev)prev.onclick=function(){if(page>1){page--;load();}};
         if(next)next.onclick=function(){if(page<pages){page++;load();}};
       }).catch(function(){
+        el.querySelector('#bh-bal').textContent='加载失败';
         el.querySelector('#bh-logs').innerHTML='<tr><td colspan="6" class="bh-empty">加载失败，请刷新重试</td></tr>';
       });
     }
