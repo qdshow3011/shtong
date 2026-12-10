@@ -62,9 +62,13 @@ jobs:
               req.add_header("User-Agent", "besthubs-gitee-sync")
               for k, v in (headers or {}).items():
                   req.add_header(k, v)
-              with urllib.request.urlopen(req, timeout=timeout) as resp:
-                  body = resp.read()
-                  return resp.status, json.loads(body) if body else None
+              try:
+                  with urllib.request.urlopen(req, timeout=timeout) as resp:
+                      body = resp.read()
+                      return resp.status, json.loads(body) if body else None
+              except urllib.error.HTTPError as e:
+                  detail = e.read().decode(errors="replace")[:300]
+                  raise RuntimeError("HTTP %s from %s: %s" % (e.code, url.split("?")[0], detail))
 
 
           def gh_json(path):
