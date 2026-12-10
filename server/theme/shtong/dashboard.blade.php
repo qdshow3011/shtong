@@ -50,6 +50,14 @@
     balance:'<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5A6 6 0 1 1 9 15"/><path d="M9 6.5v5M7.2 8h3.6"/></svg>'
   };
   var activePage=null, pendingPage=null, container=null, pollTimer=null;
+  // 付款回跳参数（KEpay 回跳带 trade_status/out_trade_no）：落地即确认到账并明确提示
+  var returnInfo=null;
+  try{
+    var qs=new URLSearchParams(window.location.search);
+    if(qs.get('trade_status')||qs.get('out_trade_no')){
+      returnInfo={status:qs.get('trade_status')||'',tradeNo:qs.get('out_trade_no')||''};
+    }
+  }catch(e){}
   var originalTitle=document.title;
   Object.keys(PAGES).forEach(function(k){
     if(window.location.pathname===PAGES[k].path){
@@ -93,7 +101,9 @@
     return null;
   }
   function api(path,opts){
-    opts=opts||{}; opts.headers=Object.assign({'Content-Type':'application/json','Authorization':token()||''},opts.headers||{});
+    opts=opts||{}; opts.cache='no-store';
+    if(!opts.method||opts.method==='GET'){path+=(path.indexOf('?')>-1?'&':'?')+'_t='+Date.now();}
+    opts.headers=Object.assign({'Content-Type':'application/json','Authorization':token()||''},opts.headers||{});
     return fetch(path,opts).then(function(r){
       return r.json().catch(function(){return null;}).then(function(j){
         if(!r.ok){var err=new Error((j&&j.message)||('请求失败（'+r.status+'）'));err.status=r.status;err.body=j;throw err;}
@@ -139,7 +149,7 @@
       +'.bh-tag{display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;border:1px solid var(--n-border-color,#d9d9d9)}'
       +'.bh-empty{color:var(--n-text-color-3,#888);text-align:center;padding:24px 0}'
       +'.bh-pager{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:12px;color:var(--n-text-color-3,#888)}'
-      +'.bh-methods{display:flex;flex-direction:column;gap:8px}'+'.bh-method{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--n-border-color,#d9d9d9);border-radius:6px;cursor:pointer}'+'.bh-method.on{border-color:'+primary+'}'+'.bh-method img{width:24px;height:24px;object-fit:contain}'+'.bh-qr{text-align:center;padding:8px 0}.bh-qr img{width:220px;height:220px}'+'.bh-notice{display:none;margin-bottom:16px;padding:10px 14px;border-radius:6px;border:1px solid '+primary+';color:'+primary+'}'
+      +'.bh-methods{display:flex;flex-direction:column;gap:8px}'+'.bh-method{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--n-border-color,#d9d9d9);border-radius:6px;cursor:pointer}'+'.bh-method.on{border-color:'+primary+'}'+'.bh-method img{width:24px;height:24px;object-fit:contain}'+'.bh-qr{text-align:center;padding:8px 0}.bh-qr img{width:220px;height:220px}'+'.bh-tag-paid{color:#18a058;border-color:#18a058;font-weight:600}.bh-row-new td{background:rgba(24,160,88,.08)}.bh-notice{display:none;margin-bottom:16px;padding:10px 14px;border-radius:6px;border:1px solid '+primary+';color:'+primary+'}'
       +'</style>';
   }
   function orderItems(){
@@ -232,7 +242,8 @@
       +'<div class="bh-wrap"><h2 class="bh-title">我的充值</h2>'
       +'<div class="bh-notice"></div>'
       +'<div class="bh-card"><h3 class="bh-card-title">账户充值</h3>'
-      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span class="bh-label" style="margin:0">当前余额</span><span id="bh-bal" style="font-size:20px;font-weight:600">…</span></div>'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span class="bh-label" style="margin:0">当前余额</span><span><span id="bh-bal" style="font-size:20px;font-weight:600">…</span><button id="bh-refresh" class="bh-btn bh-btn-sm">刷新</button></span></div>'
+      +'<div style="display:flex;gap:32px;flex-wrap:wrap;margin-bottom:16px"><div><p class="bh-label">累计充值</p><div id="bh-total-recharge" style="font-size:16px;font-weight:600">…</div></div><div><p class="bh-label">累计消费</p><div id="bh-total-spend" style="font-size:16px;font-weight:600">…</div></div></div>'
       +'<p class="bh-label">充值金额</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'
       +[50,100,200,500].map(function(a){return '<button class="bh-btn bh-amt" data-a="'+a+'">'+a+'元</button>';}).join('')
       +'</div><input id="bh-custom" class="bh-input" type="number" min="1" max="100000" step="0.01" placeholder="自定义金额（元，1–100000）">'
@@ -241,8 +252,8 @@
       +'<div id="bh-qr" class="bh-qr" style="display:none"></div>'
       +'<button id="bh-pay" class="bh-btn bh-btn-primary" style="margin-top:16px">立即充值</button></div>'
       +'<div class="bh-card"><h3 class="bh-card-title">充值记录</h3><div class="bh-table-wrap"><table class="bh-table">'
-      +'<thead><tr><th>时间</th><th>订单号</th><th>金额</th><th>支付方式</th><th>状态</th><th style="text-align:right">操作</th></tr></thead>'
-      +'<tbody id="bh-orders"><tr><td colspan="6" class="bh-empty">加载中…</td></tr></tbody></table></div>'
+      +'<thead><tr><th>创建时间</th><th>订单号</th><th>金额</th><th>支付方式</th><th>状态</th><th>支付时间</th><th style="text-align:right">操作</th></tr></thead>'
+      +'<tbody id="bh-orders"><tr><td colspan="7" class="bh-empty">加载中…</td></tr></tbody></table></div>'
       +'<div class="bh-pager" id="bh-orders-pager"></div></div></div>';
     var amount=100,page=1,perPage=10,total=0;
     function mark(){
@@ -255,21 +266,29 @@
     if(!token()){el.querySelector('#bh-bal').textContent='请先登录';return el;}
     function loadBalance(){
       return api('/api/v1/user/balance/info').then(function(r){
-        if(r&&r.data)el.querySelector('#bh-bal').textContent=yuan(r.data.balance);
-        else el.querySelector('#bh-bal').textContent='加载失败';
+        if(r&&r.data){
+          el.querySelector('#bh-bal').textContent=yuan(r.data.balance);
+          if(r.data.stats){
+            el.querySelector('#bh-total-recharge').textContent=yuan(r.data.stats.total_recharge);
+            el.querySelector('#bh-total-spend').textContent=yuan(r.data.stats.total_spend);
+          }
+        }else el.querySelector('#bh-bal').textContent='加载失败';
       }).catch(function(e){el.querySelector('#bh-bal').textContent='加载失败：'+((e&&e.message)||'请刷新重试');});
     }
-    var statusText={0:'待支付',1:'已到账',2:'已取消'};
+    function loadAll(){return Promise.all([loadBalance(),loadOrders()]);}
+    var statusText={0:'待支付',1:'已支付（已到账）',2:'已取消'};
     function loadOrders(){
       return api('/api/v1/user/balance/recharge/orders?page='+page+'&per_page='+perPage).then(function(r){
         var d=(r&&r.data)||{}; total=d.total||0;
-        var rows=(d.orders||[]).map(function(o){
+        var firstPaidIdx=(d.orders||[]).findIndex(function(o){return o.status===1;});
+        var rows=(d.orders||[]).map(function(o,idx){
           var ops=o.status===0
             ?'<button class="bh-btn bh-btn-sm" data-continue="'+esc(o.trade_no)+'" data-method="'+esc(o.payment_id||'')+'">继续支付</button><button class="bh-btn bh-btn-sm" data-cancel="'+esc(o.trade_no)+'">取消</button>'
             :'-';
-          return '<tr><td>'+fmtTime(o.created_at)+'</td><td>'+esc(o.trade_no)+'</td><td>'+yuan(o.amount)+'</td><td>'+esc(o.payment_name||'-')+'</td><td><span class="bh-tag">'+(statusText[o.status]||o.status)+'</span></td><td style="text-align:right;white-space:nowrap">'+ops+'</td></tr>';
+          var isNew=o.status===1&&(idx===firstPaidIdx||(returnInfo&&returnInfo.tradeNo===o.trade_no));
+          return '<tr'+(isNew?' class="bh-row-new"':'')+'><td>'+fmtTime(o.created_at)+'</td><td>'+esc(o.trade_no)+'</td><td>'+yuan(o.amount)+'</td><td>'+esc(o.payment_name||'-')+'</td><td><span class="bh-tag'+(o.status===1?' bh-tag-paid':'')+'">'+(statusText[o.status]||o.status)+'</span></td><td>'+(o.paid_at?fmtTime(o.paid_at):'-')+'</td><td style="text-align:right;white-space:nowrap">'+ops+'</td></tr>';
         }).join('');
-        el.querySelector('#bh-orders').innerHTML=rows||'<tr><td colspan="6" class="bh-empty">暂无充值记录</td></tr>';
+        el.querySelector('#bh-orders').innerHTML=rows||'<tr><td colspan="7" class="bh-empty">暂无充值记录</td></tr>';
         var pages=Math.max(1,Math.ceil(total/perPage));
         el.querySelector('#bh-orders-pager').innerHTML='<span>共 '+total+' 条</span>'
           +'<button class="bh-btn bh-btn-sm" id="bh-oprev" '+(page<=1?'disabled':'')+'>上一页</button>'
@@ -288,28 +307,40 @@
           api('/api/v1/user/balance/recharge/cancel',{method:'POST',body:JSON.stringify({trade_no:b.dataset.cancel})})
           .then(function(){loadOrders();}).catch(function(){alert('取消失败');});
         };});
-        // 待支付订单轮询到账
-        var pending=(d.orders||[]).filter(function(o){return o.status===0;});
+        // 回跳/待支付轮询到账：每3秒确认，最多约1分钟；到账后全量刷新并明确提示
+        var orders=d.orders||[];
+        var target=returnInfo&&returnInfo.tradeNo?orders.filter(function(o){return o.trade_no===returnInfo.tradeNo;})[0]:null;
+        if(returnInfo){
+          if(target&&target.status===1){
+            notice(el,'充值成功，余额已更新：'+yuan(target.amount)+' 已到账（订单 '+target.trade_no+'）。');
+            returnInfo=null;
+          }else if(returnInfo.status==='TRADE_SUCCESS'){
+            notice(el,'正在确认到账…');
+          }
+        }
+        var pending=orders.filter(function(o){return o.status===0;});
         if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
         if(pending.length&&activePage==='recharge'){
+          var tries=0;
           pollTimer=setInterval(function(){
-            if(activePage!=='recharge'){clearInterval(pollTimer);pollTimer=null;return;}
+            if(activePage!=='recharge'||++tries>20){clearInterval(pollTimer);pollTimer=null;return;}
             pending.forEach(function(o){
               api('/api/v1/user/balance/check?trade_no='+encodeURIComponent(o.trade_no)).then(function(rr){
                 if(rr&&rr.data===1){
                   clearInterval(pollTimer);pollTimer=null;
-                  notice(el,'充值已到账，余额已刷新。');
-                  loadBalance(); loadOrders();
+                  notice(el,'充值成功，余额已更新。');
+                  loadAll();
                 }
               }).catch(function(){});
             });
-          },5000);
+          },3000);
         }
       }).catch(function(){
-        el.querySelector('#bh-orders').innerHTML='<tr><td colspan="6" class="bh-empty">加载失败，请刷新重试</td></tr>';
+        el.querySelector('#bh-orders').innerHTML='<tr><td colspan="7" class="bh-empty">加载失败，请刷新重试</td></tr>';
       });
     }
-    loadBalance(); loadOrders();
+    loadAll();
+    el.querySelector('#bh-refresh').onclick=function(){notice(el,'正在刷新最新数据…');loadAll().then(function(){notice(el,'数据已刷新。');});};
     var selectedMethod=null;
     function handlePayResult(r,tradeNo){
       if(r&&r.type===1&&r.data){location.href=r.data;return;}
@@ -372,16 +403,17 @@
       +'<div class="bh-wrap"><h2 class="bh-title">我的余额</h2>'
       +'<div class="bh-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">'
       +'<div><p class="bh-label">当前余额</p><div id="bh-bal" style="font-size:28px;font-weight:600;line-height:1.2">…</div></div>'
-      +'<button id="bh-gorecharge" class="bh-btn" style="min-width:96px">去充值</button></div>'
+      +'<span><button id="bh-refresh" class="bh-btn" style="min-width:80px;margin-right:8px">刷新</button><button id="bh-gorecharge" class="bh-btn" style="min-width:96px">去充值</button></span></div>'
       +'<div style="display:flex;gap:32px;flex-wrap:wrap;margin-top:16px">'
       +'<div><p class="bh-label">累计充值</p><div id="bh-total-recharge" style="font-size:16px;font-weight:600">…</div></div>'
       +'<div><p class="bh-label">累计消费</p><div id="bh-total-spend" style="font-size:16px;font-weight:600">…</div></div></div>'
       +'<p class="bh-label" style="margin:16px 0 0">余额用途：购买订阅时优先从余额扣款，余额不足时提示差额并引导充值补足。</p></div>'
       +'<div class="bh-card"><h3 class="bh-card-title">余额流水</h3><div class="bh-table-wrap"><table class="bh-table">'
       +'<thead><tr><th>时间</th><th>类型</th><th>金额</th><th>变动后余额</th><th>关联订单号</th><th>备注</th></tr></thead>'
-      +'<tbody id="bh-logs"><tr><td colspan="6" class="bh-empty">加载中…</td></tr></tbody></table></div>'
+      +'<tbody id="bh-logs"><tr><td colspan="7" class="bh-empty">加载中…</td></tr></tbody></table></div>'
       +'<div class="bh-pager" id="bh-logs-pager"></div></div></div>';
     el.querySelector('#bh-gorecharge').onclick=function(){activate('recharge',true);};
+    el.querySelector('#bh-refresh').onclick=function(){if(token())load();};
     if(!token()){el.querySelector('#bh-bal').textContent='请先登录';return el;}
     var page=1,perPage=10,total=0;
     var typeText={recharge:'充值',purchase:'购买扣款',refund:'退款',adjust:'管理员调整'};
@@ -393,10 +425,10 @@
           el.querySelector('#bh-total-recharge').textContent=yuan(d.stats.total_recharge);
           el.querySelector('#bh-total-spend').textContent=yuan(d.stats.total_spend);
         }
-        var rows=(d.logs||[]).map(function(l){
+        var rows=(d.logs||[]).map(function(l,idx){
           var sign=l.amount>0?'+':'';
           var color=l.amount>0?'#18a058':(l.amount<0?'#d03050':'inherit');
-          return '<tr><td>'+fmtTime(l.created_at)+'</td><td>'+esc(typeText[l.type]||l.type||'-')+'</td>'
+          return '<tr'+(idx===0&&page===1?' class="bh-row-new"':'')+'><td>'+fmtTime(l.created_at)+'</td><td>'+esc(typeText[l.type]||l.type||'-')+'</td>'
             +'<td style="color:'+color+'">'+sign+yuan(l.amount)+'</td><td>'+yuan(l.balance_after)+'</td>'
             +'<td>'+esc(l.trade_no||'-')+'</td><td>'+esc(l.remark||'-')+'</td></tr>';
         }).join('');
@@ -471,6 +503,14 @@
     }
     if(activePage)deactivate();
   },true);
+  window.addEventListener('pageshow',function(event){
+    if(event.persisted){
+      // 浏览器前进/后退缓存恢复时脚本不重跑，必须重新拉取最新数据
+      var page=activePage;
+      Object.keys(PAGES).forEach(function(k){if(window.location.pathname===PAGES[k].path)page=k;});
+      if(page)activate(page,false);
+    }
+  });
   window.addEventListener('popstate',function(){
     var page=null;
     Object.keys(PAGES).forEach(function(k){if(window.location.pathname===PAGES[k].path)page=k;});
