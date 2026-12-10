@@ -886,9 +886,13 @@ void main() {
           .last;
       final resting = tester.getRect(tools);
       // The lens is drawn first, so the highlight is the last positioned child.
+      // Item-sized positioned layers only: a long label's overflow layer is
+      // a Positioned.fill and is not part of the lens/highlight pair.
       final positioned = find.descendant(
         of: bar,
-        matching: find.byType(Positioned),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Positioned && widget.width != null,
+        ),
       );
 
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
