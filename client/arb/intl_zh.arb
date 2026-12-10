@@ -1447,5 +1447,14 @@
   "exitStatus": "出口状态",
   "notYetSupported": "当前版本未提供此能力",
   "nodeSelected": "已选择节点",
-  "accountEntries": "节点 / 账号 / 设置 / 诊断"
+  "accountEntries": "节点 / 账号 / 设置 / 诊断",
+  "overseasAppSelection": "境外应用选择",
+  "overseasScenarioGeneral": "通用境外 / 网页浏览",
+  "overseasScenarioAi": "AI 应用（通用）",
+  "overseasScenarioStreaming": "流媒体 / 视频",
+  "overseasScenarioSocial": "社交 / 通讯",
+  "overseasScenarioWork": "开发 / 办公",
+  "overseasScenarioHint": "AI 应用自动排除香港、澳门和大陆节点，未知地区也不选",
+  "overseasScenarioNoEligible": "没有合格节点，未切换，避免误连港澳节点",
+  "overseasScenarioManualExcluded": "该节点不适用于当前 AI 应用，已按通用境外连接"
 }

@@ -175,6 +175,16 @@ class Preferences {
     await preferences?.setStringList('recentProxies', names);
   }
 
+  Future<String?> getOverseasScenario() async {
+    final preferences = await _store.value;
+    return preferences?.getString('overseasScenario');
+  }
+
+  Future<void> saveOverseasScenario(String key) async {
+    final preferences = await _store.value;
+    await preferences?.setString('overseasScenario', key);
+  }
+
   Future<Map<String, Object?>?> getConfigMap() async {
     try {
       final preferences = await _store.value;

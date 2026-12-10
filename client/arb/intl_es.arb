@@ -1447,5 +1447,14 @@
   "exitStatus": "Exit status",
   "notYetSupported": "Not available in this version",
   "nodeSelected": "Node selected",
-  "accountEntries": "Nodes / Account / Settings / Diagnostics"
+  "accountEntries": "Nodes / Account / Settings / Diagnostics",
+  "overseasAppSelection": "Overseas app selection",
+  "overseasScenarioGeneral": "General overseas / browsing",
+  "overseasScenarioAi": "AI apps (general)",
+  "overseasScenarioStreaming": "Streaming / video",
+  "overseasScenarioSocial": "Social / messaging",
+  "overseasScenarioWork": "Development / work",
+  "overseasScenarioHint": "AI apps exclude Hong Kong, Macao and mainland nodes; unknown regions are skipped",
+  "overseasScenarioNoEligible": "No eligible node; nothing switched, so no Hong Kong/Macao node is used by mistake",
+  "overseasScenarioManualExcluded": "That node cannot serve the current AI app; connected as general overseas instead"
 }

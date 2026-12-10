@@ -4648,4 +4648,31 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get accountEntries => '节点 / 账号 / 设置 / 诊断';
+
+  @override
+  String get overseasAppSelection => '境外应用选择';
+
+  @override
+  String get overseasScenarioGeneral => '通用境外 / 网页浏览';
+
+  @override
+  String get overseasScenarioAi => 'AI 应用（通用）';
+
+  @override
+  String get overseasScenarioStreaming => '流媒体 / 视频';
+
+  @override
+  String get overseasScenarioSocial => '社交 / 通讯';
+
+  @override
+  String get overseasScenarioWork => '开发 / 办公';
+
+  @override
+  String get overseasScenarioHint => 'AI 应用自动排除香港、澳门和大陆节点，未知地区也不选';
+
+  @override
+  String get overseasScenarioNoEligible => '没有合格节点，未切换，避免误连港澳节点';
+
+  @override
+  String get overseasScenarioManualExcluded => '该节点不适用于当前 AI 应用，已按通用境外连接';
 }

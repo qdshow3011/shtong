@@ -1,7 +1,9 @@
+import 'package:shtong/models/models.dart';
 import 'dart:async';
 
 import 'package:shtong/common/common.dart';
 import 'package:shtong/features/quick_connect/logic.dart';
+import 'package:shtong/features/quick_connect/scenario.dart';
 import 'package:shtong/features/quick_connect/state.dart';
 import 'package:shtong/providers/providers.dart';
 import 'package:shtong/state.dart';
@@ -41,9 +43,85 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
     if (ref.read(xboardProvider).authed) {
       await notifier.syncAccount().catchError((Object _) {});
     }
+    if (mounted) _validateScenario();
+  }
+
+  List<CatalogNode> _catalog() {
+    final delayMap = ref.read(delayDataSourceProvider);
+    return buildNodeCatalog(
+      groups: ref.read(groupsProvider),
+      selectedMap: ref.read(selectedMapProvider),
+      panelNodes: ref.read(xboardProvider).servers,
+      delays: {for (final byName in delayMap.values) ...byName},
+      marks: ref.read(proxyMarksProvider),
+    );
+  }
+
+  void _selectInGroup(Group group, CatalogNode node) {
+    selectGroupProxy(
+      ref,
+      groupName: group.name,
+      groupType: group.type,
+      proxyName: node.name,
+    );
+    if (!ref.read(isStartProvider)) {
+      unawaited(ref.read(setupActionProvider.notifier).setRunning(true));
+    }
+    dialogs.showBanner('${currentAppLocalizations.nodeSelected}: ${node.name}');
+  }
+
+  void _applyScenario(OverseasScenario scenario) {
+    ref.read(overseasScenarioProvider.notifier).select(scenario);
+    final pick = selectScenarioNode(_catalog(), scenario);
+    final group = scenarioGroupFor(ref.read(groupsProvider), scenario);
+    if (pick == null || group == null) {
+      dialogs.showBanner(
+        currentAppLocalizations.overseasScenarioNoEligible,
+        level: BannerLevel.warning,
+      );
+      return;
+    }
+    _selectInGroup(group, pick);
+  }
+
+  void _validateScenario() {
+    final scenario = ref.read(overseasScenarioProvider);
+    if (scenario == OverseasScenario.general) return;
+    final catalog = _catalog();
+    if (catalog.isEmpty) return;
+    final group = scenarioGroupFor(ref.read(groupsProvider), scenario);
+    final selected = group?.getCurrentSelectedName(
+      ref.read(selectedMapProvider)[group.name] ?? '',
+    );
+    if (scenarioSelectionStillEligible(
+      nodes: catalog,
+      scenario: scenario,
+      selectedNodeName: selected,
+    )) {
+      return;
+    }
+    _applyScenario(scenario);
   }
 
   void _connect(CatalogNode node) {
+    final scenario = ref.read(overseasScenarioProvider);
+    if (scenario != OverseasScenario.general &&
+        scenarioEligible(node, scenario)) {
+      final group = scenarioGroupFor(ref.read(groupsProvider), scenario);
+      if (group != null) {
+        _selectInGroup(group, node);
+        return;
+      }
+    }
+    if (scenario.isAi && !scenarioEligible(node, scenario)) {
+      ref
+          .read(overseasScenarioProvider.notifier)
+          .select(OverseasScenario.general);
+      dialogs.showBanner(
+        currentAppLocalizations.overseasScenarioManualExcluded,
+        level: BannerLevel.warning,
+      );
+    }
     final groupName = node.groupName;
     final groupType = node.groupType;
     if (groupName == null || groupType == null) return;
@@ -57,6 +135,21 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
       unawaited(ref.read(setupActionProvider.notifier).setRunning(true));
     }
     dialogs.showBanner('${currentAppLocalizations.nodeSelected}: ${node.name}');
+  }
+
+  String _scenarioLabel(OverseasScenario scenario) {
+    final l10n = context.appLocalizations;
+    return switch (scenario) {
+      OverseasScenario.general => l10n.overseasScenarioGeneral,
+      OverseasScenario.ai => l10n.overseasScenarioAi,
+      OverseasScenario.chatgpt => 'ChatGPT',
+      OverseasScenario.claude => 'Claude',
+      OverseasScenario.muse => 'Muse',
+      OverseasScenario.gemini => 'Gemini',
+      OverseasScenario.streaming => l10n.overseasScenarioStreaming,
+      OverseasScenario.social => l10n.overseasScenarioSocial,
+      OverseasScenario.work => l10n.overseasScenarioWork,
+    };
   }
 
   String _emptyText(NodeEmptyReason reason) {
@@ -121,6 +214,12 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
       catalogCount: catalog.length,
     );
     final auto = autoSelectNode(catalog);
+    final scenario = ref.watch(overseasScenarioProvider);
+    final scenarioGroup = scenarioGroupFor(groups, scenario);
+    final scenarioNode = scenarioGroup?.getCurrentSelectedName(
+      ref.watch(selectedMapProvider)[scenarioGroup.name] ?? '',
+    );
+    final scenarioPick = selectScenarioNode(catalog, scenario);
     return Scaffold(
       title: l10n.xboardNodes,
       searchState: AppBarSearchState(
@@ -162,6 +261,26 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
               bottom: 20 + context.bottomInset,
             ),
             children: [
+              generateSection(
+                title: l10n.overseasAppSelection,
+                footer: l10n.overseasScenarioHint,
+                items: [
+                  ListItem<OverseasScenario>.options(
+                    leading: const GlyphIcon(AppGlyphs.sparkle),
+                    title: Text(l10n.overseasAppSelection),
+                    subtitle: Text(
+                      scenarioPick == null
+                          ? l10n.overseasScenarioNoEligible
+                          : '${_scenarioLabel(scenario)} · '
+                                '${scenarioNode == null || scenarioNode.isEmpty ? scenarioPick.name : scenarioNode}',
+                    ),
+                    options: OverseasScenario.values,
+                    value: scenario,
+                    textBuilder: _scenarioLabel,
+                    onChanged: _applyScenario,
+                  ),
+                ],
+              ),
               generateSection(
                 footer: l10n.nodeRateTrafficHint,
                 items: [

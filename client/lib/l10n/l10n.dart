@@ -8717,6 +8717,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nodes / Account / Settings / Diagnostics'**
   String get accountEntries;
+
+  /// No description provided for @overseasAppSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Overseas app selection'**
+  String get overseasAppSelection;
+
+  /// No description provided for @overseasScenarioGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General overseas / browsing'**
+  String get overseasScenarioGeneral;
+
+  /// No description provided for @overseasScenarioAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI apps (general)'**
+  String get overseasScenarioAi;
+
+  /// No description provided for @overseasScenarioStreaming.
+  ///
+  /// In en, this message translates to:
+  /// **'Streaming / video'**
+  String get overseasScenarioStreaming;
+
+  /// No description provided for @overseasScenarioSocial.
+  ///
+  /// In en, this message translates to:
+  /// **'Social / messaging'**
+  String get overseasScenarioSocial;
+
+  /// No description provided for @overseasScenarioWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Development / work'**
+  String get overseasScenarioWork;
+
+  /// No description provided for @overseasScenarioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'AI apps exclude Hong Kong, Macao and mainland nodes; unknown regions are skipped'**
+  String get overseasScenarioHint;
+
+  /// No description provided for @overseasScenarioNoEligible.
+  ///
+  /// In en, this message translates to:
+  /// **'No eligible node; nothing switched, so no Hong Kong/Macao node is used by mistake'**
+  String get overseasScenarioNoEligible;
+
+  /// No description provided for @overseasScenarioManualExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'That node cannot serve the current AI app; connected as general overseas instead'**
+  String get overseasScenarioManualExcluded;
 }
 
 class _AppLocalizationsDelegate

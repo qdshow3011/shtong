@@ -385,6 +385,7 @@ class CatalogNode {
 
 const _regionKeywords = <String, List<String>>{
   '香港': ['香港', 'hong kong', 'hongkong', 'hk'],
+  '澳门': ['澳门', '澳門', 'macao', 'macau', 'mo'],
   '台湾': ['台湾', '台灣', 'taiwan', 'taipei', '台北', 'tw'],
   '日本': ['日本', 'japan', 'tokyo', '东京', 'osaka', '大阪', 'jp'],
   '新加坡': ['新加坡', 'singapore', 'sg'],

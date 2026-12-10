@@ -96,6 +96,12 @@ class FeatureHubView extends ConsumerWidget {
                 onPressed: () => showDiagnosticsSheet(context),
               ),
               ListItem.open(
+                leading: const GlyphIcon(AppGlyphs.sparkle),
+                title: Text(l10n.overseasAppSelection),
+                subtitle: Text(l10n.overseasScenarioHint),
+                widget: const XboardNodesView(),
+              ),
+              ListItem.open(
                 leading: const GlyphIcon(AppGlyphs.proxies),
                 title: Text(l10n.xboardNodes),
                 widget: const XboardNodesView(),

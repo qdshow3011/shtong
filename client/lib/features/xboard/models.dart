@@ -723,6 +723,7 @@ class XboardBootstrap {
     this.subscriptionExpiredAt = 0,
     this.trafficExhausted = false,
     this.nodes = const [],
+    this.scenarios = const [],
     this.announcements = const [],
     this.devices = const [],
     this.service = const {},
@@ -756,6 +757,10 @@ class XboardBootstrap {
       nodes: [
         for (final item in mapsOf(json['nodes'])) XboardNode.fromJson(item),
       ],
+      scenarios: [
+        for (final item in mapsOf(json['scenarios']))
+          XboardScenario.fromJson(item),
+      ],
       announcements: [
         for (final item in mapsOf(json['announcements']))
           XboardAnnouncement.fromJson(item),
@@ -779,9 +784,44 @@ class XboardBootstrap {
   final int subscriptionExpiredAt;
   final bool trafficExhausted;
   final List<XboardNode> nodes;
+  final List<XboardScenario> scenarios;
   final List<XboardAnnouncement> announcements;
   final List<XboardDevice> devices;
   final Map<String, Object?> service;
 
   bool get hasUser => email.isNotEmpty || planName.isNotEmpty;
+}
+
+/// One overseas app / scene from the panel bootstrap: which proxy group it
+/// routes through and which regions it excludes. Display metadata only.
+class XboardScenario {
+  const XboardScenario({
+    this.key = '',
+    this.group,
+    this.ai = false,
+    this.excludedRegions = const [],
+    this.preferredRegions = const [],
+  });
+
+  factory XboardScenario.fromJson(Map<String, Object?> json) {
+    List<String> stringsOf(Object? value) {
+      if (value is! List) return const [];
+      return [for (final item in value) xboardAsString(item)];
+    }
+
+    final group = xboardAsString(json['group']);
+    return XboardScenario(
+      key: xboardAsString(json['key']),
+      group: group.isEmpty ? null : group,
+      ai: xboardAsBool(json['ai']),
+      excludedRegions: stringsOf(json['excluded_regions']),
+      preferredRegions: stringsOf(json['preferred_regions']),
+    );
+  }
+
+  final String key;
+  final String? group;
+  final bool ai;
+  final List<String> excludedRegions;
+  final List<String> preferredRegions;
 }

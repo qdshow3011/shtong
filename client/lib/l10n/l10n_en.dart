@@ -4925,4 +4925,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountEntries => 'Nodes / Account / Settings / Diagnostics';
+
+  @override
+  String get overseasAppSelection => 'Overseas app selection';
+
+  @override
+  String get overseasScenarioGeneral => 'General overseas / browsing';
+
+  @override
+  String get overseasScenarioAi => 'AI apps (general)';
+
+  @override
+  String get overseasScenarioStreaming => 'Streaming / video';
+
+  @override
+  String get overseasScenarioSocial => 'Social / messaging';
+
+  @override
+  String get overseasScenarioWork => 'Development / work';
+
+  @override
+  String get overseasScenarioHint =>
+      'AI apps exclude Hong Kong, Macao and mainland nodes; unknown regions are skipped';
+
+  @override
+  String get overseasScenarioNoEligible =>
+      'No eligible node; nothing switched, so no Hong Kong/Macao node is used by mistake';
+
+  @override
+  String get overseasScenarioManualExcluded =>
+      'That node cannot serve the current AI app; connected as general overseas instead';
 }

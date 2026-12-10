@@ -19,23 +19,6 @@ use Illuminate\Support\Facades\Schema;
  */
 class ClientBootstrapService
 {
-    /** Region keywords recognised in tags / node names when no region field is set. */
-    private const REGION_KEYWORDS = [
-        'HK' => ['HK', 'Hong Kong', '香港'],
-        'TW' => ['TW', 'Taiwan', '台湾', '臺灣'],
-        'JP' => ['JP', 'Japan', '日本', '东京', '東京', '大阪'],
-        'KR' => ['KR', 'Korea', '韩国', '首尔'],
-        'SG' => ['SG', 'Singapore', '新加坡', '狮城'],
-        'US' => ['US', 'USA', 'United States', '美国', '洛杉矶', '硅谷', '西雅图', '纽约'],
-        'CA' => ['CA', 'Canada', '加拿大'],
-        'GB' => ['GB', 'UK', 'United Kingdom', '英国', '伦敦'],
-        'DE' => ['DE', 'Germany', '德国', '法兰克福'],
-        'FR' => ['FR', 'France', '法国', '巴黎'],
-        'NL' => ['NL', 'Netherlands', '荷兰', '阿姆斯特丹'],
-        'AU' => ['AU', 'Australia', '澳大利亚', '悉尼'],
-        'IN' => ['IN', 'India', '印度'],
-    ];
-
     public function build(User $user): array
     {
         $now = time();
@@ -68,6 +51,7 @@ class ClientBootstrapService
                 'message' => self::statusMessage($status),
             ],
             'nodes' => $this->nodesFor($user),
+            'scenarios' => ScenarioRoutingService::bootstrapMetadata(),
             'announcements' => $this->announcements(),
             'service' => $this->serviceStatus($now),
         ];
@@ -118,33 +102,7 @@ class ClientBootstrapService
 
     public static function parseRegion(?string $region, ?array $tags, string $name): ?string
     {
-        if ($region !== null && trim($region) !== '') {
-            return trim($region);
-        }
-        foreach ($tags ?? [] as $tag) {
-            if (!is_string($tag)) {
-                continue;
-            }
-            if (preg_match('/^(?:region|地区)\s*[:：]\s*(.+)$/iu', trim($tag), $m)) {
-                return trim($m[1]);
-            }
-        }
-        $haystacks = array_merge(array_filter($tags ?? [], 'is_string'), [$name]);
-        foreach (self::REGION_KEYWORDS as $code => $keywords) {
-            foreach ($keywords as $keyword) {
-                foreach ($haystacks as $haystack) {
-                    if (preg_match('/^[A-Z]{2,3}$/', $keyword)) {
-                        // Short codes must stand alone so e.g. "BUSINESS" is not US.
-                        if (preg_match('/(?<![A-Za-z])' . $keyword . '(?![A-Za-z])/', $haystack)) {
-                            return $code;
-                        }
-                    } elseif (mb_stripos($haystack, $keyword) !== false) {
-                        return $code;
-                    }
-                }
-            }
-        }
-        return null;
+        return ScenarioRoutingService::regionCode($region, $tags, $name);
     }
 
     /**

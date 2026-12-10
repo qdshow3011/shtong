@@ -3,6 +3,7 @@
 namespace App\Protocols;
 
 use App\Models\Server;
+use App\Services\ScenarioRoutingService;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Yaml\Yaml;
 use App\Support\AbstractProtocol;
@@ -93,6 +94,7 @@ class Clash extends AbstractProtocol
         });
         $config['proxy-groups'] = array_values($config['proxy-groups']);
 
+        $config = ScenarioRoutingService::applyToClashConfig($config, $servers);
         $config = $this->buildRules($config);
 
 

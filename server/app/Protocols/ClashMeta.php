@@ -3,6 +3,7 @@
 namespace App\Protocols;
 
 use App\Models\Server;
+use App\Services\ScenarioRoutingService;
 use App\Utils\Helper;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Yaml\Yaml;
@@ -222,6 +223,7 @@ class ClashMeta extends AbstractProtocol
             return $group['proxies'];
         });
         $config['proxy-groups'] = array_values($config['proxy-groups']);
+        $config = ScenarioRoutingService::applyToClashConfig($config, $servers);
         $config = $this->buildRules($config);
 
         $yaml = Yaml::dump($config, 2, 4, Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE);
