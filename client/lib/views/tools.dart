@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:shtong/common/common.dart';
 import 'package:shtong/enum/enum.dart';
 import 'package:shtong/features/quick_connect/feature_hub.dart';
@@ -34,6 +36,17 @@ class _ToolViewState extends ConsumerState<ToolsView> {
   void initState() {
     super.initState();
     _controller = sheetScrollController(context);
+    unawaited(_refreshAi());
+  }
+
+  Future<void> _refreshAi() async {
+    await ref.read(xboardProvider.notifier).init();
+    if (mounted && ref.read(xboardProvider).authed) {
+      await ref
+          .read(xboardProvider.notifier)
+          .refreshAiOverview()
+          .catchError((Object _) {});
+    }
   }
 
   @override
@@ -97,10 +110,11 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         },
       ),
       _getSettingList(),
+      const _AiSettingsSection(),
       _getOtherList(developerMode),
     ];
     return Scaffold(
-      title: context.appLocalizations.featureHub,
+      title: context.appLocalizations.navSystemSettings,
       body: Builder(
         builder: (context) => PrismListView(
           key: toolsStoreKey,
@@ -289,6 +303,79 @@ class _DeveloperItem extends StatelessWidget {
       leading: const GlyphIcon(AppGlyphs.cpu),
       title: Text(context.appLocalizations.developerMode),
       widget: const DeveloperView(),
+    );
+  }
+}
+
+class _AiSettingsSection extends ConsumerWidget {
+  const _AiSettingsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.appLocalizations;
+    final overview = ref.watch(
+      xboardProvider.select((state) => state.aiOverview),
+    );
+    void toAi() =>
+        ref.read(currentPageLabelProvider.notifier).toPage(PageLabel.ai);
+    final entitlement = overview?.entitlement;
+    return generateSection(
+      title: l10n.aiSettingsSection,
+      items: [
+        DecorationListItem(
+          leading: const GlyphIcon(AppGlyphs.sparkle),
+          title: Text(l10n.aiSettingBaseUrl),
+          subtitle: Text(
+            overview == null || overview.aiBaseUrl.isEmpty
+                ? '-'
+                : overview.aiBaseUrl,
+          ),
+          onPressed: toAi,
+        ),
+        DecorationListItem(
+          leading: const GlyphIcon(AppGlyphs.sparkle),
+          title: Text(l10n.aiSettingDefaultModel),
+          subtitle: Text(
+            overview == null || overview.chatModels.isEmpty
+                ? '-'
+                : overview.chatModels.first.id,
+          ),
+          onPressed: toAi,
+        ),
+        DecorationListItem(
+          leading: const GlyphIcon(AppGlyphs.sparkle),
+          title: Text(l10n.aiSettingCatalog),
+          trailing: Text('${overview?.chatModels.length ?? 0}'),
+          onPressed: toAi,
+        ),
+        DecorationListItem(
+          leading: const GlyphIcon(AppGlyphs.key),
+          title: Text(l10n.aiSettingKeys),
+          trailing: Text(
+            entitlement == null || entitlement.keyLimit <= 0
+                ? '${overview?.keys.length ?? 0}'
+                : '${overview?.keys.length ?? 0} / ${entitlement.keyLimit}',
+          ),
+          onPressed: toAi,
+        ),
+        DecorationListItem(
+          leading: const GlyphIcon(AppGlyphs.sparkle),
+          title: Text(l10n.aiSettingUsage),
+          subtitle: Text(
+            entitlement == null
+                ? '-'
+                : '${l10n.aiRemaining} '
+                      '${formatCnyCents(entitlement.remainingCents)}'
+                      ' / ${formatCnyCents(entitlement.totalCents)}',
+          ),
+          onPressed: toAi,
+        ),
+        DecorationListItem(
+          leading: const GlyphIcon(AppGlyphs.copy),
+          title: Text(l10n.aiSettingOneClick),
+          onPressed: toAi,
+        ),
+      ],
     );
   }
 }

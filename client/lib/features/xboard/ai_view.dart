@@ -169,7 +169,7 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
     final state = ref.watch(xboardProvider);
     final l10n = context.appLocalizations;
     return Scaffold(
-      title: l10n.aiModels,
+      title: l10n.navSelectModel,
       iconActions: [
         if (state.authed)
           IconButtonData(
@@ -195,7 +195,7 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
       ),
       children: [
         generateSection(
-          title: l10n.aiModels,
+          title: l10n.navSelectModel,
           items: [
             DecorationListItem(
               leading: const GlyphIcon(AppGlyphs.sparkle),
@@ -208,7 +208,7 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
               onPressed: () {
                 ref
                     .read(currentPageLabelProvider.notifier)
-                    .toPage(PageLabel.account);
+                    .toPage(PageLabel.tools);
               },
             ),
           ],
@@ -243,11 +243,57 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
           ),
         if (overview != null) ...[
           _quotaSection(context, state, overview),
+          _sectionHeader(l10n.aiSectionModelSelect),
           ..._modelSections(context, overview),
           _chatSection(context, overview),
+          _sectionHeader(l10n.aiSectionModelApps),
           _keysSection(context, overview),
+          _sectionHeader(l10n.aiSectionOneClick),
+          _oneClickSection(context, overview),
           _usageSection(context, overview),
         ],
+      ],
+    );
+  }
+
+  Widget _sectionHeader(String title) {
+    return generateSection(
+      title: title,
+      items: [DecorationListItem(title: Text(title))],
+    );
+  }
+
+  Widget _oneClickSection(BuildContext context, XboardAiOverview overview) {
+    final l10n = context.appLocalizations;
+    final model = _modelId(overview) ?? '';
+    final apiKey = _createdKey?.secret ?? 'bh-sk-...';
+    return generateSection(
+      title: l10n.aiSectionOneClick,
+      items: [
+        DecorationListItem(
+          leading: const GlyphIcon(AppGlyphs.info),
+          title: Text(l10n.aiOneClickDesc),
+          subtitle: Text(
+            '${l10n.aiBaseUrl}: ${overview.aiBaseUrl}\n'
+            '${l10n.aiDefaultModel}: $model',
+          ),
+        ),
+        for (final template in aiOneClickTemplates)
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.copy),
+            title: Text(template),
+            trailing: Text(l10n.aiCopyConfig),
+            onPressed: () => unawaited(
+              dialogs.copy(
+                aiOneClickConfig(
+                  template,
+                  baseUrl: overview.aiBaseUrl,
+                  apiKey: apiKey,
+                  model: model,
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -574,4 +620,61 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
       ],
     );
   }
+}
+
+const aiOneClickTemplates = [
+  'Cherry Studio',
+  'Cursor',
+  'Cline',
+  'Continue',
+  'Dify',
+  'OpenWebUI',
+  'OpenAI Compatible / Env',
+];
+
+String aiOneClickConfig(
+  String template, {
+  required String baseUrl,
+  required String apiKey,
+  required String model,
+}) {
+  return switch (template) {
+    'Cherry Studio' =>
+      '{\n'
+          '  "name": "BestHubs",\n'
+          '  "type": "openai",\n'
+          '  "apiKey": "$apiKey",\n'
+          '  "apiHost": "$baseUrl",\n'
+          '  "models": ["$model"]\n'
+          '}',
+    'Cursor' =>
+      'OpenAI API Key: $apiKey\n'
+          'Override OpenAI Base URL: $baseUrl\n'
+          'Model: $model',
+    'Cline' =>
+      'API Provider: OpenAI Compatible\n'
+          'Base URL: $baseUrl\n'
+          'API Key: $apiKey\n'
+          'Model ID: $model',
+    'Continue' =>
+      'models:\n'
+          '  - name: BestHubs\n'
+          '    provider: openai\n'
+          '    model: $model\n'
+          '    apiBase: $baseUrl\n'
+          '    apiKey: $apiKey',
+    'Dify' =>
+      'Provider: OpenAI-API-compatible\n'
+          'API Key: $apiKey\n'
+          'API endpoint URL: $baseUrl\n'
+          'Model name: $model',
+    'OpenWebUI' =>
+      'OPENAI_API_BASE_URL=$baseUrl\n'
+          'OPENAI_API_KEY=$apiKey\n'
+          'Model: $model',
+    _ =>
+      'OPENAI_BASE_URL=$baseUrl\n'
+          'OPENAI_API_KEY=$apiKey\n'
+          'OPENAI_MODEL=$model',
+  };
 }

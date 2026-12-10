@@ -79,7 +79,7 @@ Route::get('/', function () {
     ]);
 });
 
-foreach (['dashboard', 'login', 'register', 'forgetpassword', 'plan', 'order', 'node', 'traffic', 'invite', 'knowledge', 'ticket', 'profile', 'recharge', 'balance'] as $path) {
+foreach (['dashboard', 'login', 'register', 'forgetpassword', 'plan', 'order', 'node', 'traffic', 'invite', 'knowledge', 'ticket', 'profile', 'recharge', 'balance', 'ai'] as $path) {
     Route::get('/' . $path, $dashboard);
     Route::get('/' . $path . '/{any}', $dashboard)->where('any', '.*');
 }
@@ -107,6 +107,12 @@ Route::get('/' . admin_setting('secure_path', admin_setting('frontend_admin_path
 
 Route::get('/' . admin_setting('secure_path', admin_setting('frontend_admin_path', hash('crc32b', config('app.key')))) . '/balance-management', function () {
     return view('admin-balance', [
+        'secure_path' => admin_setting('secure_path', admin_setting('frontend_admin_path', hash('crc32b', config('app.key'))))
+    ]);
+});
+
+Route::get('/' . admin_setting('secure_path', admin_setting('frontend_admin_path', hash('crc32b', config('app.key')))) . '/ai-management', function () {
+    return view('admin-ai', [
         'secure_path' => admin_setting('secure_path', admin_setting('frontend_admin_path', hash('crc32b', config('app.key'))))
     ]);
 });

@@ -5206,4 +5206,53 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aiContextLength => 'Context';
+
+  @override
+  String get navLinkVpn => 'Conectar VPN';
+
+  @override
+  String get navNodeConfig => 'Ajustes de nodos';
+
+  @override
+  String get navSelectModel => 'Elegir modelo';
+
+  @override
+  String get navSystemSettings => 'Ajustes del sistema';
+
+  @override
+  String get aiSectionModelSelect => '1. Choose a model';
+
+  @override
+  String get aiSectionModelApps => '2. Model apps';
+
+  @override
+  String get aiSectionOneClick => '3. One-click setup';
+
+  @override
+  String get aiOneClickDesc =>
+      'Copy a template and paste it into the app. Without a newly created key a placeholder is used; replace it with your app key.';
+
+  @override
+  String get aiDefaultModel => 'Default model';
+
+  @override
+  String get aiSettingsSection => 'AI settings';
+
+  @override
+  String get aiSettingBaseUrl => 'AI base URL';
+
+  @override
+  String get aiSettingDefaultModel => 'AI default model';
+
+  @override
+  String get aiSettingCatalog => 'AI model catalog';
+
+  @override
+  String get aiSettingKeys => 'AI app keys';
+
+  @override
+  String get aiSettingUsage => 'AI usage and quota';
+
+  @override
+  String get aiSettingOneClick => 'AI one-click setup';
 }

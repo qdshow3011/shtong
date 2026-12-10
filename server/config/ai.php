@@ -1,24 +1,45 @@
 <?php
 
+// 非密钥配置优先读后台 admin_setting（AI系统配置页保存），无保存值时回退环境变量。
+// 启动早期（配置加载阶段）admin_setting 可能不可用，失败静默回退 env，不阻断启动。
+$aiSetting = function (string $key, $default) {
+    try {
+        if (function_exists('admin_setting')) {
+            $value = admin_setting($key);
+            if ($value !== null && $value !== '') {
+                return $value;
+            }
+        }
+    } catch (\Throwable) {
+    }
+    return $default;
+};
+
+$aiAliases = $aiSetting('ai_aliases', null);
+if (is_string($aiAliases)) {
+    $decoded = json_decode($aiAliases, true);
+    $aiAliases = is_array($decoded) ? $decoded : null;
+}
+
 return [
-    // OpenRouter 真实密钥仅从环境变量读取，绝不下发客户端
+    // OpenRouter 真实密钥仅从环境变量读取，绝不下发客户端、绝不进后台配置
     'openrouter_api_key' => env('OPENROUTER_API_KEY'),
-    'openrouter_base_url' => env('OPENROUTER_BASE_URL', 'https://openrouter.ai/api/v1'),
+    'openrouter_base_url' => $aiSetting('ai_openrouter_base_url', env('OPENROUTER_BASE_URL', 'https://openrouter.ai/api/v1')),
     // 人民币内部结算汇率：1 credit 折合人民币元，含充值费用与安全余量，月初确定
-    'cny_per_credit' => (float) env('AI_CNY_PER_CREDIT', 7.60),
+    'cny_per_credit' => (float) $aiSetting('ai_cny_per_credit', env('AI_CNY_PER_CREDIT', 7.60)),
     // 全站月度 AI 成本熔断上限（人民币分），0 表示不限制
-    'monthly_cap_cents' => (int) env('AI_MONTHLY_CAP_CENTS', 0),
+    'monthly_cap_cents' => (int) $aiSetting('ai_monthly_cap_cents', env('AI_MONTHLY_CAP_CENTS', 0)),
     // 对外展示的 AI 接口 Base URL
-    'base_url' => env('AI_BASE_URL', 'https://aaa.getbesthubs.com/v1'),
+    'base_url' => $aiSetting('ai_base_url', env('AI_BASE_URL', 'https://aaa.getbesthubs.com/v1')),
     // 预留估算：请求未指定 max_tokens 时的保守输出上限
-    'default_max_output_tokens' => (int) env('AI_DEFAULT_MAX_OUTPUT_TOKENS', 2048),
+    'default_max_output_tokens' => (int) $aiSetting('ai_default_max_output_tokens', env('AI_DEFAULT_MAX_OUTPUT_TOKENS', 2048)),
     // 模型价格未知时的默认预留（人民币分）
-    'default_reserve_cents' => (int) env('AI_DEFAULT_RESERVE_CENTS', 50),
+    'default_reserve_cents' => (int) $aiSetting('ai_default_reserve_cents', env('AI_DEFAULT_RESERVE_CENTS', 50)),
     // 稳定别名 -> 目录模型 ID（同步后按目录校验，目录缺失时别名不可用）
-    'aliases' => [
+    'aliases' => array_merge([
         'besthubs/fast' => env('AI_ALIAS_FAST', 'openai/gpt-6-luna'),
         'besthubs/balanced' => env('AI_ALIAS_BALANCED', 'anthropic/claude-sonnet-5.5'),
         'besthubs/coding' => env('AI_ALIAS_CODING', 'anthropic/claude-sonnet-5.5'),
         'besthubs/flagship' => env('AI_ALIAS_FLAGSHIP', 'openai/gpt-6.2-sol'),
-    ],
+    ], is_array($aiAliases) ? $aiAliases : []),
 ];

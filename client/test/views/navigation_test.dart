@@ -36,17 +36,19 @@ void main() {
       if (item.modes.contains(mode)) item.label,
   ];
 
-  test('the desktop sidebar keeps connections right after proxies', () {
+  test('the main menu is the four fixed entries on desktop and mobile', () {
     for (final capturing in [false, true]) {
-      expect(labelsFor(NavigationItemMode.desktop, capturing: capturing), [
-        PageLabel.dashboard,
-        PageLabel.proxies,
-        PageLabel.requests,
-        PageLabel.profiles,
-        PageLabel.tools,
-        PageLabel.ai,
-        PageLabel.account,
-      ]);
+      for (final mode in [
+        NavigationItemMode.desktop,
+        NavigationItemMode.mobile,
+      ]) {
+        expect(labelsFor(mode, capturing: capturing), [
+          PageLabel.dashboard,
+          PageLabel.proxies,
+          PageLabel.ai,
+          PageLabel.tools,
+        ], reason: '$mode capturing=$capturing');
+      }
     }
   });
 
@@ -60,33 +62,11 @@ void main() {
     }
   });
 
-  test('requests leaves the tools list for the mobile bar only while HTTP '
-      'is captured', () {
-    expect(labelsFor(NavigationItemMode.mobile), [
-      PageLabel.dashboard,
-      PageLabel.proxies,
-      PageLabel.profiles,
-      PageLabel.tools,
-      PageLabel.ai,
-      PageLabel.account,
-    ]);
+  test('requests and resources stay reachable from the tools list', () {
+    expect(labelsFor(NavigationItemMode.moreFull), [PageLabel.requests]);
     expect(
-      labelsFor(NavigationItemMode.moreFull),
-      contains(PageLabel.requests),
-    );
-
-    expect(labelsFor(NavigationItemMode.mobile, capturing: true), [
-      PageLabel.dashboard,
-      PageLabel.proxies,
-      PageLabel.requests,
-      PageLabel.profiles,
-      PageLabel.tools,
-      PageLabel.ai,
-      PageLabel.account,
-    ]);
-    expect(
-      labelsFor(NavigationItemMode.moreFull, capturing: true),
-      isNot(contains(PageLabel.requests)),
+      labelsFor(NavigationItemMode.more),
+      containsAll([PageLabel.resources, PageLabel.logs]),
     );
   });
 }

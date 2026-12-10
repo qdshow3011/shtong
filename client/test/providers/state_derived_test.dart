@@ -368,10 +368,12 @@ void main() {
         .read(viewSizeProvider.notifier)
         .update((_) => Size(maxMobileWidth.toDouble(), 800));
     final mobile = container.read(currentNavigationItemsStateProvider).value;
-    expect(
-      mobile.map((item) => item.label),
-      containsAll([PageLabel.dashboard, PageLabel.profiles, PageLabel.tools]),
-    );
+    expect(mobile.map((item) => item.label), [
+      PageLabel.dashboard,
+      PageLabel.proxies,
+      PageLabel.ai,
+      PageLabel.tools,
+    ]);
     expect(
       mobile.map((item) => item.label),
       isNot(contains(PageLabel.requests)),
@@ -388,17 +390,22 @@ void main() {
     expect(desktop.currentIndex, greaterThan(0));
     expect(
       desktop.navigationItems[desktop.currentIndex].label,
-      PageLabel.requests,
+      PageLabel.proxies,
     );
 
     container
         .read(currentPageLabelProvider.notifier)
         .toPage(PageLabel.resources);
-    expect(container.read(navigationStateProvider).currentIndex, 0);
+    expect(
+      container
+          .read(navigationStateProvider)
+          .navigationItems[container.read(navigationStateProvider).currentIndex]
+          .label,
+      PageLabel.proxies,
+    );
   });
 
-  test('requests joins the mobile bar only while HTTP is captured, and '
-      'stays in the desktop sidebar either way', () {
+  test('requests stays in the tools list and shows under node settings', () {
     container
         .read(currentPageLabelProvider.notifier)
         .toPage(PageLabel.requests);
@@ -423,7 +430,7 @@ void main() {
               ),
             );
         final reason = 'decrypting: $enable, capturing: $capture';
-        final joinsBar = rsFeature && enable && capture;
+        const joinsBar = false;
 
         container
             .read(viewSizeProvider.notifier)
@@ -432,17 +439,17 @@ void main() {
         expect(tools().contains(PageLabel.requests), !joinsBar, reason: reason);
         expect(
           container.read(shownPageLabelProvider),
-          joinsBar ? PageLabel.requests : bar().first,
+          PageLabel.proxies,
           reason: reason,
         );
 
         container
             .read(viewSizeProvider.notifier)
             .update((_) => const Size(1200, 800));
-        expect(bar(), contains(PageLabel.requests), reason: reason);
+        expect(bar(), isNot(contains(PageLabel.requests)), reason: reason);
         expect(
           container.read(shownPageLabelProvider),
-          PageLabel.requests,
+          PageLabel.proxies,
           reason: reason,
         );
       }

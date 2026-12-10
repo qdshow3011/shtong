@@ -8,11 +8,11 @@ extension PageLabelL10n on PageLabel {
   String get label {
     final appLocalizations = currentAppLocalizations;
     return switch (this) {
-      PageLabel.dashboard => appLocalizations.quickConnect,
-      PageLabel.proxies => appLocalizations.xboardNodes,
+      PageLabel.dashboard => appLocalizations.navLinkVpn,
+      PageLabel.proxies => appLocalizations.navNodeConfig,
       PageLabel.profiles => appLocalizations.profiles,
-      PageLabel.tools => appLocalizations.featureHub,
-      PageLabel.ai => appLocalizations.aiModels,
+      PageLabel.tools => appLocalizations.navSystemSettings,
+      PageLabel.ai => appLocalizations.navSelectModel,
       PageLabel.account => appLocalizations.xboardAccount,
       PageLabel.logs => appLocalizations.logs,
       PageLabel.requests => appLocalizations.requests,

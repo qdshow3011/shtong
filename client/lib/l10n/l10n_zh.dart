@@ -4873,4 +4873,52 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiContextLength => '上下文';
+
+  @override
+  String get navLinkVpn => '链接VPN';
+
+  @override
+  String get navNodeConfig => '节点配置';
+
+  @override
+  String get navSelectModel => '选择大模型';
+
+  @override
+  String get navSystemSettings => '系统设置';
+
+  @override
+  String get aiSectionModelSelect => '1. 模型选择';
+
+  @override
+  String get aiSectionModelApps => '2. 模型应用';
+
+  @override
+  String get aiSectionOneClick => '3. 一键配置';
+
+  @override
+  String get aiOneClickDesc => '选择应用复制配置文本，粘贴到对应软件即可；未新建密钥时使用占位符，请替换为你的应用密钥。';
+
+  @override
+  String get aiDefaultModel => '默认模型';
+
+  @override
+  String get aiSettingsSection => 'AI配置';
+
+  @override
+  String get aiSettingBaseUrl => 'AI接口地址';
+
+  @override
+  String get aiSettingDefaultModel => 'AI默认模型';
+
+  @override
+  String get aiSettingCatalog => 'AI模型目录';
+
+  @override
+  String get aiSettingKeys => 'AI应用密钥';
+
+  @override
+  String get aiSettingUsage => 'AI用量与额度';
+
+  @override
+  String get aiSettingOneClick => 'AI一键配置';
 }

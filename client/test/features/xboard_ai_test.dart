@@ -363,4 +363,33 @@ void main() {
       expect(find.text('VPN流量'), findsOneWidget);
     });
   });
+
+  test('one-click templates carry base url, key and model', () {
+    expect(
+      aiOneClickTemplates,
+      containsAll([
+        'Cherry Studio',
+        'Cursor',
+        'Cline',
+        'Continue',
+        'Dify',
+        'OpenWebUI',
+      ]),
+    );
+    for (final template in aiOneClickTemplates) {
+      final config = aiOneClickConfig(
+        template,
+        baseUrl: 'https://aaa.getbesthubs.com/v1',
+        apiKey: 'bh-sk-test',
+        model: 'openai/gpt-x',
+      );
+      expect(
+        config,
+        contains('https://aaa.getbesthubs.com/v1'),
+        reason: template,
+      );
+      expect(config, contains('bh-sk-test'), reason: template);
+      expect(config, contains('openai/gpt-x'), reason: template);
+    }
+  });
 }

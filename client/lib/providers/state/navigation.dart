@@ -49,6 +49,18 @@ PageLabel shownPageLabelOf(
       navigationItems.any((item) => item.label == pageLabel)) {
     return pageLabel;
   }
+  final parent = switch (pageLabel) {
+    PageLabel.profiles ||
+    PageLabel.requests ||
+    PageLabel.resources ||
+    PageLabel.logs ||
+    PageLabel.dns => PageLabel.proxies,
+    PageLabel.account => PageLabel.tools,
+    _ => null,
+  };
+  if (parent != null && navigationItems.any((item) => item.label == parent)) {
+    return parent;
+  }
   return navigationItems.first.label;
 }
 

@@ -43,11 +43,13 @@
   // 间距/按钮/主题色）与一级菜单页面（如我的订单）对齐，两页内容各按其功能。
   var PAGES={
     recharge:{label:'我的充值',path:'/recharge'},
-    balance:{label:'我的余额',path:'/balance'}
+    balance:{label:'我的余额',path:'/balance'},
+    ai:{label:'AI大模型',path:'/ai'}
   };
   var ICONS={
     recharge:'<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
-    balance:'<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5A6 6 0 1 1 9 15"/><path d="M9 6.5v5M7.2 8h3.6"/></svg>'
+    balance:'<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5A6 6 0 1 1 9 15"/><path d="M9 6.5v5M7.2 8h3.6"/></svg>',
+    ai:'<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 7V4M14 7V4M10 20v-3M14 20v-3M7 10H4M7 14H4M20 10h-3M20 14h-3"/></svg>'
   };
   var activePage=null, pendingPage=null, container=null, pollTimer=null;
   // 付款回跳参数（KEpay 回跳带 trade_status/out_trade_no）：落地即确认到账并明确提示
@@ -449,6 +451,305 @@
     load();
     return el;
   }
+  function copyText(text,btn){
+    function done(){if(btn){var old=btn.textContent;btn.textContent='已复制';setTimeout(function(){btn.textContent=old;},1500);}}
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){fallback();});
+    }else fallback();
+    function fallback(){
+      var ta=document.createElement('textarea');
+      ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();
+      try{document.execCommand('copy');done();}catch(e){alert('复制失败，请手动复制');}
+      document.body.removeChild(ta);
+    }
+  }
+  function buildAi(){
+    var el=document.createElement('div');
+    el.setAttribute('data-bh-embed','ai');
+    el.className='bh-page';
+    el.innerHTML=styleBlock(primaryColor())
+      +'<style>.bh-grid{display:flex;gap:32px;flex-wrap:wrap}.bh-stat-num{font-size:18px;font-weight:600}.bh-mono{font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}.bh-code{width:100%;box-sizing:border-box;min-height:180px;padding:12px;border:1px solid var(--n-border-color,#d9d9d9);border-radius:6px;background:transparent;color:inherit;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.6}.bh-select{min-height:34px;padding:6px 12px;border:1px solid var(--n-border-color,#d9d9d9);border-radius:6px;background:transparent;color:inherit;font-size:14px}.bh-form-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}.bh-form-row>div{flex:1;min-width:180px}.bh-provider{font-size:14px;font-weight:600;margin:16px 0 8px}.bh-secret{display:none;margin-top:16px;padding:14px;border:1px solid #d97706;border-radius:6px}.bh-secret .bh-mono{font-size:14px;margin:8px 0}</style>'
+      +'<div class="bh-wrap"><h2 class="bh-title">AI大模型</h2>'
+      +'<div class="bh-notice"></div>'
+      +'<div class="bh-card" id="bh-ai-noent" style="display:none"><h3 class="bh-card-title">尚未开通 AI 大模型权益</h3>'
+      +'<p class="bh-label">开通 AI单项或组合套餐后，即可使用模型、创建应用密钥并查看用量。所有金额以人民币计价。</p>'
+      +'<button id="bh-ai-goplan" class="bh-btn" style="min-width:120px">去选购套餐</button></div>'
+      +'<div class="bh-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">'
+      +'<h3 class="bh-card-title" style="margin:0">AI额度总览</h3>'
+      +'<button id="bh-ai-refresh" class="bh-btn" style="min-width:80px">刷新</button></div>'
+      +'<div class="bh-grid" style="margin-top:16px" id="bh-ai-overview"><div class="bh-empty">加载中…</div></div>'
+      +'<p class="bh-label" style="margin:16px 0 0">额度按人民币扣减；月额度按月清零，超额包保留到次月底。额度用完只停用 AI，不影响 VPN 连接。</p></div>'
+      +'<div class="bh-card"><h3 class="bh-card-title">模型选择</h3>'
+      +'<input id="bh-ai-search" class="bh-input" type="search" placeholder="搜索模型名称、模型ID或公司">'
+      +'<div id="bh-ai-models"><div class="bh-empty">模型目录加载中…</div></div></div>'
+      +'<div class="bh-card"><h3 class="bh-card-title">模型应用</h3>'
+      +'<p class="bh-label">Base URL（OpenAI 兼容接口）</p>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span id="bh-ai-baseurl" class="bh-mono">…</span>'
+      +'<button id="bh-ai-copybase" class="bh-btn bh-btn-sm">复制</button></div>'
+      +'<div class="bh-table-wrap" style="margin-top:16px"><table class="bh-table">'
+      +'<thead><tr><th>名称</th><th>密钥前缀</th><th>月子额度</th><th>本月已用</th><th>模型范围</th><th>状态</th><th>最近使用</th><th style="text-align:right">操作</th></tr></thead>'
+      +'<tbody id="bh-ai-keys"><tr><td colspan="8" class="bh-empty">加载中…</td></tr></tbody></table></div>'
+      +'<h3 class="bh-card-title" style="margin-top:24px">新建应用密钥</h3>'
+      +'<div class="bh-form-row"><div><p class="bh-label">应用名称</p><input id="bh-ai-keyname" class="bh-input" maxlength="64" placeholder="如 Cursor / Cherry Studio"></div>'
+      +'<div><p class="bh-label">月子额度（元，留空不限）</p><input id="bh-ai-keyquota" class="bh-input" type="number" min="0" step="0.01" placeholder="如 50"></div></div>'
+      +'<p class="bh-label" style="margin-top:16px">模型范围（可选，不选为全部模型；按住 Ctrl/Command 多选）</p>'
+      +'<select id="bh-ai-keymodels" class="bh-input" multiple size="6"></select>'
+      +'<button id="bh-ai-createkey" class="bh-btn" style="min-width:140px;margin-top:16px">创建密钥</button>'
+      +'<div class="bh-secret" id="bh-ai-secret"><strong>密钥只显示一次，请立即复制保存</strong>'
+      +'<div class="bh-mono" id="bh-ai-secret-text"></div>'
+      +'<button id="bh-ai-copysecret" class="bh-btn bh-btn-sm" style="margin-left:0">复制密钥</button></div></div>'
+      +'<div class="bh-card"><h3 class="bh-card-title">一键配置</h3>'
+      +'<div class="bh-form-row"><div><p class="bh-label">应用 / 软件</p><select id="bh-ai-app" class="bh-select" style="width:100%">'
+      +'<option value="cherry">Cherry Studio</option><option value="cursor">Cursor</option><option value="cline">Cline</option>'
+      +'<option value="continue">Continue</option><option value="dify">Dify</option><option value="openwebui">OpenWebUI</option>'
+      +'<option value="generic">通用（OpenAI 兼容）</option></select></div>'
+      +'<div><p class="bh-label">模型</p><select id="bh-ai-tplmodel" class="bh-select" style="width:100%"></select></div></div>'
+      +'<p class="bh-label" style="margin-top:16px">配置内容（新建密钥后自动填入明文；否则请把占位符替换为你的密钥）</p>'
+      +'<textarea id="bh-ai-config" class="bh-code" readonly></textarea>'
+      +'<button id="bh-ai-copyconfig" class="bh-btn" style="min-width:120px;margin-top:12px">复制配置</button></div>'
+      +'<div class="bh-card"><h3 class="bh-card-title">用量日志</h3>'
+      +'<div id="bh-ai-summary"><div class="bh-empty">加载中…</div></div>'
+      +'<div class="bh-table-wrap" style="margin-top:16px"><table class="bh-table">'
+      +'<thead><tr><th>时间</th><th>模型</th><th>接口</th><th>密钥ID</th><th>输入Token</th><th>输出Token</th><th>费用</th><th>状态</th></tr></thead>'
+      +'<tbody id="bh-ai-usage"><tr><td colspan="8" class="bh-empty">加载中…</td></tr></tbody></table></div>'
+      +'<div class="bh-pager" id="bh-ai-usage-pager"></div></div></div>';
+    var models=[],keys=[],baseUrl='',plainKey='',usagePage=1,usagePerPage=10,usageTotal=0;
+    el.querySelector('#bh-ai-goplan').onclick=function(){window.location.assign('/plan');};
+    if(!token()){
+      el.querySelector('#bh-ai-overview').innerHTML='<div class="bh-empty">请先登录</div>';
+      return el;
+    }
+    function stat(label,value){
+      return '<div><p class="bh-label">'+esc(label)+'</p><div class="bh-stat-num">'+esc(value)+'</div></div>';
+    }
+    function renderOverview(d){
+      var ent=d.entitlement;
+      el.querySelector('#bh-ai-noent').style.display=ent?'none':'block';
+      if(!ent){
+        el.querySelector('#bh-ai-overview').innerHTML='<div class="bh-empty">暂无 AI 权益</div>';
+        return;
+      }
+      var keyLimit=ent.key_limit==null?'不限':String(ent.key_limit);
+      el.querySelector('#bh-ai-overview').innerHTML=
+        stat('套餐',ent.plan_name||'-')
+        +stat('剩余额度',yuan(ent.remaining_cny_cents))
+        +stat('本月额度',yuan(ent.quota_cny_cents))
+        +stat('已用',yuan(ent.used_cny_cents))
+        +stat('预留',yuan(ent.reserved_cny_cents))
+        +stat('超额包',yuan(ent.extra_quota_cny_cents))
+        +stat('到期',ent.expires_at?fmtTime(ent.expires_at):'-')
+        +stat('并发',ent.concurrency==null?'不限':String(ent.concurrency))
+        +stat('RPM',ent.rpm==null?'不限':String(ent.rpm))
+        +stat('密钥数',keys.length+' / '+keyLimit);
+    }
+    function renderModels(){
+      var q=(el.querySelector('#bh-ai-search').value||'').trim().toLowerCase();
+      var list=models.filter(function(m){
+        if(!q)return true;
+        return ((m.name||'')+' '+(m.id||'')+' '+(m.provider||'')).toLowerCase().indexOf(q)>-1;
+      });
+      if(!list.length){el.querySelector('#bh-ai-models').innerHTML='<div class="bh-empty">暂无匹配模型</div>';return;}
+      var groups={},order=[];
+      list.forEach(function(m){
+        var p=m.provider||'其他';
+        if(!groups[p]){groups[p]=[];order.push(p);}
+        groups[p].push(m);
+      });
+      el.querySelector('#bh-ai-models').innerHTML=order.map(function(p){
+        var rows=groups[p].map(function(m){
+          var caps=(m.capabilities||[]).join(' / ');
+          return '<tr><td>'+esc(m.name||m.id)+'</td><td class="bh-mono">'+esc(m.id)+'</td>'
+            +'<td><span class="bh-tag">'+esc(m.kind||m.category||'chat')+'</span></td>'
+            +'<td>'+esc(m.context_length||'-')+'</td><td>'+esc(caps||'-')+'</td>'
+            +'<td style="text-align:right;white-space:nowrap"><button class="bh-btn bh-btn-sm" data-copy-model="'+esc(m.id)+'">复制ID</button>'
+            +'<button class="bh-btn bh-btn-sm" data-pick-model="'+esc(m.id)+'">选用</button></td></tr>';
+        }).join('');
+        return '<div class="bh-provider">'+esc(p)+'</div><div class="bh-table-wrap"><table class="bh-table">'
+          +'<thead><tr><th>模型</th><th>模型ID</th><th>类型</th><th>上下文</th><th>能力</th><th style="text-align:right">操作</th></tr></thead>'
+          +'<tbody>'+rows+'</tbody></table></div>';
+      }).join('');
+      el.querySelectorAll('[data-copy-model]').forEach(function(b){
+        b.onclick=function(){copyText(b.getAttribute('data-copy-model'),b);};
+      });
+      el.querySelectorAll('[data-pick-model]').forEach(function(b){
+        b.onclick=function(){
+          var sel=el.querySelector('#bh-ai-tplmodel');
+          sel.value=b.getAttribute('data-pick-model');
+          renderConfig();
+          el.querySelector('#bh-ai-config').scrollIntoView({behavior:'smooth',block:'center'});
+        };
+      });
+    }
+    function renderKeys(){
+      var rows=keys.map(function(k){
+        var scope=(k.allowed_models&&k.allowed_models.length)?k.allowed_models.join('、'):'全部模型';
+        var ops=(k.enabled
+          ?'<button class="bh-btn bh-btn-sm" data-key-disable="'+esc(k.id)+'">停用</button>'
+          :'<button class="bh-btn bh-btn-sm" data-key-enable="'+esc(k.id)+'">启用</button>')
+          +'<button class="bh-btn bh-btn-sm" data-key-delete="'+esc(k.id)+'">删除</button>';
+        return '<tr><td>'+esc(k.name)+'</td><td class="bh-mono">'+esc(k.key_prefix||'-')+'…</td>'
+          +'<td>'+(k.monthly_subquota_cny_cents==null?'不限':yuan(k.monthly_subquota_cny_cents))+'</td>'
+          +'<td>'+yuan(k.used_cny_cents)+'</td><td>'+esc(scope)+'</td>'
+          +'<td><span class="bh-tag'+(k.enabled?' bh-tag-paid':'')+'">'+(k.enabled?'启用':'停用')+'</span></td>'
+          +'<td>'+(k.last_used_at?fmtTime(k.last_used_at):'-')+'</td>'
+          +'<td style="text-align:right;white-space:nowrap">'+ops+'</td></tr>';
+      }).join('');
+      el.querySelector('#bh-ai-keys').innerHTML=rows||'<tr><td colspan="8" class="bh-empty">暂无应用密钥</td></tr>';
+      [['disable','停用'],['enable','启用'],['delete','删除']].forEach(function(pair){
+        el.querySelectorAll('[data-key-'+pair[0]+']').forEach(function(b){
+          b.onclick=function(){
+            if(pair[0]==='delete'&&!confirm('确定删除该密钥？删除后使用它的应用将立即失效。'))return;
+            api('/api/v1/user/ai/keys/'+encodeURIComponent(b.getAttribute('data-key-'+pair[0]))+'/'+pair[0],{method:'POST'})
+              .then(function(){loadOverview();})
+              .catch(function(e){alert((e&&e.message)||(pair[1]+'失败'));});
+          };
+        });
+      });
+    }
+    function renderSummary(summary){
+      var s=summary||{};
+      function table(title,rows,nameKey){
+        var body=(rows||[]).map(function(r){
+          return '<tr><td>'+esc(r[nameKey]||'-')+'</td><td>'+esc(r.request_count||0)+'</td><td>'+yuan(r.cost_cny_cents)+'</td></tr>';
+        }).join('');
+        return '<div style="flex:1;min-width:260px"><p class="bh-label">'+esc(title)+'</p><div class="bh-table-wrap"><table class="bh-table">'
+          +'<thead><tr><th>名称</th><th>请求数</th><th>费用</th></tr></thead><tbody>'
+          +(body||'<tr><td colspan="3" class="bh-empty">本月暂无用量</td></tr>')+'</tbody></table></div></div>';
+      }
+      el.querySelector('#bh-ai-summary').innerHTML=
+        '<div class="bh-grid" style="margin-bottom:16px">'
+        +stat('本月费用',yuan(s.month_cost_cny_cents))
+        +stat('本月请求',String(s.request_count||0))
+        +stat('输入Token',String(s.month_prompt_tokens||0))
+        +stat('输出Token',String(s.month_completion_tokens||0))+'</div>'
+        +'<div style="display:flex;gap:24px;flex-wrap:wrap">'
+        +table('按模型汇总',s.by_model,'model')
+        +table('按密钥汇总',s.by_key,'key_name')+'</div>';
+    }
+    function renderConfig(){
+      var app=el.querySelector('#bh-ai-app').value;
+      var model=el.querySelector('#bh-ai-tplmodel').value||'besthubs/balanced';
+      var key=plainKey||'bh-sk-请替换为你的密钥';
+      var base=baseUrl||'https://aaa.getbesthubs.com/v1';
+      var text='';
+      if(app==='cherry'){
+        text=JSON.stringify({name:'BestHubs',type:'openai',apiKey:key,apiHost:base,models:[{id:model,name:model}]},null,2)
+          +'\n\n在 Cherry Studio「设置 → 模型服务」新增 OpenAI 兼容服务商，填入以上 API 地址、密钥与模型ID。';
+      }else if(app==='cursor'){
+        text='Cursor → Settings → Models\n'
+          +'OpenAI API Key: '+key+'\n'
+          +'Override OpenAI Base URL: '+base+'\n'
+          +'Add model: '+model+'\n'
+          +'保存后在模型列表中启用该模型。';
+      }else if(app==='cline'){
+        text=JSON.stringify({apiProvider:'openai',openAiBaseUrl:base,openAiApiKey:key,openAiModelId:model},null,2)
+          +'\n\n在 Cline 设置中选择 OpenAI Compatible，填入以上 Base URL、密钥与模型ID。';
+      }else if(app==='continue'){
+        text='name: BestHubs\nversion: 1.0.0\nschema: v1\nmodels:\n'
+          +'  - name: '+model+'\n    provider: openai\n    model: '+model+'\n'
+          +'    apiBase: '+base+'\n    apiKey: '+key+'\n';
+      }else if(app==='dify'){
+        text='Dify → 设置 → 模型供应商 → OpenAI-API-compatible\n'
+          +'Endpoint URL: '+base+'\nAPI Key: '+key+'\nModel: '+model+'\n'
+          +'保存后在应用中选择该模型。';
+      }else if(app==='openwebui'){
+        text='OPENAI_API_BASE_URL='+base+'\nOPENAI_API_KEY='+key+'\n'
+          +'# 在 OpenWebUI「设置 → 外部连接」填入以上地址与密钥，模型选择 '+model;
+      }else{
+        text='OPENAI_BASE_URL='+base+'\nOPENAI_API_KEY='+key+'\nOPENAI_MODEL='+model+'\n\n'
+          +'curl '+base+'/chat/completions \\\n'
+          +'  -H "Authorization: Bearer '+key+'" \\\n'
+          +'  -H "Content-Type: application/json" \\\n'
+          +'  -d \'{"model":"'+model+'","messages":[{"role":"user","content":"你好"}]}\'';
+      }
+      el.querySelector('#bh-ai-config').value=text;
+    }
+    function loadOverview(){
+      return api('/api/v1/user/ai/overview').then(function(r){
+        var d=(r&&r.data)||{};
+        models=d.models||[]; keys=d.keys||[]; baseUrl=d.ai_base_url||'';
+        el.querySelector('#bh-ai-baseurl').textContent=baseUrl||'-';
+        renderOverview(d);
+        renderModels();
+        renderKeys();
+        renderSummary(d.usage_summary);
+        var keyModels=el.querySelector('#bh-ai-keymodels');
+        keyModels.innerHTML=models.map(function(m){
+          return '<option value="'+esc(m.id)+'">'+esc((m.provider||'')+' · '+(m.name||m.id))+'</option>';
+        }).join('');
+        var tpl=el.querySelector('#bh-ai-tplmodel');
+        var prev=tpl.value;
+        tpl.innerHTML=models.map(function(m){
+          return '<option value="'+esc(m.id)+'">'+esc((m.provider||'')+' · '+(m.name||m.id))+'</option>';
+        }).join('');
+        if(prev&&models.some(function(m){return m.id===prev;}))tpl.value=prev;
+        renderConfig();
+      }).catch(function(e){
+        el.querySelector('#bh-ai-overview').innerHTML='<div class="bh-empty">加载失败：'+esc((e&&e.message)||'请刷新重试')+'</div>';
+      });
+    }
+    function loadUsage(){
+      return api('/api/v1/user/ai/usage?page='+usagePage+'&per_page='+usagePerPage).then(function(r){
+        var d=(r&&r.data)||{}; usageTotal=d.total||0;
+        var rows=(d.data||[]).map(function(u){
+          return '<tr><td>'+fmtTime(u.created_at)+'</td><td class="bh-mono">'+esc(u.model_id||'-')+'</td>'
+            +'<td>'+esc(u.endpoint||'-')+'</td><td>'+esc(u.ai_key_id||'内置')+'</td>'
+            +'<td>'+esc(u.prompt_tokens||0)+'</td><td>'+esc(u.completion_tokens||0)+'</td>'
+            +'<td>'+yuan(u.cost_cents)+'</td><td>'+esc(u.status||'-')+'</td></tr>';
+        }).join('');
+        el.querySelector('#bh-ai-usage').innerHTML=rows||'<tr><td colspan="8" class="bh-empty">暂无用量记录</td></tr>';
+        var pages=Math.max(1,Math.ceil(usageTotal/usagePerPage));
+        el.querySelector('#bh-ai-usage-pager').innerHTML='<span>共 '+usageTotal+' 条</span>'
+          +'<button class="bh-btn bh-btn-sm" id="bh-ai-uprev" '+(usagePage<=1?'disabled':'')+'>上一页</button>'
+          +'<span>'+usagePage+' / '+pages+'</span>'
+          +'<button class="bh-btn bh-btn-sm" id="bh-ai-unext" '+(usagePage>=pages?'disabled':'')+'>下一页</button>';
+        var prev=el.querySelector('#bh-ai-uprev'),next=el.querySelector('#bh-ai-unext');
+        if(prev)prev.onclick=function(){if(usagePage>1){usagePage--;loadUsage();}};
+        if(next)next.onclick=function(){if(usagePage<pages){usagePage++;loadUsage();}};
+      }).catch(function(){
+        el.querySelector('#bh-ai-usage').innerHTML='<tr><td colspan="8" class="bh-empty">加载失败，请刷新重试</td></tr>';
+      });
+    }
+    el.querySelector('#bh-ai-search').oninput=renderModels;
+    el.querySelector('#bh-ai-app').onchange=renderConfig;
+    el.querySelector('#bh-ai-tplmodel').onchange=renderConfig;
+    el.querySelector('#bh-ai-copybase').onclick=function(){copyText(baseUrl,this);};
+    el.querySelector('#bh-ai-copyconfig').onclick=function(){copyText(el.querySelector('#bh-ai-config').value,this);};
+    el.querySelector('#bh-ai-copysecret').onclick=function(){copyText(plainKey,this);};
+    el.querySelector('#bh-ai-refresh').onclick=function(){
+      notice(el,'正在刷新最新数据…');
+      Promise.all([loadOverview(),loadUsage()]).then(function(){notice(el,'数据已刷新。');});
+    };
+    el.querySelector('#bh-ai-createkey').onclick=function(){
+      var name=el.querySelector('#bh-ai-keyname').value.trim();
+      if(!name){alert('请填写应用名称');return;}
+      var quotaRaw=el.querySelector('#bh-ai-keyquota').value;
+      var body={name:name};
+      if(quotaRaw!==''){
+        var quota=parseFloat(quotaRaw);
+        if(!(quota>=0)){alert('月子额度不能为负数');return;}
+        body.monthly_subquota_cny_cents=Math.round(quota*100);
+      }
+      var selected=Array.prototype.slice.call(el.querySelector('#bh-ai-keymodels').selectedOptions)
+        .map(function(o){return o.value;});
+      if(selected.length)body.allowed_models=selected;
+      api('/api/v1/user/ai/keys',{method:'POST',body:JSON.stringify(body)}).then(function(r){
+        var d=(r&&r.data)||{};
+        plainKey=d.api_key||d.secret||'';
+        if(plainKey){
+          el.querySelector('#bh-ai-secret-text').textContent=plainKey;
+          el.querySelector('#bh-ai-secret').style.display='block';
+        }
+        el.querySelector('#bh-ai-keyname').value='';
+        el.querySelector('#bh-ai-keyquota').value='';
+        loadOverview();
+      }).catch(function(e){alert((e&&e.message)||'创建密钥失败');});
+    };
+    loadOverview();
+    loadUsage();
+    return el;
+  }
   function mount(){
     var area=contentArea();
     if(!area)return false;
@@ -467,7 +768,7 @@
     if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
     activePage=page; pendingPage=null;
     if(container&&container.parentNode)container.parentNode.removeChild(container);
-    container=page==='recharge'?buildRecharge():buildBalance();
+    container=page==='recharge'?buildRecharge():(page==='ai'?buildAi():buildBalance());
     if(!mount()){activePage=null;return false;}
     applyActive();
     document.title=PAGES[page].label+' - '+((window.settings&&window.settings.title)||originalTitle);

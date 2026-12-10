@@ -49,6 +49,12 @@ class AdminRoute
             $router->group([
                 'prefix' => 'ai'
             ], function ($router) {
+                $router->get('/config/fetch', [AiController::class, 'fetchConfig']);
+                $router->post('/config/save', [AiController::class, 'saveConfig']);
+                $router->get('/models', [AiController::class, 'models']);
+                $router->post('/models/toggle', [AiController::class, 'toggleModel']);
+                $router->get('/user-overview', [AiController::class, 'userOverview']);
+                $router->get('/usage-logs', [AiController::class, 'usageLogs']);
                 $router->post('/sync-models', [AiController::class, 'syncModels']);
                 $router->post('/adjust-quota', [AiController::class, 'adjustQuota']);
                 $router->get('/usage-summary', [AiController::class, 'usageSummary']);

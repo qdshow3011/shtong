@@ -9167,6 +9167,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Context'**
   String get aiContextLength;
+
+  /// No description provided for @navLinkVpn.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect VPN'**
+  String get navLinkVpn;
+
+  /// No description provided for @navNodeConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'Node settings'**
+  String get navNodeConfig;
+
+  /// No description provided for @navSelectModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose model'**
+  String get navSelectModel;
+
+  /// No description provided for @navSystemSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'System settings'**
+  String get navSystemSettings;
+
+  /// No description provided for @aiSectionModelSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Choose a model'**
+  String get aiSectionModelSelect;
+
+  /// No description provided for @aiSectionModelApps.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Model apps'**
+  String get aiSectionModelApps;
+
+  /// No description provided for @aiSectionOneClick.
+  ///
+  /// In en, this message translates to:
+  /// **'3. One-click setup'**
+  String get aiSectionOneClick;
+
+  /// No description provided for @aiOneClickDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy a template and paste it into the app. Without a newly created key a placeholder is used; replace it with your app key.'**
+  String get aiOneClickDesc;
+
+  /// No description provided for @aiDefaultModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Default model'**
+  String get aiDefaultModel;
+
+  /// No description provided for @aiSettingsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'AI settings'**
+  String get aiSettingsSection;
+
+  /// No description provided for @aiSettingBaseUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'AI base URL'**
+  String get aiSettingBaseUrl;
+
+  /// No description provided for @aiSettingDefaultModel.
+  ///
+  /// In en, this message translates to:
+  /// **'AI default model'**
+  String get aiSettingDefaultModel;
+
+  /// No description provided for @aiSettingCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'AI model catalog'**
+  String get aiSettingCatalog;
+
+  /// No description provided for @aiSettingKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'AI app keys'**
+  String get aiSettingKeys;
+
+  /// No description provided for @aiSettingUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'AI usage and quota'**
+  String get aiSettingUsage;
+
+  /// No description provided for @aiSettingOneClick.
+  ///
+  /// In en, this message translates to:
+  /// **'AI one-click setup'**
+  String get aiSettingOneClick;
 }
 
 class _AppLocalizationsDelegate
