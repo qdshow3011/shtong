@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 use App\Services\PlanService;
+use App\Models\AiEntitlement;
+use App\Services\Ai\AiEntitlementService;
+use Carbon\Carbon as CarbonAlias;
 
 class OrderService
 {
@@ -143,14 +146,39 @@ class OrderService
                     ->update(['status' => Order::STATUS_DISCOUNTED]);
             }
 
-            match ((string) $order->period) {
-                Plan::PERIOD_ONETIME => $this->buyByOneTime($plan),
-                Plan::PERIOD_RESET_TRAFFIC => app(TrafficResetService::class)->performReset($this->user, TrafficResetLog::SOURCE_ORDER),
-                default => $this->buyByPeriod($order, $plan),
-            };
-
-            $this->setSpeedLimit($plan->speed_limit);
-            $this->setDeviceLimit($plan->device_limit);
+            $months = self::STR_TO_TIME[PlanService::getPeriodKey((string) $order->period)] ?? 1;
+            switch ($plan->productType()) {
+                case Plan::PRODUCT_AI:
+                    // AI 单项：只开通 AI 权益，不覆盖 VPN plan/流量/到期
+                    app(AiEntitlementService::class)->grantPlan($this->user, $plan, $months, $order->id);
+                    break;
+                case Plan::PRODUCT_AI_ADDON:
+                    app(AiEntitlementService::class)->grantAddon($this->user, (int) $plan->ai_quota_cents, $order->id);
+                    break;
+                case Plan::PRODUCT_TRAFFIC_ADDON:
+                    $this->grantTrafficAddon($plan);
+                    break;
+                case Plan::PRODUCT_COMBO:
+                    // 组合：同时开通 VPN + AI
+                    if ((string) $order->period === Plan::PERIOD_ONETIME) {
+                        $this->buyByOneTime($plan);
+                    } else {
+                        $this->buyByPeriod($order, $plan);
+                    }
+                    $this->setSpeedLimit($plan->speed_limit);
+                    $this->setDeviceLimit($plan->device_limit);
+                    app(AiEntitlementService::class)->grantPlan($this->user, $plan, $months, $order->id);
+                    break;
+                default: // vpn（含存量套餐）：不清除 AI 权益
+                    match ((string) $order->period) {
+                        Plan::PERIOD_ONETIME => $this->buyByOneTime($plan),
+                        Plan::PERIOD_RESET_TRAFFIC => app(TrafficResetService::class)->performReset($this->user, TrafficResetLog::SOURCE_ORDER),
+                        default => $this->buyByPeriod($order, $plan),
+                    };
+                    $this->setSpeedLimit($plan->speed_limit);
+                    $this->setDeviceLimit($plan->device_limit);
+                    break;
+            }
 
             if (!$this->user->save()) {
                 throw new \RuntimeException('用户信息保存失败');
@@ -189,6 +217,18 @@ class OrderService
     public function setOrderType(User $user)
     {
         $order = $this->order;
+        $plan = Plan::find($order->plan_id);
+        $productType = $plan?->productType() ?? Plan::PRODUCT_VPN;
+        if (in_array($productType, [Plan::PRODUCT_AI, Plan::PRODUCT_AI_ADDON, Plan::PRODUCT_TRAFFIC_ADDON], true)) {
+            // AI/超额包不走 VPN 升级折抵逻辑，避免权益串账
+            $isRenewal = $productType === Plan::PRODUCT_AI
+                && AiEntitlement::where('user_id', $user->id)
+                    ->where('plan_id', $order->plan_id)
+                    ->where('period_end', '>', time())
+                    ->exists();
+            $order->type = $isRenewal ? Order::TYPE_RENEWAL : Order::TYPE_NEW_PURCHASE;
+            return;
+        }
         if ($order->period === Plan::PERIOD_RESET_TRAFFIC) {
             $order->type = Order::TYPE_RESET_TRAFFIC;
         } else if ($user->plan_id !== NULL && $order->plan_id !== $user->plan_id && ($user->expired_at > time() || $user->expired_at === NULL)) {
@@ -279,6 +319,7 @@ class OrderService
             $result = $trafficUnitPrice * $notUsedTraffic;
             $order->surplus_amount = (int) ($result > 0 ? $result : 0);
             $order->surplus_order_ids = Order::where('user_id', $user->id)
+                ->whereIn('plan_id', self::vpnPlanIds())
                 ->where('period', '!=', Plan::PERIOD_RESET_TRAFFIC)
                 ->where('status', Order::STATUS_COMPLETED)
                 ->pluck('id')
@@ -286,6 +327,7 @@ class OrderService
         } else {
             $orders = Order::query()
                 ->where('user_id', $user->id)
+                ->whereIn('plan_id', self::vpnPlanIds())
                 ->whereNotIn('period', [Plan::PERIOD_RESET_TRAFFIC, Plan::PERIOD_ONETIME])
                 ->where('status', Order::STATUS_COMPLETED)
                 ->get();
@@ -395,6 +437,32 @@ class OrderService
         }
     }
 
+    /** 参与 VPN 升级折抵的套餐（VPN单项+组合，含存量默认 vpn） */
+    private static function vpnPlanIds(): array
+    {
+        return Plan::where(function ($q) {
+            $q->whereIn('product_type', [Plan::PRODUCT_VPN, Plan::PRODUCT_COMBO])
+                ->orWhereNull('product_type');
+        })->pluck('id')->all();
+    }
+
+    private function activeAddonTrafficBytes(): int
+    {
+        if (($this->user->addon_traffic_expires_at ?? 0) > time()) {
+            return (int) ($this->user->addon_traffic_bytes ?? 0);
+        }
+        return 0;
+    }
+
+    /** 流量超额包：只加流量（字节），保留到次月底，不改 plan/到期/AI */
+    private function grantTrafficAddon(Plan $plan): void
+    {
+        $bytes = (int) $plan->addon_traffic_gb * 1073741824;
+        $this->user->transfer_enable = (int) $this->user->transfer_enable + $bytes;
+        $this->user->addon_traffic_bytes = $this->activeAddonTrafficBytes() + $bytes;
+        $this->user->addon_traffic_expires_at = CarbonAlias::now()->addMonth()->endOfMonth()->timestamp;
+    }
+
     private function setSpeedLimit($speedLimit)
     {
         $this->user->speed_limit = $speedLimit;
@@ -411,7 +479,7 @@ class OrderService
         if ((int) $order->type === Order::TYPE_UPGRADE) {
             $this->user->expired_at = time();
         }
-        $this->user->transfer_enable = $plan->transfer_enable * 1073741824;
+        $this->user->transfer_enable = $plan->transfer_enable * 1073741824 + $this->activeAddonTrafficBytes();
         // 从一次性转换到循环或者新购的时候，重置流量
         if ($this->user->expired_at === NULL || $order->type === Order::TYPE_NEW_PURCHASE)
             app(TrafficResetService::class)->performReset($this->user, TrafficResetLog::SOURCE_ORDER);
@@ -423,7 +491,7 @@ class OrderService
     private function buyByOneTime(Plan $plan)
     {
         app(TrafficResetService::class)->performReset($this->user, TrafficResetLog::SOURCE_ORDER);
-        $this->user->transfer_enable = $plan->transfer_enable * 1073741824;
+        $this->user->transfer_enable = $plan->transfer_enable * 1073741824 + $this->activeAddonTrafficBytes();
         $this->user->plan_id = $plan->id;
         $this->user->group_id = $plan->group_id;
         $this->user->expired_at = NULL;

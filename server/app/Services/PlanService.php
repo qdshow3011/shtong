@@ -85,6 +85,14 @@ class PlanService
             return;
         }
 
+        // AI 单项与超额包不占用 VPN 订阅位，不受 VPN 容量/续费规则约束
+        if (in_array($this->plan->productType(), [Plan::PRODUCT_AI, Plan::PRODUCT_AI_ADDON, Plan::PRODUCT_TRAFFIC_ADDON], true)) {
+            if (!$this->plan->sell || (!$this->plan->show && !$this->plan->renew)) {
+                throw new ApiException(__('This subscription has been sold out, please choose another subscription'));
+            }
+            return;
+        }
+
         if ($user->plan_id !== $this->plan->id && !$this->hasCapacity($this->plan)) {
             throw new ApiException(__('Current product is sold out'));
         }

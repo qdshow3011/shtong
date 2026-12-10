@@ -74,6 +74,10 @@ class RouteServiceProvider extends ServiceProvider
         });
 
 
+        Route::middleware('api')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/ai.php'));
+
         Route::group([
             'prefix' => '/api/v2',
             'middleware' => 'api',

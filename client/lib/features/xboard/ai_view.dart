@@ -1,0 +1,577 @@
+import 'dart:async';
+
+import 'package:shtong/common/common.dart';
+import 'package:shtong/enum/enum.dart';
+import 'package:shtong/features/form/form.dart';
+import 'package:shtong/providers/providers.dart';
+import 'package:shtong/state.dart';
+import 'package:shtong/ui/icons/icons.dart';
+import 'package:shtong/widgets/widgets.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'models.dart';
+import 'plans_view.dart';
+import 'state.dart';
+
+class XboardAiView extends ConsumerStatefulWidget {
+  const XboardAiView({super.key});
+
+  @override
+  ConsumerState<XboardAiView> createState() => _XboardAiViewState();
+}
+
+class _XboardAiViewState extends ConsumerState<XboardAiView> {
+  late final TextEditingController _searchController;
+  late final TextEditingController _chatController;
+  late final TextEditingController _keyNameController;
+  late final TextEditingController _subquotaController;
+  final _messages = <XboardAiChatMessage>[];
+  String? _selectedModelId;
+  String? _loadError;
+  String? _chatError;
+  XboardAiCreatedKey? _createdKey;
+  var _sending = false;
+  var _creating = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController();
+    _chatController = TextEditingController();
+    _keyNameController = TextEditingController();
+    _subquotaController = TextEditingController();
+    unawaited(_init());
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _chatController.dispose();
+    _keyNameController.dispose();
+    _subquotaController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _init() async {
+    await ref.read(xboardProvider.notifier).init();
+    if (!mounted || !ref.read(xboardProvider).authed) return;
+    await _refresh();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      await ref.read(xboardProvider.notifier).refreshAiOverview();
+      if (mounted) setState(() => _loadError = null);
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () =>
+              _loadError = userFacingErrorMessage(e, context.appLocalizations),
+        );
+      }
+    }
+  }
+
+  String? _modelId(XboardAiOverview overview) {
+    final models = overview.chatModels;
+    if (models.isEmpty) return null;
+    for (final model in models) {
+      if (model.id == _selectedModelId) return model.id;
+    }
+    return models.first.id;
+  }
+
+  Future<void> _send(XboardAiOverview overview) async {
+    final text = _chatController.text.trim();
+    final model = _modelId(overview);
+    if (text.isEmpty || model == null || _sending) return;
+    final history = [
+      ..._messages,
+      XboardAiChatMessage(role: 'user', content: text),
+    ];
+    setState(() {
+      _messages
+        ..clear()
+        ..addAll(history);
+      _chatController.clear();
+      _chatError = null;
+      _sending = true;
+    });
+    try {
+      final reply = await ref
+          .read(xboardProvider.notifier)
+          .aiChat(model: model, messages: history);
+      if (!mounted) return;
+      setState(() {
+        _messages.add(XboardAiChatMessage(role: 'assistant', content: reply));
+      });
+      unawaited(_refresh());
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () =>
+              _chatError = userFacingErrorMessage(e, context.appLocalizations),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _createKey() async {
+    final name = _keyNameController.text.trim();
+    if (name.isEmpty || _creating) return;
+    final yuan = double.tryParse(_subquotaController.text.trim());
+    setState(() => _creating = true);
+    try {
+      final created = await ref
+          .read(xboardProvider.notifier)
+          .createAiKey(
+            name: name,
+            monthlySubquotaCents: yuan == null || yuan <= 0
+                ? null
+                : (yuan * 100).round(),
+          );
+      if (!mounted) return;
+      setState(() {
+        _createdKey = created;
+        _keyNameController.clear();
+        _subquotaController.clear();
+      });
+    } catch (e) {
+      if (mounted) {
+        await dialogs.showAlert(
+          title: context.appLocalizations.tip,
+          message: TextSpan(
+            text: userFacingErrorMessage(e, context.appLocalizations),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _creating = false);
+    }
+  }
+
+  void _keyAction(Future<void> Function() run) {
+    unawaited(
+      globalState.safeRun(
+        run,
+        silence: false,
+        title: context.appLocalizations.aiConnectApps,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(xboardProvider);
+    final l10n = context.appLocalizations;
+    return Scaffold(
+      title: l10n.aiModels,
+      iconActions: [
+        if (state.authed)
+          IconButtonData(
+            glyph: AppGlyphs.refresh,
+            tooltip: l10n.xboardRefresh,
+            isLoading: state.busy,
+            onPressed: () => unawaited(_refresh()),
+          ),
+      ],
+      body: NullStatusSwitcher(
+        isLoading: !state.initialized,
+        child: !state.authed ? _loginFirst(context) : _content(context, state),
+      ),
+    );
+  }
+
+  Widget _loginFirst(BuildContext context) {
+    final l10n = context.appLocalizations;
+    return ListView(
+      padding: context.listInsets.page().copyWith(
+        top: context.sectionsTopPadding,
+        bottom: 20 + context.bottomInset,
+      ),
+      children: [
+        generateSection(
+          title: l10n.aiModels,
+          items: [
+            DecorationListItem(
+              leading: const GlyphIcon(AppGlyphs.sparkle),
+              title: Text(l10n.aiLoginFirst),
+              subtitle: Text(l10n.aiLoginFirstDesc),
+            ),
+            DecorationListItem(
+              leading: const GlyphIcon(AppGlyphs.account),
+              title: Text(l10n.aiGoAccount),
+              onPressed: () {
+                ref
+                    .read(currentPageLabelProvider.notifier)
+                    .toPage(PageLabel.account);
+              },
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _content(BuildContext context, XboardState state) {
+    final l10n = context.appLocalizations;
+    final overview = state.aiOverview;
+    return ListView(
+      padding: context.listInsets.page().copyWith(
+        top: context.sectionsTopPadding,
+        bottom: 20 + context.bottomInset,
+      ),
+      children: [
+        if (_loadError != null)
+          generateSection(
+            items: [
+              DecorationListItem(
+                leading: const GlyphIcon(AppGlyphs.warning),
+                title: Text(l10n.aiLoadFailed),
+                subtitle: Text(_loadError!),
+                onPressed: () => unawaited(_refresh()),
+              ),
+            ],
+          ),
+        if (overview == null && _loadError == null)
+          generateSection(
+            items: [DecorationListItem(title: Text(l10n.aiModels))],
+          ),
+        if (overview != null) ...[
+          _quotaSection(context, state, overview),
+          ..._modelSections(context, overview),
+          _chatSection(context, overview),
+          _keysSection(context, overview),
+          _usageSection(context, overview),
+        ],
+      ],
+    );
+  }
+
+  Widget _quotaSection(
+    BuildContext context,
+    XboardState state,
+    XboardAiOverview overview,
+  ) {
+    final l10n = context.appLocalizations;
+    final entitlement = overview.entitlement;
+    final subscribe = state.subscribe;
+    return generateSection(
+      title: l10n.aiQuota,
+      items: [
+        if (subscribe != null && subscribe.transferEnable > 0)
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.vpn),
+            title: Text(l10n.aiVpnTraffic),
+            subtitle: SubscriptionInfoView(
+              subscriptionInfo: subscribe.subscriptionInfo,
+            ),
+          ),
+        if (entitlement == null) ...[
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.sparkle),
+            title: Text(l10n.aiNoEntitlement),
+            subtitle: Text(l10n.aiNoEntitlementDesc),
+          ),
+          ListItem.open(
+            leading: const GlyphIcon(AppGlyphs.sparkle),
+            title: Text(l10n.aiViewPlans),
+            widget: const XboardPlansView(),
+          ),
+        ] else ...[
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.sparkle),
+            title: Text(
+              entitlement.planName.isEmpty
+                  ? l10n.aiQuota
+                  : entitlement.planName,
+            ),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${l10n.aiRemaining} '
+                  '${formatCnyCents(entitlement.remainingCents)}'
+                  ' / ${formatCnyCents(entitlement.totalCents)}',
+                ),
+                const SizedBox(height: 4),
+                LinearProgressIndicator(
+                  minHeight: 4,
+                  value: entitlement.usedFraction,
+                  backgroundColor: context.colorScheme.primary.opacity15,
+                ),
+              ],
+            ),
+          ),
+          DecorationListItem(
+            title: Text(l10n.aiUsed),
+            trailing: Text(formatCnyCents(entitlement.usedCents)),
+          ),
+          if (entitlement.reservedCents > 0)
+            DecorationListItem(
+              title: Text(l10n.aiReserved),
+              trailing: Text(formatCnyCents(entitlement.reservedCents)),
+            ),
+          if (entitlement.extraQuotaCents > 0)
+            DecorationListItem(
+              title: Text(l10n.aiExtraQuota),
+              trailing: Text(formatCnyCents(entitlement.extraQuotaCents)),
+            ),
+          if (entitlement.keyLimit > 0)
+            DecorationListItem(
+              title: Text(l10n.aiKeyLimit),
+              trailing: Text(
+                '${overview.keys.length} / ${entitlement.keyLimit}',
+              ),
+            ),
+          if (entitlement.concurrency > 0)
+            DecorationListItem(
+              title: Text(l10n.aiConcurrency),
+              trailing: Text(entitlement.concurrency.toString()),
+            ),
+          if (entitlement.expireDate != null)
+            DecorationListItem(
+              title: Text(l10n.aiExpires),
+              trailing: Text(entitlement.expireDate!.show),
+            ),
+        ],
+      ],
+    );
+  }
+
+  List<Widget> _modelSections(BuildContext context, XboardAiOverview overview) {
+    final l10n = context.appLocalizations;
+    final query = _searchController.text;
+    final models = [
+      for (final model in overview.chatModels)
+        if (model.matches(query)) model,
+    ];
+    final selected = _modelId(overview);
+    final providers = <String, List<XboardAiModel>>{};
+    for (final model in models) {
+      providers.putIfAbsent(model.provider, () => []).add(model);
+    }
+    return [
+      generateSection(
+        title: l10n.aiModel,
+        items: [
+          FormRow(
+            title: l10n.aiModelSearch,
+            trailing: FormRowTextField(
+              controller: _searchController,
+              hintText: l10n.aiModelSearch,
+              autocorrect: false,
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
+          if (models.isEmpty)
+            DecorationListItem(title: Text(l10n.aiModelsEmpty)),
+        ],
+      ),
+      for (final entry in providers.entries)
+        generateSection(
+          title: entry.key.isEmpty ? l10n.aiModel : entry.key,
+          items: [
+            for (final model in entry.value)
+              DecorationListItem(
+                leading: GlyphIcon(
+                  model.id == selected
+                      ? AppGlyphs.checkCircle
+                      : AppGlyphs.sparkle,
+                ),
+                title: Text(model.name),
+                subtitle: Text(
+                  [
+                    model.id,
+                    if (model.priceTier.isNotEmpty) model.priceTier,
+                    if (model.contextLength > 0)
+                      '${l10n.aiContextLength} ${model.contextLength}',
+                    ...model.capabilities,
+                  ].join(' · '),
+                ),
+                onPressed: () => setState(() => _selectedModelId = model.id),
+              ),
+          ],
+        ),
+    ];
+  }
+
+  Widget _chatSection(BuildContext context, XboardAiOverview overview) {
+    final l10n = context.appLocalizations;
+    final canChat =
+        overview.hasEntitlement && _modelId(overview) != null && !_sending;
+    return generateSection(
+      title: l10n.aiChat,
+      items: [
+        if (_messages.isEmpty)
+          DecorationListItem(title: Text(l10n.aiChatEmpty)),
+        for (final message in _messages)
+          DecorationListItem(
+            leading: GlyphIcon(
+              message.role == 'user' ? AppGlyphs.account : AppGlyphs.sparkle,
+            ),
+            title: Text(
+              message.role == 'user' ? l10n.aiChatYou : l10n.aiChatAssistant,
+            ),
+            subtitle: Text(message.content),
+          ),
+        if (_chatError != null)
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.warning),
+            title: Text(l10n.aiChatFailed),
+            subtitle: Text(_chatError!),
+          ),
+        FormRow(
+          title: l10n.aiChat,
+          trailing: FormRowTextField(
+            controller: _chatController,
+            hintText: l10n.aiChatHint,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.send,
+            onFieldSubmitted: (_) => _send(overview),
+          ),
+        ),
+        DecorationListItem(
+          leading: const GlyphIcon(AppGlyphs.send),
+          title: Text(l10n.aiChatSend),
+          onPressed: canChat ? () => unawaited(_send(overview)) : null,
+        ),
+      ],
+    );
+  }
+
+  Widget _keysSection(BuildContext context, XboardAiOverview overview) {
+    final l10n = context.appLocalizations;
+    final created = _createdKey;
+    final model = _modelId(overview) ?? '';
+    final config = created == null
+        ? ''
+        : '${l10n.aiBaseUrl}: ${overview.aiBaseUrl}\n'
+              '${l10n.aiApiKey}: ${created.secret}\n'
+              '${l10n.aiModel}: $model';
+    return generateSection(
+      title: l10n.aiConnectApps,
+      items: [
+        FormRow(
+          title: l10n.aiKeyName,
+          trailing: FormRowTextField(
+            controller: _keyNameController,
+            hintText: l10n.aiKeyNameHint,
+            autocorrect: false,
+          ),
+        ),
+        FormRow(
+          title: l10n.aiKeySubquota,
+          trailing: FormRowTextField(
+            controller: _subquotaController,
+            hintText: l10n.optional,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+            ],
+          ),
+        ),
+        DecorationListItem(
+          leading: const GlyphIcon(AppGlyphs.add),
+          title: Text(l10n.aiNewKey),
+          onPressed: overview.hasEntitlement && !_creating
+              ? () => unawaited(_createKey())
+              : null,
+        ),
+        if (created != null) ...[
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.warning),
+            title: Text(l10n.aiKeyCreatedOnce),
+          ),
+          DecorationListItem(
+            title: Text(l10n.aiBaseUrl),
+            subtitle: Text(overview.aiBaseUrl),
+            trailing: Text(l10n.aiCopied),
+            onPressed: () => unawaited(dialogs.copy(overview.aiBaseUrl)),
+          ),
+          DecorationListItem(
+            title: Text(l10n.aiApiKey),
+            subtitle: Text(created.secret),
+            trailing: Text(l10n.aiCopied),
+            onPressed: () => unawaited(dialogs.copy(created.secret)),
+          ),
+          DecorationListItem(
+            title: Text(l10n.aiModel),
+            subtitle: Text(model),
+            trailing: Text(l10n.aiCopied),
+            onPressed: () => unawaited(dialogs.copy(model)),
+          ),
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.copy),
+            title: Text(l10n.aiCopyConfig),
+            onPressed: () => unawaited(dialogs.copy(config)),
+          ),
+        ],
+        if (overview.keys.isEmpty)
+          DecorationListItem(title: Text(l10n.aiKeysEmpty)),
+        for (final key in overview.keys) ...[
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.key),
+            title: Text(key.name.isEmpty ? key.keyPrefix : key.name),
+            subtitle: Text(
+              [
+                if (key.keyPrefix.isNotEmpty) key.keyPrefix,
+                key.enabled ? l10n.aiKeyEnabled : l10n.aiKeyDisabled,
+                '${l10n.aiUsed} ${formatCnyCents(key.usedCents)}',
+                if (key.monthlySubquotaCents != null)
+                  '/ ${formatCnyCents(key.monthlySubquotaCents!)}',
+                if (key.lastUsedAt > 0)
+                  '${l10n.aiKeyLastUsed} ${DateTime.fromMillisecondsSinceEpoch(key.lastUsedAt * 1000).show}',
+              ].join(' · '),
+            ),
+            trailing: Text(key.enabled ? l10n.aiKeyDisable : l10n.aiKeyEnable),
+            onPressed: () => _keyAction(
+              () => ref
+                  .read(xboardProvider.notifier)
+                  .setAiKeyEnabled(key.id, !key.enabled),
+            ),
+          ),
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.delete),
+            title: Text('${l10n.aiKeyDelete} ${key.name}'),
+            onPressed: () => _keyAction(
+              () => ref.read(xboardProvider.notifier).deleteAiKey(key.id),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _usageSection(BuildContext context, XboardAiOverview overview) {
+    final l10n = context.appLocalizations;
+    final usage = overview.usageSummary;
+    return generateSection(
+      title: l10n.aiUsage,
+      items: [
+        DecorationListItem(
+          title: Text(l10n.aiUsageCost),
+          trailing: Text(formatCnyCents(usage.monthCostCents)),
+        ),
+        DecorationListItem(
+          title: Text(l10n.aiUsageRequests),
+          trailing: Text(usage.requestCount.toString()),
+        ),
+        for (final bucket in usage.byModel)
+          DecorationListItem(
+            title: Text('${l10n.aiUsageByModel} · ${bucket.label}'),
+            trailing: Text(formatCnyCents(bucket.costCents)),
+          ),
+        for (final bucket in usage.byKey)
+          DecorationListItem(
+            title: Text('${l10n.aiUsageByKey} · ${bucket.label}'),
+            trailing: Text(formatCnyCents(bucket.costCents)),
+          ),
+      ],
+    );
+  }
+}

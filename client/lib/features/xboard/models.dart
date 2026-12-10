@@ -113,6 +113,9 @@ class XboardPlan {
     this.show = true,
     this.sell = true,
     this.renew = true,
+    this.productType = '',
+    this.aiQuotaCents,
+    this.aiKeyLimit,
   });
 
   factory XboardPlan.fromJson(Map<String, Object?> json) {
@@ -136,6 +139,11 @@ class XboardPlan {
       show: xboardAsBool(json['show'], true),
       sell: xboardAsBool(json['sell'], true),
       renew: xboardAsBool(json['renew'], true),
+      productType: xboardAsString(json['product_type']),
+      aiQuotaCents: xboardAsNullableInt(
+        json['ai_quota_cents'] ?? json['ai_quota_cny_cents'],
+      ),
+      aiKeyLimit: xboardAsNullableInt(json['ai_key_limit']),
     );
   }
 
@@ -159,7 +167,23 @@ class XboardPlan {
   final bool sell;
   final bool renew;
 
+  /// `vpn`, `ai` or `combo` when the panel tags the plan; empty on panels
+  /// that predate AI plans, where the quota fields decide instead.
+  final String productType;
+  final int? aiQuotaCents;
+  final int? aiKeyLimit;
+
   bool get soldOut => capacityLimit is String;
+
+  bool get hasAi =>
+      productType == 'ai' || productType == 'combo' || (aiQuotaCents ?? 0) > 0;
+
+  bool get hasVpn =>
+      productType == 'vpn' || productType == 'combo' || transferEnable > 0;
+
+  bool get isAiOnly => hasAi && !hasVpn;
+
+  bool get isCombo => hasAi && hasVpn;
 
   static const periodKeys = [
     'monthly',
@@ -824,4 +848,340 @@ class XboardScenario {
   final bool ai;
   final List<String> excludedRegions;
   final List<String> preferredRegions;
+}
+
+/// AI amounts are CNY cents end to end; this is [formatCents] under the
+/// name the AI screens use so no screen invents its own conversion.
+String formatCnyCents(int cents) => formatCents(cents);
+
+class XboardAiEntitlement {
+  const XboardAiEntitlement({
+    this.planName = '',
+    this.quotaCents = 0,
+    this.usedCents = 0,
+    this.reservedCents = 0,
+    this.extraQuotaCents = 0,
+    this.remainingCents = 0,
+    this.keyLimit = 0,
+    this.concurrency = 0,
+    this.rpm = 0,
+    this.expiresAt = 0,
+  });
+
+  factory XboardAiEntitlement.fromJson(Map<String, Object?> json) {
+    final quota = xboardAsInt(json['quota_cny_cents']);
+    final extra = xboardAsInt(json['extra_quota_cny_cents']);
+    final used = xboardAsInt(json['used_cny_cents']);
+    final reserved = xboardAsInt(json['reserved_cny_cents']);
+    final remaining = json['remaining_cny_cents'];
+    return XboardAiEntitlement(
+      planName: xboardAsString(json['plan_name']),
+      quotaCents: quota,
+      usedCents: used,
+      reservedCents: reserved,
+      extraQuotaCents: extra,
+      remainingCents: remaining == null
+          ? quota + extra - used - reserved
+          : xboardAsInt(remaining),
+      keyLimit: xboardAsInt(json['key_limit']),
+      concurrency: xboardAsInt(json['concurrency']),
+      rpm: xboardAsInt(json['rpm']),
+      expiresAt: xboardAsEpochSeconds(json['expires_at']),
+    );
+  }
+
+  final String planName;
+  final int quotaCents;
+  final int usedCents;
+  final int reservedCents;
+  final int extraQuotaCents;
+  final int remainingCents;
+  final int keyLimit;
+  final int concurrency;
+  final int rpm;
+  final int expiresAt;
+
+  int get totalCents => quotaCents + extraQuotaCents;
+
+  double get usedFraction {
+    if (totalCents <= 0) return 0;
+    return ((usedCents + reservedCents) / totalCents)
+        .clamp(0.0, 1.0)
+        .toDouble();
+  }
+
+  DateTime? get expireDate {
+    return expiresAt > 0
+        ? DateTime.fromMillisecondsSinceEpoch(expiresAt * 1000)
+        : null;
+  }
+}
+
+class XboardAiModel {
+  const XboardAiModel({
+    required this.id,
+    this.provider = '',
+    this.name = '',
+    this.category = '',
+    this.contextLength = 0,
+    this.capabilities = const [],
+    this.priceTier = '',
+    this.aliases = const [],
+  });
+
+  factory XboardAiModel.fromJson(Map<String, Object?> json) {
+    final id = xboardAsString(json['id']);
+    return XboardAiModel(
+      id: id,
+      provider: xboardAsString(json['provider']),
+      name: xboardAsString(json['name'], id),
+      category: xboardAsString(json['category']),
+      contextLength: xboardAsInt(json['context_length']),
+      capabilities: xboardAsStringList(json['capabilities']),
+      priceTier: xboardAsString(json['price_tier']),
+      aliases: xboardAsStringList(json['aliases']),
+    );
+  }
+
+  final String id;
+  final String provider;
+  final String name;
+  final String category;
+  final int contextLength;
+  final List<String> capabilities;
+  final String priceTier;
+  final List<String> aliases;
+
+  bool get isEmbedding =>
+      category.toLowerCase().contains('embed') ||
+      capabilities.any((item) => item.toLowerCase().contains('embed'));
+
+  bool matches(String query) {
+    final needle = query.trim().toLowerCase();
+    if (needle.isEmpty) return true;
+    return id.toLowerCase().contains(needle) ||
+        name.toLowerCase().contains(needle) ||
+        provider.toLowerCase().contains(needle) ||
+        aliases.any((alias) => alias.toLowerCase().contains(needle));
+  }
+}
+
+class XboardAiKey {
+  const XboardAiKey({
+    required this.id,
+    this.name = '',
+    this.keyPrefix = '',
+    this.monthlySubquotaCents,
+    this.usedCents = 0,
+    this.remainingCents,
+    this.allowedModels = const [],
+    this.enabled = true,
+    this.lastUsedAt = 0,
+    this.expiresAt = 0,
+  });
+
+  factory XboardAiKey.fromJson(Map<String, Object?> json) {
+    return XboardAiKey(
+      id: xboardAsInt(json['id']),
+      name: xboardAsString(json['name']),
+      keyPrefix: xboardAsString(json['key_prefix']),
+      monthlySubquotaCents: xboardAsNullableInt(
+        json['monthly_subquota_cny_cents'],
+      ),
+      usedCents: xboardAsInt(json['used_cny_cents']),
+      remainingCents: xboardAsNullableInt(json['remaining_cny_cents']),
+      allowedModels: xboardAsStringList(json['allowed_models']),
+      enabled: xboardAsBool(json['enabled'], true),
+      lastUsedAt: xboardAsEpochSeconds(json['last_used_at']),
+      expiresAt: xboardAsEpochSeconds(json['expires_at']),
+    );
+  }
+
+  final int id;
+  final String name;
+  final String keyPrefix;
+  final int? monthlySubquotaCents;
+  final int usedCents;
+  final int? remainingCents;
+  final List<String> allowedModels;
+  final bool enabled;
+  final int lastUsedAt;
+  final int expiresAt;
+}
+
+/// A freshly created key: [secret] is shown once and never stored.
+class XboardAiCreatedKey {
+  const XboardAiCreatedKey({required this.key, required this.secret});
+
+  factory XboardAiCreatedKey.fromJson(Map<String, Object?> json) {
+    final nested = xboardAsMap(json['key']);
+    return XboardAiCreatedKey(
+      key: XboardAiKey.fromJson(nested ?? json),
+      secret: xboardAsString(json['secret'] ?? json['api_key']),
+    );
+  }
+
+  final XboardAiKey key;
+  final String secret;
+}
+
+class XboardAiUsageBucket {
+  const XboardAiUsageBucket({
+    this.label = '',
+    this.costCents = 0,
+    this.requestCount = 0,
+  });
+
+  factory XboardAiUsageBucket.fromJson(
+    Map<String, Object?> json, [
+    String fallbackLabel = '',
+  ]) {
+    return XboardAiUsageBucket(
+      label: xboardAsString(
+        json['model'] ?? json['key_name'] ?? json['name'] ?? json['id'],
+        fallbackLabel,
+      ),
+      costCents: xboardAsInt(
+        json['cost_cny_cents'] ?? json['month_cost_cny_cents'],
+      ),
+      requestCount: xboardAsInt(json['request_count']),
+    );
+  }
+
+  final String label;
+  final int costCents;
+  final int requestCount;
+}
+
+List<XboardAiUsageBucket> xboardAiUsageBuckets(Object? value) {
+  if (value is List) {
+    return [
+      for (final item in value)
+        if (xboardAsMap(item) case final map?)
+          XboardAiUsageBucket.fromJson(map),
+    ];
+  }
+  final map = xboardAsMap(value);
+  if (map != null) {
+    return [
+      for (final entry in map.entries)
+        if (xboardAsMap(entry.value) case final bucket?)
+          XboardAiUsageBucket.fromJson(bucket, entry.key)
+        else
+          XboardAiUsageBucket(
+            label: entry.key,
+            costCents: xboardAsInt(entry.value),
+          ),
+    ];
+  }
+  return const [];
+}
+
+class XboardAiUsageSummary {
+  const XboardAiUsageSummary({
+    this.monthCostCents = 0,
+    this.requestCount = 0,
+    this.byModel = const [],
+    this.byKey = const [],
+  });
+
+  factory XboardAiUsageSummary.fromJson(Map<String, Object?> json) {
+    final nested = xboardAsMap(json['usage_summary']) ?? json;
+    return XboardAiUsageSummary(
+      monthCostCents: xboardAsInt(nested['month_cost_cny_cents']),
+      requestCount: xboardAsInt(nested['request_count']),
+      byModel: xboardAiUsageBuckets(nested['by_model']),
+      byKey: xboardAiUsageBuckets(nested['by_key']),
+    );
+  }
+
+  final int monthCostCents;
+  final int requestCount;
+  final List<XboardAiUsageBucket> byModel;
+  final List<XboardAiUsageBucket> byKey;
+}
+
+class XboardAiOverview {
+  const XboardAiOverview({
+    this.entitlement,
+    this.models = const [],
+    this.keys = const [],
+    this.usageSummary = const XboardAiUsageSummary(),
+    this.aiBaseUrl = '',
+  });
+
+  factory XboardAiOverview.fromJson(Map<String, Object?> json) {
+    final entitlement = xboardAsMap(json['entitlement']);
+    final models = json['models'];
+    final keys = json['keys'];
+    final usage = xboardAsMap(json['usage_summary']);
+    return XboardAiOverview(
+      entitlement: entitlement == null
+          ? null
+          : XboardAiEntitlement.fromJson(entitlement),
+      models: models is List
+          ? [
+              for (final item in models)
+                if (xboardAsMap(item) case final map?)
+                  XboardAiModel.fromJson(map),
+            ]
+          : const [],
+      keys: keys is List
+          ? [
+              for (final item in keys)
+                if (xboardAsMap(item) case final map?)
+                  XboardAiKey.fromJson(map),
+            ]
+          : const [],
+      usageSummary: usage == null
+          ? const XboardAiUsageSummary()
+          : XboardAiUsageSummary.fromJson(usage),
+      aiBaseUrl: xboardAsString(json['ai_base_url']),
+    );
+  }
+
+  final XboardAiEntitlement? entitlement;
+  final List<XboardAiModel> models;
+  final List<XboardAiKey> keys;
+  final XboardAiUsageSummary usageSummary;
+  final String aiBaseUrl;
+
+  bool get hasEntitlement => entitlement != null;
+
+  List<XboardAiModel> get chatModels {
+    return [
+      for (final model in models)
+        if (!model.isEmbedding) model,
+    ];
+  }
+}
+
+class XboardAiChatMessage {
+  const XboardAiChatMessage({required this.role, required this.content});
+
+  final String role;
+  final String content;
+
+  Map<String, Object?> toJson() => {'role': role, 'content': content};
+}
+
+/// Reads assistant text from an OpenAI-shaped reply or a plain
+/// `{content}` body; empty when neither shape is present.
+String xboardAiChatContent(Map<String, Object?> json) {
+  final content = json['content'];
+  if (content is String && content.isNotEmpty) return content;
+  final choices = json['choices'];
+  if (choices is List && choices.isNotEmpty) {
+    final choice = xboardAsMap(choices.first);
+    final message = xboardAsMap(choice?['message']);
+    final text = message?['content'] ?? choice?['text'];
+    if (text is String) return text;
+    if (text is List) {
+      return [
+        for (final part in text)
+          if (xboardAsMap(part) case final map?) xboardAsString(map['text']),
+      ].join();
+    }
+  }
+  return '';
 }

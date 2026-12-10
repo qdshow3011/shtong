@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:shtong/features/quick_connect/logic.dart';
 
+import 'ai_view.dart';
 import 'api_client.dart';
 import 'devices_view.dart';
 import 'invite_view.dart';
@@ -97,6 +98,27 @@ class _XboardAccountView extends ConsumerWidget {
                   subscriptionInfo: subscribe.subscriptionInfo,
                 ),
               ),
+            if (state.aiOverview?.entitlement case final entitlement?)
+              DecorationListItem(
+                leading: const GlyphIcon(AppGlyphs.sparkle),
+                title: Text(appLocalizations.aiQuota),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${appLocalizations.aiRemaining} '
+                      '${formatCnyCents(entitlement.remainingCents)}'
+                      ' / ${formatCnyCents(entitlement.totalCents)}',
+                    ),
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      minHeight: 4,
+                      value: entitlement.usedFraction,
+                      backgroundColor: context.colorScheme.primary.opacity15,
+                    ),
+                  ],
+                ),
+              ),
             if (subscribe != null && subscribe.resetDay > 0)
               DecorationListItem(
                 title: Text(appLocalizations.xboardTraffic),
@@ -171,6 +193,11 @@ class _XboardAccountView extends ConsumerWidget {
           ),
         generateSection(
           items: [
+            ListItem.open(
+              leading: const GlyphIcon(AppGlyphs.sparkle),
+              title: Text(appLocalizations.aiModels),
+              widget: const XboardAiView(),
+            ),
             ListItem.open(
               leading: const GlyphIcon(AppGlyphs.sparkle),
               title: Text(appLocalizations.xboardPlans),

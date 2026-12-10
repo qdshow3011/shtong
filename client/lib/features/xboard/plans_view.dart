@@ -98,9 +98,29 @@ class _XboardPlansViewState extends ConsumerState<XboardPlansView> {
                 footer: plan.content.isEmpty ? null : plan.content,
                 items: [
                   DecorationListItem(
-                    title: Text(appLocalizations.xboardTraffic),
-                    trailing: Text(formatBytes(plan.transferEnable)),
+                    title: Text(
+                      plan.isCombo
+                          ? appLocalizations.aiPlanTypeCombo
+                          : plan.isAiOnly
+                          ? appLocalizations.aiPlanTypeAi
+                          : appLocalizations.aiPlanTypeVpn,
+                    ),
                   ),
+                  if (plan.hasVpn)
+                    DecorationListItem(
+                      title: Text(appLocalizations.xboardTraffic),
+                      trailing: Text(formatBytes(plan.transferEnable)),
+                    ),
+                  if (plan.hasAi && plan.aiQuotaCents != null)
+                    DecorationListItem(
+                      title: Text(appLocalizations.aiPlanQuota),
+                      trailing: Text(formatCnyCents(plan.aiQuotaCents!)),
+                    ),
+                  if (plan.hasAi && plan.aiKeyLimit != null)
+                    DecorationListItem(
+                      title: Text(appLocalizations.aiKeyLimit),
+                      trailing: Text(plan.aiKeyLimit.toString()),
+                    ),
                   if (plan.speedLimit != null)
                     DecorationListItem(
                       title: Text(appLocalizations.xboardSpeedLimit),

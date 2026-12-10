@@ -12,6 +12,7 @@ extension PageLabelL10n on PageLabel {
       PageLabel.proxies => appLocalizations.xboardNodes,
       PageLabel.profiles => appLocalizations.profiles,
       PageLabel.tools => appLocalizations.featureHub,
+      PageLabel.ai => appLocalizations.aiModels,
       PageLabel.account => appLocalizations.xboardAccount,
       PageLabel.logs => appLocalizations.logs,
       PageLabel.requests => appLocalizations.requests,

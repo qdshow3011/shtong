@@ -27,6 +27,7 @@ class XboardState {
     this.bootstrap,
     this.announcements = const [],
     this.devices = const [],
+    this.aiOverview,
     this.devicesUnavailable = false,
     this.syncError,
     this.lastSyncAt,
@@ -51,6 +52,7 @@ class XboardState {
   final XboardBootstrap? bootstrap;
   final List<XboardAnnouncement> announcements;
   final List<XboardDevice> devices;
+  final XboardAiOverview? aiOverview;
   final bool devicesUnavailable;
   final String? syncError;
   final DateTime? lastSyncAt;
@@ -75,6 +77,8 @@ class XboardState {
     XboardBootstrap? bootstrap,
     List<XboardAnnouncement>? announcements,
     List<XboardDevice>? devices,
+    XboardAiOverview? aiOverview,
+    bool clearAiOverview = false,
     bool? devicesUnavailable,
     String? syncError,
     bool clearSyncError = false,
@@ -100,6 +104,7 @@ class XboardState {
       bootstrap: bootstrap ?? this.bootstrap,
       announcements: announcements ?? this.announcements,
       devices: devices ?? this.devices,
+      aiOverview: clearAiOverview ? null : (aiOverview ?? this.aiOverview),
       devicesUnavailable: devicesUnavailable ?? this.devicesUnavailable,
       syncError: clearSyncError ? null : (syncError ?? this.syncError),
       lastSyncAt: lastSyncAt ?? this.lastSyncAt,
@@ -320,6 +325,7 @@ class Xboard extends _$Xboard {
       }
       await _registerCurrentDevice();
       await refreshDevices();
+      await refreshAiOverview().catchError((Object _) {});
       state = state.copyWith(clearSyncError: true, lastSyncAt: DateTime.now());
       final subscribe = state.subscribe;
       final health = subscriptionHealth(
@@ -430,6 +436,46 @@ class Xboard extends _$Xboard {
           if (device.id != id) device,
       ],
     );
+  }
+
+  Future<void> refreshAiOverview() async {
+    final overview = await _guarded(() => _api().aiOverview());
+    state = state.copyWith(aiOverview: overview);
+  }
+
+  Future<XboardAiCreatedKey> createAiKey({
+    required String name,
+    int? monthlySubquotaCents,
+    List<String> allowedModels = const [],
+  }) async {
+    final created = await _guarded(
+      () => _api().aiCreateKey(
+        name: name,
+        monthlySubquotaCents: monthlySubquotaCents,
+        allowedModels: allowedModels,
+      ),
+    );
+    await refreshAiOverview().catchError((Object _) {});
+    return created;
+  }
+
+  Future<void> setAiKeyEnabled(int id, bool enabled) async {
+    await _guarded(
+      () => enabled ? _api().aiEnableKey(id) : _api().aiDisableKey(id),
+    );
+    await refreshAiOverview().catchError((Object _) {});
+  }
+
+  Future<void> deleteAiKey(int id) async {
+    await _guarded(() => _api().aiDeleteKey(id));
+    await refreshAiOverview().catchError((Object _) {});
+  }
+
+  Future<String> aiChat({
+    required String model,
+    required List<XboardAiChatMessage> messages,
+  }) {
+    return _guarded(() => _api().aiChat(model: model, messages: messages));
   }
 
   Future<String> createOrder(int planId, String period, {String? couponCode}) {

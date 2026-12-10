@@ -21,6 +21,7 @@ use App\Http\Controllers\V2\Admin\PaymentController;
 use App\Http\Controllers\V2\Admin\SystemController;
 use App\Http\Controllers\V2\Admin\ThemeController;
 use App\Http\Controllers\V2\Admin\TrafficResetController;
+use App\Http\Controllers\V2\Admin\AiController;
 use Illuminate\Contracts\Routing\Registrar;
 
 class AdminRoute
@@ -41,6 +42,15 @@ class AdminRoute
                 $router->get('/getThemeTemplate', [ConfigController::class, 'getThemeTemplate']);
                 $router->post('/setTelegramWebhook', [ConfigController::class, 'setTelegramWebhook']);
                 $router->post('/testSendMail', [ConfigController::class, 'testSendMail']);
+            });
+
+            // AI 大模型
+            $router->group([
+                'prefix' => 'ai'
+            ], function ($router) {
+                $router->post('/sync-models', [AiController::class, 'syncModels']);
+                $router->post('/adjust-quota', [AiController::class, 'adjustQuota']);
+                $router->get('/usage-summary', [AiController::class, 'usageSummary']);
             });
 
             // Mail Templates

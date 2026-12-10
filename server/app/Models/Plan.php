@@ -73,7 +73,36 @@ class Plan extends Model
         'reset_price' => self::PERIOD_RESET_TRAFFIC
     ];
 
+    // 产品类型：VPN单项 / AI单项 / 组合 / AI超额包 / 流量超额包
+    public const PRODUCT_VPN = 'vpn';
+    public const PRODUCT_AI = 'ai';
+    public const PRODUCT_COMBO = 'combo';
+    public const PRODUCT_AI_ADDON = 'ai_addon';
+    public const PRODUCT_TRAFFIC_ADDON = 'traffic_addon';
+
+    public function productType(): string
+    {
+        return $this->product_type ?: self::PRODUCT_VPN;
+    }
+
+    public function includesVpn(): bool
+    {
+        return in_array($this->productType(), [self::PRODUCT_VPN, self::PRODUCT_COMBO], true);
+    }
+
+    public function includesAi(): bool
+    {
+        return in_array($this->productType(), [self::PRODUCT_AI, self::PRODUCT_COMBO], true);
+    }
+
     protected $fillable = [
+        'product_type',
+        'sku',
+        'ai_quota_cents',
+        'ai_key_limit',
+        'ai_concurrency',
+        'ai_rpm',
+        'addon_traffic_gb',
         'group_id',
         'transfer_enable',
         'name',
@@ -99,6 +128,12 @@ class Plan extends Model
         'prices' => 'array',
         'tags' => 'array',
         'reset_traffic_method' => 'integer',
+        'ai_quota_cents' => 'integer',
+        'ai_key_limit' => 'integer',
+        'ai_concurrency' => 'integer',
+        'ai_rpm' => 'integer',
+        'addon_traffic_gb' => 'integer',
+        'sell' => 'boolean',
     ];
 
     /**

@@ -4675,4 +4675,169 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get overseasScenarioManualExcluded => '该节点不适用于当前 AI 应用，已按通用境外连接';
+
+  @override
+  String get aiModels => 'AI大模型';
+
+  @override
+  String get aiLoginFirst => '请先登录 BestHubs账号';
+
+  @override
+  String get aiLoginFirstDesc => 'AI额度、模型和应用密钥都归属你的 BestHubs账号。';
+
+  @override
+  String get aiGoAccount => '前往账号页';
+
+  @override
+  String get aiNoEntitlement => '尚未开通AI套餐';
+
+  @override
+  String get aiNoEntitlementDesc => '可选择AI单项套餐或组合套餐；AI单项不强制购买VPN。';
+
+  @override
+  String get aiViewPlans => '查看AI与组合套餐';
+
+  @override
+  String get aiQuota => 'AI额度';
+
+  @override
+  String get aiRemaining => '剩余额度';
+
+  @override
+  String get aiUsed => '已用';
+
+  @override
+  String get aiReserved => '预留中';
+
+  @override
+  String get aiExtraQuota => '超额包额度';
+
+  @override
+  String get aiKeyLimit => '应用密钥数';
+
+  @override
+  String get aiConcurrency => '并发';
+
+  @override
+  String get aiExpires => '到期时间';
+
+  @override
+  String get aiVpnTraffic => 'VPN流量';
+
+  @override
+  String get aiModel => '模型';
+
+  @override
+  String get aiModelSearch => '搜索模型';
+
+  @override
+  String get aiModelsEmpty => '暂无可用模型';
+
+  @override
+  String get aiChat => '内置对话';
+
+  @override
+  String get aiChatHint => '输入消息';
+
+  @override
+  String get aiChatSend => '发送';
+
+  @override
+  String get aiChatEmpty => '选择模型后开始对话，历史仅保存在本机内存。';
+
+  @override
+  String get aiChatYou => '我';
+
+  @override
+  String get aiChatAssistant => 'AI';
+
+  @override
+  String get aiChatFailed => '对话失败';
+
+  @override
+  String get aiConnectApps => '接入其他应用';
+
+  @override
+  String get aiNewKey => '新建应用密钥';
+
+  @override
+  String get aiKeyName => '应用名称';
+
+  @override
+  String get aiKeyNameHint => '例如 Cursor';
+
+  @override
+  String get aiKeySubquota => '月度子额度（元，可选）';
+
+  @override
+  String get aiKeyCreate => '创建密钥';
+
+  @override
+  String get aiKeyCreatedOnce => '请立即复制：完整密钥只显示一次。';
+
+  @override
+  String get aiBaseUrl => 'Base URL';
+
+  @override
+  String get aiApiKey => 'API Key';
+
+  @override
+  String get aiCopyConfig => '复制完整配置';
+
+  @override
+  String get aiCopied => '已复制';
+
+  @override
+  String get aiKeysEmpty => '暂无应用密钥';
+
+  @override
+  String get aiKeyEnabled => '已启用';
+
+  @override
+  String get aiKeyDisabled => '已停用';
+
+  @override
+  String get aiKeyEnable => '启用';
+
+  @override
+  String get aiKeyDisable => '停用';
+
+  @override
+  String get aiKeyDelete => '删除';
+
+  @override
+  String get aiKeyLastUsed => '最近使用';
+
+  @override
+  String get aiUsage => '本月用量';
+
+  @override
+  String get aiUsageCost => '费用';
+
+  @override
+  String get aiUsageRequests => '请求数';
+
+  @override
+  String get aiUsageByModel => '按模型';
+
+  @override
+  String get aiUsageByKey => '按应用密钥';
+
+  @override
+  String get aiLoadFailed => 'AI信息加载失败，请刷新重试。';
+
+  @override
+  String get aiPlanTypeVpn => 'VPN单项';
+
+  @override
+  String get aiPlanTypeAi => 'AI单项';
+
+  @override
+  String get aiPlanTypeCombo => '组合套餐';
+
+  @override
+  String get aiPlanQuota => '每月AI额度';
+
+  @override
+  String get aiContextLength => '上下文';
 }

@@ -15,6 +15,7 @@ use App\Http\Controllers\V1\User\StatController;
 use App\Http\Controllers\V1\User\TelegramController;
 use App\Http\Controllers\V1\User\TicketController;
 use App\Http\Controllers\V1\User\UserController;
+use App\Http\Controllers\V1\User\AiController;
 use Illuminate\Contracts\Routing\Registrar;
 
 class UserRoute
@@ -90,6 +91,14 @@ class UserRoute
             $router->get('/knowledge/getCategory', [KnowledgeController::class, 'getCategory']);
             // Stat
             $router->get('/stat/getTrafficLog', [StatController::class, 'getTrafficLog']);
+            // AI 大模型
+            $router->get('/ai/overview', [AiController::class, 'overview']);
+            $router->post('/ai/keys', [AiController::class, 'createKey']);
+            $router->post('/ai/keys/{id}/disable', [AiController::class, 'disableKey']);
+            $router->post('/ai/keys/{id}/enable', [AiController::class, 'enableKey']);
+            $router->post('/ai/keys/{id}/delete', [AiController::class, 'deleteKey']);
+            $router->get('/ai/usage', [AiController::class, 'usage']);
+            $router->post('/ai/chat', [AiController::class, 'chat']);
         });
     }
 }

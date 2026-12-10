@@ -481,6 +481,75 @@ class XboardApiClient {
     throw const XboardException('Unexpected panel response');
   }
 
+  Future<XboardAiOverview> aiOverview() async {
+    return XboardAiOverview.fromJson(await _get('/api/v1/user/ai/overview'));
+  }
+
+  Future<XboardAiCreatedKey> aiCreateKey({
+    required String name,
+    int? monthlySubquotaCents,
+    List<String> allowedModels = const [],
+  }) async {
+    final data = await _post('/api/v1/user/ai/keys', {
+      'name': name,
+      if (monthlySubquotaCents != null && monthlySubquotaCents > 0)
+        'monthly_subquota_cny_cents': monthlySubquotaCents,
+      if (allowedModels.isNotEmpty) 'allowed_models': allowedModels,
+    });
+    return XboardAiCreatedKey.fromJson(data);
+  }
+
+  Future<void> aiDisableKey(int id) async {
+    await _postBool('/api/v1/user/ai/keys/$id/disable', const {});
+  }
+
+  Future<void> aiEnableKey(int id) async {
+    await _postBool('/api/v1/user/ai/keys/$id/enable', const {});
+  }
+
+  Future<void> aiDeleteKey(int id) async {
+    await _postBool('/api/v1/user/ai/keys/$id/delete', const {});
+  }
+
+  Future<XboardAiUsageSummary> aiUsage() async {
+    return XboardAiUsageSummary.fromJson(await _get('/api/v1/user/ai/usage'));
+  }
+
+  /// Built-in chat. The reply may arrive in the panel envelope or as a
+  /// bare OpenAI-shaped body, so this reads the raw response.
+  Future<String> aiChat({
+    required String model,
+    required List<XboardAiChatMessage> messages,
+  }) async {
+    final response = await _dio.postUri(
+      _uri('/api/v1/user/ai/chat'),
+      data: {
+        'model': model,
+        'messages': [for (final message in messages) message.toJson()],
+      },
+      options: Options(
+        headers: {..._authHeaders, 'Content-Type': 'application/json'},
+      ),
+    );
+    final body = xboardAsMap(response.data);
+    if (body == null) {
+      throw const XboardException('Unexpected panel response');
+    }
+    if (body['status'] == 'fail') {
+      throw XboardException(
+        xboardAsString(body['message'], 'Panel request failed'),
+      );
+    }
+    final data = body['status'] == 'success'
+        ? (xboardAsMap(body['data']) ?? body)
+        : body;
+    final content = xboardAiChatContent(data);
+    if (content.isEmpty) {
+      throw const XboardException('AI returned no content');
+    }
+    return content;
+  }
+
   /// Fetches the Mihomo YAML subscription at [subscribeUrl] with the
   /// `flclash` User-Agent, and parses the traffic header for display.
   Future<XboardSubscriptionFetch> fetchSubscription(String subscribeUrl) async {

@@ -5004,4 +5004,173 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get overseasScenarioManualExcluded =>
       'That node cannot serve the current AI app; connected as general overseas instead';
+
+  @override
+  String get aiModels => 'AI models';
+
+  @override
+  String get aiLoginFirst => 'Sign in to your BestHubs account first';
+
+  @override
+  String get aiLoginFirstDesc =>
+      'AI quota, models and app keys belong to your BestHubs account.';
+
+  @override
+  String get aiGoAccount => 'Go to account';
+
+  @override
+  String get aiNoEntitlement => 'No AI plan yet';
+
+  @override
+  String get aiNoEntitlementDesc =>
+      'Choose an AI-only plan or a combo plan. VPN is not required for AI-only.';
+
+  @override
+  String get aiViewPlans => 'View AI and combo plans';
+
+  @override
+  String get aiQuota => 'AI quota';
+
+  @override
+  String get aiRemaining => 'Remaining';
+
+  @override
+  String get aiUsed => 'Used';
+
+  @override
+  String get aiReserved => 'Reserved';
+
+  @override
+  String get aiExtraQuota => 'Extra quota';
+
+  @override
+  String get aiKeyLimit => 'App keys';
+
+  @override
+  String get aiConcurrency => 'Concurrency';
+
+  @override
+  String get aiExpires => 'Expires';
+
+  @override
+  String get aiVpnTraffic => 'VPN traffic';
+
+  @override
+  String get aiModel => 'Model';
+
+  @override
+  String get aiModelSearch => 'Search models';
+
+  @override
+  String get aiModelsEmpty => 'No models available';
+
+  @override
+  String get aiChat => 'Chat';
+
+  @override
+  String get aiChatHint => 'Type a message';
+
+  @override
+  String get aiChatSend => 'Send';
+
+  @override
+  String get aiChatEmpty =>
+      'Pick a model and start chatting. History stays on this device only.';
+
+  @override
+  String get aiChatYou => 'You';
+
+  @override
+  String get aiChatAssistant => 'AI';
+
+  @override
+  String get aiChatFailed => 'Chat failed';
+
+  @override
+  String get aiConnectApps => 'Connect other apps';
+
+  @override
+  String get aiNewKey => 'New app key';
+
+  @override
+  String get aiKeyName => 'App name';
+
+  @override
+  String get aiKeyNameHint => 'e.g. Cursor';
+
+  @override
+  String get aiKeySubquota => 'Monthly sub-quota (CNY, optional)';
+
+  @override
+  String get aiKeyCreate => 'Create key';
+
+  @override
+  String get aiKeyCreatedOnce =>
+      'Copy it now: the full key is shown only once.';
+
+  @override
+  String get aiBaseUrl => 'Base URL';
+
+  @override
+  String get aiApiKey => 'API Key';
+
+  @override
+  String get aiCopyConfig => 'Copy full config';
+
+  @override
+  String get aiCopied => 'Copied';
+
+  @override
+  String get aiKeysEmpty => 'No app keys yet';
+
+  @override
+  String get aiKeyEnabled => 'Enabled';
+
+  @override
+  String get aiKeyDisabled => 'Disabled';
+
+  @override
+  String get aiKeyEnable => 'Enable';
+
+  @override
+  String get aiKeyDisable => 'Disable';
+
+  @override
+  String get aiKeyDelete => 'Delete';
+
+  @override
+  String get aiKeyLastUsed => 'Last used';
+
+  @override
+  String get aiUsage => 'Usage this month';
+
+  @override
+  String get aiUsageCost => 'Cost';
+
+  @override
+  String get aiUsageRequests => 'Requests';
+
+  @override
+  String get aiUsageByModel => 'By model';
+
+  @override
+  String get aiUsageByKey => 'By app key';
+
+  @override
+  String get aiLoadFailed => 'Could not load AI info. Pull refresh to retry.';
+
+  @override
+  String get aiPlanTypeVpn => 'VPN only';
+
+  @override
+  String get aiPlanTypeAi => 'AI only';
+
+  @override
+  String get aiPlanTypeCombo => 'Combo';
+
+  @override
+  String get aiPlanQuota => 'AI quota / month';
+
+  @override
+  String get aiContextLength => 'Context';
 }

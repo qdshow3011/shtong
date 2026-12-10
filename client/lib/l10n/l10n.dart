@@ -8771,6 +8771,336 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That node cannot serve the current AI app; connected as general overseas instead'**
   String get overseasScenarioManualExcluded;
+
+  /// No description provided for @aiModels.
+  ///
+  /// In en, this message translates to:
+  /// **'AI models'**
+  String get aiModels;
+
+  /// No description provided for @aiLoginFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your BestHubs account first'**
+  String get aiLoginFirst;
+
+  /// No description provided for @aiLoginFirstDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'AI quota, models and app keys belong to your BestHubs account.'**
+  String get aiLoginFirstDesc;
+
+  /// No description provided for @aiGoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to account'**
+  String get aiGoAccount;
+
+  /// No description provided for @aiNoEntitlement.
+  ///
+  /// In en, this message translates to:
+  /// **'No AI plan yet'**
+  String get aiNoEntitlement;
+
+  /// No description provided for @aiNoEntitlementDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an AI-only plan or a combo plan. VPN is not required for AI-only.'**
+  String get aiNoEntitlementDesc;
+
+  /// No description provided for @aiViewPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'View AI and combo plans'**
+  String get aiViewPlans;
+
+  /// No description provided for @aiQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'AI quota'**
+  String get aiQuota;
+
+  /// No description provided for @aiRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining'**
+  String get aiRemaining;
+
+  /// No description provided for @aiUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get aiUsed;
+
+  /// No description provided for @aiReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved'**
+  String get aiReserved;
+
+  /// No description provided for @aiExtraQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra quota'**
+  String get aiExtraQuota;
+
+  /// No description provided for @aiKeyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'App keys'**
+  String get aiKeyLimit;
+
+  /// No description provided for @aiConcurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Concurrency'**
+  String get aiConcurrency;
+
+  /// No description provided for @aiExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires'**
+  String get aiExpires;
+
+  /// No description provided for @aiVpnTraffic.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN traffic'**
+  String get aiVpnTraffic;
+
+  /// No description provided for @aiModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get aiModel;
+
+  /// No description provided for @aiModelSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search models'**
+  String get aiModelSearch;
+
+  /// No description provided for @aiModelsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No models available'**
+  String get aiModelsEmpty;
+
+  /// No description provided for @aiChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get aiChat;
+
+  /// No description provided for @aiChatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a message'**
+  String get aiChatHint;
+
+  /// No description provided for @aiChatSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get aiChatSend;
+
+  /// No description provided for @aiChatEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a model and start chatting. History stays on this device only.'**
+  String get aiChatEmpty;
+
+  /// No description provided for @aiChatYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get aiChatYou;
+
+  /// No description provided for @aiChatAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'AI'**
+  String get aiChatAssistant;
+
+  /// No description provided for @aiChatFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat failed'**
+  String get aiChatFailed;
+
+  /// No description provided for @aiConnectApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect other apps'**
+  String get aiConnectApps;
+
+  /// No description provided for @aiNewKey.
+  ///
+  /// In en, this message translates to:
+  /// **'New app key'**
+  String get aiNewKey;
+
+  /// No description provided for @aiKeyName.
+  ///
+  /// In en, this message translates to:
+  /// **'App name'**
+  String get aiKeyName;
+
+  /// No description provided for @aiKeyNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Cursor'**
+  String get aiKeyNameHint;
+
+  /// No description provided for @aiKeySubquota.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly sub-quota (CNY, optional)'**
+  String get aiKeySubquota;
+
+  /// No description provided for @aiKeyCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create key'**
+  String get aiKeyCreate;
+
+  /// No description provided for @aiKeyCreatedOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy it now: the full key is shown only once.'**
+  String get aiKeyCreatedOnce;
+
+  /// No description provided for @aiBaseUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Base URL'**
+  String get aiBaseUrl;
+
+  /// No description provided for @aiApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'API Key'**
+  String get aiApiKey;
+
+  /// No description provided for @aiCopyConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy full config'**
+  String get aiCopyConfig;
+
+  /// No description provided for @aiCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get aiCopied;
+
+  /// No description provided for @aiKeysEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No app keys yet'**
+  String get aiKeysEmpty;
+
+  /// No description provided for @aiKeyEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get aiKeyEnabled;
+
+  /// No description provided for @aiKeyDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get aiKeyDisabled;
+
+  /// No description provided for @aiKeyEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable'**
+  String get aiKeyEnable;
+
+  /// No description provided for @aiKeyDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable'**
+  String get aiKeyDisable;
+
+  /// No description provided for @aiKeyDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get aiKeyDelete;
+
+  /// No description provided for @aiKeyLastUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used'**
+  String get aiKeyLastUsed;
+
+  /// No description provided for @aiUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage this month'**
+  String get aiUsage;
+
+  /// No description provided for @aiUsageCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get aiUsageCost;
+
+  /// No description provided for @aiUsageRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get aiUsageRequests;
+
+  /// No description provided for @aiUsageByModel.
+  ///
+  /// In en, this message translates to:
+  /// **'By model'**
+  String get aiUsageByModel;
+
+  /// No description provided for @aiUsageByKey.
+  ///
+  /// In en, this message translates to:
+  /// **'By app key'**
+  String get aiUsageByKey;
+
+  /// No description provided for @aiLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load AI info. Pull refresh to retry.'**
+  String get aiLoadFailed;
+
+  /// No description provided for @aiPlanTypeVpn.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN only'**
+  String get aiPlanTypeVpn;
+
+  /// No description provided for @aiPlanTypeAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI only'**
+  String get aiPlanTypeAi;
+
+  /// No description provided for @aiPlanTypeCombo.
+  ///
+  /// In en, this message translates to:
+  /// **'Combo'**
+  String get aiPlanTypeCombo;
+
+  /// No description provided for @aiPlanQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'AI quota / month'**
+  String get aiPlanQuota;
+
+  /// No description provided for @aiContextLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Context'**
+  String get aiContextLength;
 }
 
 class _AppLocalizationsDelegate
