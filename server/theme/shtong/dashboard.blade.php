@@ -37,21 +37,19 @@
   {!! $theme_config['custom_html'] !!}
 <script>
 (function(){
-  // “余额充值”父级菜单 + “我的充值/我的余额”子菜单：用户端为编译资产、无源码，
+  // “我的充值/我的余额”一级菜单：用户端为编译资产、无源码，
   // 故在壳页面注入：克隆左侧“我的订单”菜单项（样式/缩进/hover 与现有菜单一致），
-  // 子菜单左侧换小图标；点击后页面嵌入框架右侧内容区，格式（标题层级/卡片/表格/
+  // 各自左侧换小图标；点击后页面嵌入框架右侧内容区，格式（标题层级/卡片/表格/
   // 间距/按钮/主题色）与一级菜单页面（如我的订单）对齐，两页内容各按其功能。
-  var PARENT='余额充值';
   var PAGES={
     recharge:{label:'我的充值',path:'/recharge'},
     balance:{label:'我的余额',path:'/balance'}
   };
   var ICONS={
-    parent:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1" fill="currentColor" stroke="none"/></svg>',
     recharge:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
     balance:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5A6 6 0 1 1 9 15"/><path d="M9 6.5v5M7.2 8h3.6"/></svg>'
   };
-  var activePage=null, pendingPage=null, container=null, expanded=true, pollTimer=null;
+  var activePage=null, pendingPage=null, container=null, pollTimer=null;
   var originalTitle=document.title;
   Object.keys(PAGES).forEach(function(k){
     if(window.location.pathname===PAGES[k].path){
@@ -129,7 +127,7 @@
     });
     return out;
   }
-  function cloneItem(item,label,icon,attr,value,indent){
+  function cloneItem(item,label,icon,attr,value){
     var clone=item.cloneNode(true);
     clone.querySelectorAll('[id]').forEach(function(el){el.removeAttribute('id');});
     var content=clone.classList&&clone.classList.contains('n-menu-item-content')?clone:clone.querySelector('.n-menu-item-content');
@@ -141,40 +139,25 @@
     if(iconEl){iconEl.innerHTML=icon;iconEl.style.display='inline-flex';iconEl.style.alignItems='center';}
     var header=content.querySelector('.n-menu-item-content__header');
     if(header)header.textContent=label; else content.textContent=label;
-    if(indent)content.style.paddingLeft='52px';
     return clone;
   }
   function ensureMenu(){
     try{
       orderItems().forEach(function(item){
         if(!item.parentNode)return;
-        if(item.parentNode.querySelector('[data-bh-menu="parent"]'))return;
-        var parent=cloneItem(item,PARENT,ICONS.parent,'parent',null,false);
-        if(!parent)return;
-        var pContent=parent.querySelector('.n-menu-item-content')||parent;
-        var arrow=document.createElement('span');
-        arrow.setAttribute('data-bh-arrow','1');
-        arrow.textContent='›';
-        arrow.style.cssText='margin-left:auto;padding-right:12px;transition:transform .2s;transform:rotate('+(expanded?90:0)+'deg);font-size:16px;line-height:1';
-        pContent.appendChild(arrow);
-        var children=document.createElement('div');
-        children.setAttribute('data-bh-children','1');
-        children.style.display=expanded?'':'none';
+        if(item.parentNode.querySelector('[data-bh-menu="item"]'))return;
+        var anchor=item;
         Object.keys(PAGES).forEach(function(k){
-          var child=cloneItem(item,PAGES[k].label,ICONS[k],'child',k,true);
-          if(child)children.appendChild(child);
+          var menuItem=cloneItem(item,PAGES[k].label,ICONS[k],'item',k);
+          if(!menuItem)return;
+          anchor.parentNode.insertBefore(menuItem,anchor.nextSibling);
+          anchor=menuItem;
         });
-        item.parentNode.insertBefore(children,item.nextSibling);
-        item.parentNode.insertBefore(parent,children);
       });
     }catch(e){}
   }
-  function applyExpanded(){
-    document.querySelectorAll('[data-bh-children]').forEach(function(el){el.style.display=expanded?'':'none';});
-    document.querySelectorAll('[data-bh-arrow]').forEach(function(el){el.style.transform='rotate('+(expanded?90:0)+'deg)';});
-  }
   function applyActive(){
-    document.querySelectorAll('[data-bh-menu="child"]').forEach(function(content){
+    document.querySelectorAll('[data-bh-menu="item"]').forEach(function(content){
       content.classList.toggle('n-menu-item-content--selected',content.getAttribute('data-bh-page')===activePage);
     });
     if(activePage){
@@ -357,7 +340,7 @@
   function activate(page,push){
     if(!PAGES[page]||!contentArea())return false;
     if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
-    activePage=page; pendingPage=null; expanded=true; applyExpanded();
+    activePage=page; pendingPage=null;
     if(container&&container.parentNode)container.parentNode.removeChild(container);
     container=page==='recharge'?buildRecharge():buildBalance();
     if(!mount()){activePage=null;return false;}
@@ -385,12 +368,7 @@
     var content=event.target&&event.target.closest?event.target.closest('.n-menu-item-content'):null;
     if(!content)return;
     var kind=content.getAttribute('data-bh-menu');
-    if(kind==='parent'){
-      event.preventDefault(); event.stopPropagation();
-      expanded=!expanded; applyExpanded();
-      return;
-    }
-    if(kind==='child'){
+    if(kind==='item'){
       event.preventDefault(); event.stopPropagation();
       if(activate(content.getAttribute('data-bh-page'),true)){
         var mask=document.querySelector('.n-drawer-mask');
@@ -411,9 +389,9 @@
     scheduled=true;
     requestAnimationFrame(function(){
       scheduled=false;
-      ensureMenu(); applyExpanded();
+      ensureMenu();
       if(pendingPage){
-        if(document.querySelector('[data-bh-menu="child"]')&&contentArea())activate(pendingPage,true);
+        if(document.querySelector('[data-bh-menu="item"]')&&contentArea())activate(pendingPage,true);
       }else if(activePage){
         mount(); applyActive();
       }
