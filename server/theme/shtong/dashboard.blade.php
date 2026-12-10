@@ -58,22 +58,48 @@
     }
   });
   function token(){
-    var stores=[sessionStorage,localStorage];
-    for(var s=0;s<stores.length;s++){
-      for(var i=0;i<stores[s].length;i++){
-        var k=stores[s].key(i);
-        if(k&&k.indexOf('access_token')>-1){
-          var v=stores[s].getItem(k);
-          try{var j=JSON.parse(v); if(typeof j==='string')return j; if(j&&j.value)return j.value;}catch(e){}
-          if(v)return v;
+    // 线上 umi.js 真实登录态：localStorage 键 VUE_NAIVE_ACCESS_TOKEN
+    // （prefix "Vue_Naive_" + "access_token" 后整体大写），值 JSON {value,time,expire}，
+    // Authorization 头为 value 原文。旧代码按小写 access_token 子串匹配、永远找不到，
+    // 导致已登录用户也被误判“请先登录”、支付方式加载不出。
+    function parse(v){
+      if(!v)return null;
+      try{
+        var j=JSON.parse(v);
+        if(typeof j==='string')return j||null;
+        if(j&&j.value){
+          if(j.expire&&j.expire<=Date.now())return null;
+          return j.value;
         }
-      }
+        return null;
+      }catch(e){return v;}
+    }
+    try{
+      var exact=parse(localStorage.getItem('VUE_NAIVE_ACCESS_TOKEN'));
+      if(exact)return exact;
+    }catch(e){}
+    var stores=[localStorage,sessionStorage];
+    for(var s=0;s<stores.length;s++){
+      try{
+        for(var i=0;i<stores[s].length;i++){
+          var k=stores[s].key(i);
+          if(k&&k.toLowerCase().indexOf('access_token')>-1){
+            var v=parse(stores[s].getItem(k));
+            if(v)return v;
+          }
+        }
+      }catch(e){}
     }
     return null;
   }
   function api(path,opts){
     opts=opts||{}; opts.headers=Object.assign({'Content-Type':'application/json','Authorization':token()||''},opts.headers||{});
-    return fetch(path,opts).then(function(r){return r.json();});
+    return fetch(path,opts).then(function(r){
+      return r.json().catch(function(){return null;}).then(function(j){
+        if(!r.ok){var err=new Error((j&&j.message)||('请求失败（'+r.status+'）'));err.status=r.status;err.body=j;throw err;}
+        return j;
+      });
+    });
   }
   function yuan(c){return '¥'+((c||0)/100).toFixed(2);}
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -113,7 +139,7 @@
       +'.bh-tag{display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;border:1px solid var(--n-border-color,#d9d9d9)}'
       +'.bh-empty{color:var(--n-text-color-3,#888);text-align:center;padding:24px 0}'
       +'.bh-pager{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:12px;color:var(--n-text-color-3,#888)}'
-      +'.bh-notice{display:none;margin-bottom:16px;padding:10px 14px;border-radius:6px;border:1px solid '+primary+';color:'+primary+'}'
+      +'.bh-methods{display:flex;flex-direction:column;gap:8px}'+'.bh-method{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--n-border-color,#d9d9d9);border-radius:6px;cursor:pointer}'+'.bh-method.on{border-color:'+primary+'}'+'.bh-method img{width:24px;height:24px;object-fit:contain}'+'.bh-qr{text-align:center;padding:8px 0}.bh-qr img{width:220px;height:220px}'+'.bh-notice{display:none;margin-bottom:16px;padding:10px 14px;border-radius:6px;border:1px solid '+primary+';color:'+primary+'}'
       +'</style>';
   }
   function orderItems(){
@@ -211,7 +237,8 @@
       +[50,100,200,500].map(function(a){return '<button class="bh-btn bh-amt" data-a="'+a+'">'+a+'元</button>';}).join('')
       +'</div><input id="bh-custom" class="bh-input" type="number" min="1" max="100000" step="0.01" placeholder="自定义金额（元，1–100000）">'
       +'<p class="bh-label" style="margin-top:16px">支付方式</p>'
-      +'<select id="bh-method" class="bh-input"></select>'
+      +'<div id="bh-methods" class="bh-methods"><div class="bh-empty">支付方式加载中…</div></div>'
+      +'<div id="bh-qr" class="bh-qr" style="display:none"></div>'
       +'<button id="bh-pay" class="bh-btn bh-btn-primary" style="margin-top:16px">立即充值</button></div>'
       +'<div class="bh-card"><h3 class="bh-card-title">充值记录</h3><div class="bh-table-wrap"><table class="bh-table">'
       +'<thead><tr><th>时间</th><th>订单号</th><th>金额</th><th>支付方式</th><th>状态</th><th style="text-align:right">操作</th></tr></thead>'
@@ -230,7 +257,7 @@
       return api('/api/v1/user/balance/info').then(function(r){
         if(r&&r.data)el.querySelector('#bh-bal').textContent=yuan(r.data.balance);
         else el.querySelector('#bh-bal').textContent='加载失败';
-      }).catch(function(){el.querySelector('#bh-bal').textContent='加载失败';});
+      }).catch(function(e){el.querySelector('#bh-bal').textContent='加载失败：'+((e&&e.message)||'请刷新重试');});
     }
     var statusText={0:'待支付',1:'已到账',2:'已取消'};
     function loadOrders(){
@@ -238,7 +265,7 @@
         var d=(r&&r.data)||{}; total=d.total||0;
         var rows=(d.orders||[]).map(function(o){
           var ops=o.status===0
-            ?'<button class="bh-btn bh-btn-sm" data-continue="'+esc(o.trade_no)+'">继续支付</button><button class="bh-btn bh-btn-sm" data-cancel="'+esc(o.trade_no)+'">取消</button>'
+            ?'<button class="bh-btn bh-btn-sm" data-continue="'+esc(o.trade_no)+'" data-method="'+esc(o.payment_id||'')+'">继续支付</button><button class="bh-btn bh-btn-sm" data-cancel="'+esc(o.trade_no)+'">取消</button>'
             :'-';
           return '<tr><td>'+fmtTime(o.created_at)+'</td><td>'+esc(o.trade_no)+'</td><td>'+yuan(o.amount)+'</td><td>'+esc(o.payment_name||'-')+'</td><td><span class="bh-tag">'+(statusText[o.status]||o.status)+'</span></td><td style="text-align:right;white-space:nowrap">'+ops+'</td></tr>';
         }).join('');
@@ -252,9 +279,9 @@
         if(prev)prev.onclick=function(){if(page>1){page--;loadOrders();}};
         if(next)next.onclick=function(){if(page<pages){page++;loadOrders();}};
         el.querySelectorAll('[data-continue]').forEach(function(b){b.onclick=function(){
-          api('/api/v1/user/balance/recharge/continue',{method:'POST',body:JSON.stringify({trade_no:b.dataset.continue,method:+el.querySelector('#bh-method').value||undefined})})
-          .then(function(rr){if(rr&&(rr.type===1||rr.type===0)&&rr.data)location.href=rr.data;else alert((rr&&rr.message)||'继续支付失败');})
-          .catch(function(){alert('继续支付失败');});
+          api('/api/v1/user/balance/recharge/continue',{method:'POST',body:JSON.stringify({trade_no:b.dataset.continue,method:+b.dataset.method||undefined})})
+          .then(function(rr){handlePayResult(rr,b.dataset.continue);})
+          .catch(function(e){alert((e&&e.message)||'继续支付失败');});
         };});
         el.querySelectorAll('[data-cancel]').forEach(function(b){b.onclick=function(){
           if(!confirm('确定取消该充值单？'))return;
@@ -283,21 +310,57 @@
       });
     }
     loadBalance(); loadOrders();
+    var selectedMethod=null;
+    function handlePayResult(r,tradeNo){
+      if(r&&r.type===1&&r.data){location.href=r.data;return;}
+      if(r&&r.type===0&&r.data){
+        var qr=el.querySelector('#bh-qr');
+        qr.style.display='block';
+        qr.innerHTML='<p class="bh-label">请使用支付宝扫码支付</p>'
+          +(r.qr_svg?'<img alt="支付二维码" src="data:image/svg+xml;base64,'+r.qr_svg+'">':'<p>'+esc(r.data)+'</p>')
+          +'<p class="bh-label">支付完成后余额自动到账，可在充值记录中查看。</p>';
+        qr.scrollIntoView({behavior:'smooth',block:'center'});
+        loadOrders();
+        return;
+      }
+      alert((r&&r.message)||'充值下单失败');
+    }
+    // 支付方式自动展示管理后台“支付配置”中启用的支付方式（名称与后台一致，后台增删/启停自动跟随）
     api('/api/v1/user/order/getPaymentMethod').then(function(r){
-      var sel=el.querySelector('#bh-method');
-      (r&&r.data||[]).forEach(function(m){var o=document.createElement('option');o.value=m.id;o.textContent=m.name;sel.appendChild(o);});
-      if(!sel.options.length){var o=document.createElement('option');o.value='';o.textContent='暂无可用支付方式';sel.appendChild(o);}
-    }).catch(function(){var sel=el.querySelector('#bh-method');var o=document.createElement('option');o.value='';o.textContent='支付方式加载失败';sel.appendChild(o);});
+      var box=el.querySelector('#bh-methods');
+      var methods=(r&&r.data)||[];
+      if(!methods.length){box.innerHTML='<div class="bh-empty">暂无可用支付方式</div>';return;}
+      box.innerHTML=methods.map(function(m,i){
+        var icon=m.icon&&/^https?:\/\//.test(m.icon)?'<img src="'+esc(m.icon)+'" alt="">':'';
+        var fee='';
+        if(+m.handling_fee_fixed||+m.handling_fee_percent){
+          fee='<span class="bh-label" style="margin:0 0 0 auto">手续费 '
+            +(+m.handling_fee_percent?esc(m.handling_fee_percent)+'%':'')
+            +(+m.handling_fee_fixed?' + '+yuan(m.handling_fee_fixed):'')+'</span>';
+        }
+        return '<label class="bh-method'+(i===0?' on':'')+'" data-id="'+esc(m.id)+'">'
+          +'<input type="radio" name="bh-method" value="'+esc(m.id)+'"'+(i===0?' checked':'')+'>'
+          +icon+'<span>'+esc(m.name)+'</span>'+fee+'</label>';
+      }).join('');
+      selectedMethod=+methods[0].id;
+      box.querySelectorAll('.bh-method').forEach(function(label){
+        label.onclick=function(){
+          selectedMethod=+label.dataset.id;
+          box.querySelectorAll('.bh-method').forEach(function(l){l.classList.toggle('on',l===label);});
+          var radio=label.querySelector('input'); if(radio)radio.checked=true;
+        };
+      });
+    }).catch(function(e){
+      el.querySelector('#bh-methods').innerHTML='<div class="bh-empty">支付方式加载失败：'+esc((e&&e.message)||'请刷新重试')+'</div>';
+    });
     el.querySelector('#bh-pay').onclick=function(){
       var custom=parseFloat(el.querySelector('#bh-custom').value);
       var yuanAmt=custom>0?custom:amount;
       if(!(yuanAmt>=1&&yuanAmt<=100000)){alert('充值金额须在 1–100000 元之间');return;}
-      if(!el.querySelector('#bh-method').value){alert('暂无可用支付方式');return;}
-      api('/api/v1/user/balance/recharge',{method:'POST',body:JSON.stringify({amount:Math.round(yuanAmt*100),method:+el.querySelector('#bh-method').value})})
-      .then(function(r){
-        if(r&&(r.type===1||r.type===0)&&r.data){location.href=r.data;}
-        else alert((r&&r.message)||'充值下单失败');
-      }).catch(function(){alert('充值下单失败');});
+      if(!selectedMethod){alert('暂无可用支付方式');return;}
+      api('/api/v1/user/balance/recharge',{method:'POST',body:JSON.stringify({amount:Math.round(yuanAmt*100),method:selectedMethod})})
+      .then(function(r){handlePayResult(r,r&&r.trade_no);})
+      .catch(function(e){alert((e&&e.message)||'充值下单失败');});
     };
     return el;
   }

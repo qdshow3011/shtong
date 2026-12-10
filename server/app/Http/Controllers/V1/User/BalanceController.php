@@ -9,6 +9,25 @@ use App\Services\PaymentService;
 use App\Utils\Helper;
 use Illuminate\Http\Request;
 class BalanceController extends Controller {
+
+    // 扫码类支付（type=0，如支付宝当面付）附带二维码 SVG（base64），网页端直接展示；
+    // data 保持原二维码链接不变，客户端不受影响。
+    private function payResponse(array $result, string $tradeNo) {
+        $payload = ['type' => $result['type'], 'data' => $result['data'], 'trade_no' => $tradeNo];
+        if ((int)$result['type'] === 0 && is_string($result['data']) && $result['data'] !== '') {
+            try {
+                $renderer = new \BaconQrCode\Renderer\ImageRenderer(
+                    new \BaconQrCode\Renderer\RendererStyle\RendererStyle(440),
+                    new \BaconQrCode\Renderer\Image\SvgImageBackEnd()
+                );
+                $svg = (new \BaconQrCode\Writer($renderer))->writeString($result['data']);
+                $payload['qr_svg'] = base64_encode($svg);
+            } catch (\Throwable $e) {
+                // 二维码生成失败不阻断支付，网页端回退展示链接文本
+            }
+        }
+        return response($payload);
+    }
     public function info(Request $request) {
         $user = User::findOrFail($request->user()->id);
         $page = max(1, (int)$request->input('page', 1));
@@ -54,7 +73,7 @@ class BalanceController extends Controller {
         $service = new PaymentService($payment->payment, $payment->id);
         $result = $service->pay(['trade_no' => $order->trade_no, 'total_amount' => $order->amount,
             'user_id' => $order->user_id, 'stripe_token' => null]);
-        return response(['type' => $result['type'], 'data' => $result['data'], 'trade_no' => $order->trade_no]);
+        return $this->payResponse($result, $order->trade_no);
     }
     public function cancelRecharge(Request $request) {
         $order = RechargeOrder::where('trade_no', $request->input('trade_no'))
@@ -86,7 +105,7 @@ class BalanceController extends Controller {
             'user_id' => $order->user_id,
             'stripe_token' => null,
         ]);
-        return response(['type' => $result['type'], 'data' => $result['data'], 'trade_no' => $order->trade_no]);
+        return $this->payResponse($result, $order->trade_no);
     }
     public function check(Request $request) {
         $order = RechargeOrder::where('trade_no', $request->input('trade_no'))
