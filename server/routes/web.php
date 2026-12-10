@@ -79,7 +79,7 @@ Route::get('/', function () {
     ]);
 });
 
-foreach (['dashboard', 'login', 'register', 'forgetpassword', 'plan', 'order', 'node', 'traffic', 'invite', 'knowledge', 'ticket', 'profile', 'recharge'] as $path) {
+foreach (['dashboard', 'login', 'register', 'forgetpassword', 'plan', 'order', 'node', 'traffic', 'invite', 'knowledge', 'ticket', 'profile', 'recharge', 'balance'] as $path) {
     Route::get('/' . $path, $dashboard);
     Route::get('/' . $path . '/{any}', $dashboard)->where('any', '.*');
 }
