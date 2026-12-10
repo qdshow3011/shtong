@@ -412,9 +412,7 @@ class XboardApiClient {
   }
 
   Future<XboardBalanceInfo> balanceInfo() async {
-    return XboardBalanceInfo.fromJson(
-      await _get('/api/v1/user/balance/info'),
-    );
+    return XboardBalanceInfo.fromJson(await _get('/api/v1/user/balance/info'));
   }
 
   /// Starts a balance recharge of [amount] fen through payment method

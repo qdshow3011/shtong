@@ -221,10 +221,7 @@ class _XboardOrderViewState extends ConsumerState<XboardOrderView> {
       await notifier.refreshOrders();
       final url = result.paymentUrl;
       if (url != null) {
-        await launchUrl(
-          Uri.parse(url),
-          mode: LaunchMode.externalApplication,
-        );
+        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       }
     });
   }

@@ -146,10 +146,7 @@ class _XboardOrderDetailViewState extends ConsumerState<XboardOrderDetailView> {
       setState(() => _checkout = result);
       final url = result.paymentUrl;
       if (url != null) {
-        await launchUrl(
-          Uri.parse(url),
-          mode: LaunchMode.externalApplication,
-        );
+        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       }
       await ref.read(xboardProvider.notifier).refreshOrders();
     } catch (e) {

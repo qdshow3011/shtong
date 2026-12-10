@@ -88,9 +88,7 @@ class _XboardAccountView extends ConsumerWidget {
                 title: Text(appLocalizations.xboardRecharge),
                 subtitle: Text(appLocalizations.xboardBalance),
                 trailing: Text(
-                  formatCents(
-                    state.balanceInfo?.balance ?? userInfo!.balance,
-                  ),
+                  formatCents(state.balanceInfo?.balance ?? userInfo!.balance),
                 ),
                 onPressed: () {
                   BaseNavigator.push(context, const XboardBalanceView());
