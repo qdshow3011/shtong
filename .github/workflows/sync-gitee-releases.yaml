@@ -1,0 +1,244 @@
+name: Sync Gitee Releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to sync (empty = all published releases)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-gitee-releases
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync release assets to Gitee
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+      INPUT_TAG: ${{ inputs.tag }}
+      GH_REPO: qdshow3011/shtong
+      GITEE_OWNER: qdshow
+      GITEE_REPO: BestHubs
+    steps:
+      - name: Sync assets
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import subprocess
+          import sys
+          import tempfile
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          from concurrent.futures import ThreadPoolExecutor, as_completed
+
+          GH_REPO = os.environ["GH_REPO"]
+          GH_TOKEN = os.environ.get("GH_TOKEN", "")
+          GITEE_TOKEN = os.environ.get("GITEE_TOKEN", "")
+          OWNER = os.environ["GITEE_OWNER"]
+          REPO = os.environ["GITEE_REPO"]
+          INPUT_TAG = os.environ.get("INPUT_TAG", "").strip()
+
+          if not GITEE_TOKEN:
+              print("::error::GITEE_TOKEN secret is not configured. "
+                    "Add it in Settings -> Secrets and variables -> Actions, then re-run.")
+              sys.exit(1)
+
+
+          def http_json(url, headers=None, data=None, method=None, timeout=120):
+              req = urllib.request.Request(url, data=data, method=method)
+              req.add_header("User-Agent", "besthubs-gitee-sync")
+              for k, v in (headers or {}).items():
+                  req.add_header(k, v)
+              with urllib.request.urlopen(req, timeout=timeout) as resp:
+                  body = resp.read()
+                  return resp.status, json.loads(body) if body else None
+
+
+          def gh_json(path):
+              headers = {"Accept": "application/vnd.github+json"}
+              if GH_TOKEN:
+                  headers["Authorization"] = "Bearer " + GH_TOKEN
+              _, data = http_json("https://api.github.com" + path, headers)
+              return data
+
+
+          def gitee(method, path, form=None):
+              url = "https://gitee.com/api/v5" + path
+              sep = "&" if "?" in url else "?"
+              url += sep + "access_token=" + urllib.parse.quote(GITEE_TOKEN, safe="")
+              data = None
+              headers = {}
+              if form is not None:
+                  data = urllib.parse.urlencode(form).encode()
+                  headers["Content-Type"] = "application/x-www-form-urlencoded"
+              return http_json(url, headers, data=data, method=method)
+
+
+          def download(url, dest):
+              req = urllib.request.Request(url)
+              req.add_header("User-Agent", "besthubs-gitee-sync")
+              if GH_TOKEN:
+                  req.add_header("Authorization", "Bearer " + GH_TOKEN)
+              with urllib.request.urlopen(req, timeout=1800) as resp, open(dest, "wb") as f:
+                  while True:
+                      chunk = resp.read(1 << 20)
+                      if not chunk:
+                          break
+                      f.write(chunk)
+
+
+          def upload(gitee_release_id, path):
+              # Token goes to curl via stdin config, never argv or logs.
+              url = ("https://gitee.com/api/v5/repos/%s/%s/releases/%s/attach_files"
+                     "?access_token=%s" % (OWNER, REPO, gitee_release_id,
+                                           urllib.parse.quote(GITEE_TOKEN, safe="")))
+              proc = subprocess.run(
+                  ["curl", "-sS", "--max-time", "1800", "-w", "\n%{http_code}",
+                   "-F", "file=@" + path, "-K", "-"],
+                  input='url = "%s"\n' % url,
+                  capture_output=True, text=True, timeout=1900)
+              out = proc.stdout.strip()
+              code = int(out.splitlines()[-1]) if out else 0
+              if code not in (200, 201):
+                  raise RuntimeError("gitee upload HTTP %s: %s" % (code, (out + proc.stderr)[:200]))
+
+
+          # --- collect GitHub releases ---
+          releases = []
+          page = 1
+          while True:
+              batch = gh_json("/repos/%s/releases?per_page=100&page=%d" % (GH_REPO, page))
+              if not batch:
+                  break
+              releases.extend(r for r in batch if not r.get("draft"))
+              page += 1
+          if INPUT_TAG:
+              releases = [r for r in releases if r["tag_name"] == INPUT_TAG]
+              if not releases:
+                  print("::error::No published GitHub release with tag %s" % INPUT_TAG)
+                  sys.exit(1)
+          releases.sort(key=lambda r: r["created_at"])
+          print("GitHub releases to sync:", [r["tag_name"] for r in releases], flush=True)
+
+          # --- collect Gitee releases, create missing ones ---
+          _, gitee_releases = gitee("GET", "/repos/%s/%s/releases?per_page=100" % (OWNER, REPO))
+          by_tag = {r.get("tag_name"): r for r in gitee_releases} if isinstance(gitee_releases, list) else {}
+          for rel in releases:
+              tag = rel["tag_name"]
+              if tag not in by_tag:
+                  _, created = gitee("POST", "/repos/%s/%s/releases" % (OWNER, REPO), form={
+                      "tag_name": tag,
+                      "name": rel.get("name") or tag,
+                      "body": (rel.get("body") or "") +
+                              "\n\nMirrored from https://github.com/%s/releases/tag/%s" % (GH_REPO, tag),
+                      "target_commitish": "main",
+                      "prerelease": "true" if rel.get("prerelease") else "false",
+                  })
+                  by_tag[tag] = created
+                  print("Created Gitee release", tag, flush=True)
+
+          # --- build task list ---
+          tasks = []
+          summary = {}
+          tmp_root = tempfile.mkdtemp(prefix="gitee-sync-")
+          for rel in releases:
+              tag = rel["tag_name"]
+              gid = by_tag[tag]["id"]
+              _, atts = gitee("GET", "/repos/%s/%s/releases/%s/attach_files" % (OWNER, REPO, gid))
+              have = {a.get("name") for a in atts} if isinstance(atts, list) else set()
+              sums = {}
+              for asset in rel["assets"]:
+                  if asset["name"].endswith("SHA256SUMS"):
+                      p = os.path.join(tmp_root, tag + "-" + asset["name"])
+                      download(asset["browser_download_url"], p)
+                      with open(p) as f:
+                          for line in f:
+                              parts = line.split()
+                              if len(parts) >= 2:
+                                  sums[os.path.basename(parts[1].lstrip("*"))] = parts[0]
+                      os.remove(p)
+              entry = summary[tag] = {"uploaded": 0, "skipped": 0, "failed": []}
+              for asset in rel["assets"]:
+                  if asset["name"] in have:
+                      entry["skipped"] += 1
+                  else:
+                      tasks.append((tag, gid, asset, sums.get(asset["name"])))
+              print(tag, "already on Gitee:", entry["skipped"],
+                    "to upload:", sum(1 for t in tasks if t[0] == tag), flush=True)
+          print("Total assets to upload:", len(tasks), flush=True)
+
+
+          def do(task):
+              tag, gid, asset, sha = task
+              name = asset["name"]
+              last_err = None
+              for attempt in range(1, 4):
+                  dest = os.path.join(tmp_root, "%s-%d-%s" % (tag, attempt, name))
+                  try:
+                      download(asset["browser_download_url"], dest)
+                      if os.path.getsize(dest) != asset["size"]:
+                          raise RuntimeError("size mismatch")
+                      if sha:
+                          h = hashlib.sha256()
+                          with open(dest, "rb") as f:
+                              for chunk in iter(lambda: f.read(1 << 20), b""):
+                                  h.update(chunk)
+                          if h.hexdigest() != sha:
+                              raise RuntimeError("sha256 mismatch")
+                      upload(gid, dest)
+                      return tag, name, None
+                  except Exception as e:  # noqa: BLE001 - report and retry
+                      last_err = str(e)[:300]
+                      print("attempt %d failed: %s %s: %s" % (attempt, tag, name, last_err), flush=True)
+                      if attempt < 3:
+                          time.sleep(10 * attempt)
+                  finally:
+                      if os.path.exists(dest):
+                          os.remove(dest)
+              return tag, name, last_err
+
+
+          done = 0
+          with ThreadPoolExecutor(max_workers=6) as pool:
+              futures = [pool.submit(do, t) for t in tasks]
+              for fut in as_completed(futures):
+                  tag, name, err = fut.result()
+                  done += 1
+                  if err is None:
+                      summary[tag]["uploaded"] += 1
+                      print("[%d/%d] OK %s %s" % (done, len(tasks), tag, name), flush=True)
+                  else:
+                      summary[tag]["failed"].append(name)
+                      print("[%d/%d] FAILED %s %s: %s" % (done, len(tasks), tag, name, err), flush=True)
+
+          lines = ["## Gitee release sync", "",
+                   "| Tag | Uploaded | Skipped (already present) | Failed |",
+                   "|---|---|---|---|"]
+          total_failed = 0
+          for tag in sorted(summary):
+              e = summary[tag]
+              total_failed += len(e["failed"])
+              lines.append("| %s | %d | %d | %d |" % (tag, e["uploaded"], e["skipped"], len(e["failed"])))
+              for name in e["failed"]:
+                  lines.append("- FAILED %s %s" % (tag, name))
+          report = "\n".join(lines)
+          print(report)
+          step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if step_summary:
+              with open(step_summary, "a") as f:
+                  f.write(report + "\n")
+          sys.exit(1 if total_failed else 0)
+          PY
