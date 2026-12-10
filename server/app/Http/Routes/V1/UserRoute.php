@@ -51,6 +51,9 @@ class UserRoute
             $router->get('/balance/info', [BalanceController::class, 'info']);
             $router->post('/balance/recharge', [BalanceController::class, 'recharge']);
             $router->get('/balance/check', [BalanceController::class, 'check']);
+            $router->get('/balance/recharge/orders', [BalanceController::class, 'rechargeOrders']);
+            $router->post('/balance/recharge/continue', [BalanceController::class, 'continueRecharge']);
+            $router->post('/balance/recharge/cancel', [BalanceController::class, 'cancelRecharge']);
             // Plan
             $router->get('/plan/fetch', [PlanController::class, 'fetch']);
             // Invite
