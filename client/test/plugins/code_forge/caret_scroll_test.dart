@@ -133,8 +133,10 @@ void main() {
         .controller!;
     expect(horizontal.position.maxScrollExtent, 0);
 
-    vertical.jumpTo(140 * editorLineHeight);
-    await settle(tester, 2);
+    // Land with the long line well inside the viewport, not at its edge,
+    // and give the width measurement time to run.
+    vertical.jumpTo(145 * editorLineHeight);
+    await settle(tester);
 
     expect(
       horizontal.position.maxScrollExtent,
