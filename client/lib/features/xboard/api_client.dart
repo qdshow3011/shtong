@@ -371,20 +371,70 @@ class XboardApiClient {
     return tradeNo;
   }
 
+  /// Checkout and recharge answer with a bare `{type, data}` body where
+  /// other endpoints use the status envelope; accept both shapes.
+  Future<XboardCheckoutResult> _postCheckout(
+    String path,
+    Map<String, Object?> body,
+  ) async {
+    final response = await _dio.postUri(
+      _uri(path),
+      data: body,
+      options: Options(
+        headers: {..._authHeaders, 'Content-Type': 'application/json'},
+      ),
+    );
+    final data = xboardAsMap(response.data);
+    if (data == null) {
+      throw const XboardException('Unexpected panel response');
+    }
+    if (data['status'] == 'success') {
+      final inner = xboardAsMap(data['data']);
+      if (inner != null) return XboardCheckoutResult.fromJson(inner);
+      throw const XboardException('Unexpected panel response');
+    }
+    if (data.containsKey('type')) return XboardCheckoutResult.fromJson(data);
+    throw XboardException(
+      xboardAsString(data['message'], 'Panel request failed'),
+    );
+  }
+
   Future<XboardCheckoutResult> orderCheckout(
     String tradeNo,
     int method, {
     String? token,
-  }) async {
-    final data = await _post('/api/v1/user/order/checkout', {
+  }) {
+    return _postCheckout('/api/v1/user/order/checkout', {
       'trade_no': tradeNo,
       'method': method,
       if (token != null && token.isNotEmpty) 'token': token,
     });
-    return XboardCheckoutResult(
-      type: xboardAsInt(data['type'], -1),
-      data: data['data'],
+  }
+
+  Future<XboardBalanceInfo> balanceInfo() async {
+    return XboardBalanceInfo.fromJson(
+      await _get('/api/v1/user/balance/info'),
     );
+  }
+
+  /// Starts a balance recharge of [amount] fen through payment method
+  /// [method]; the result carries the same type/data shapes as checkout.
+  Future<XboardCheckoutResult> recharge(int amount, int method) {
+    return _postCheckout('/api/v1/user/balance/recharge', {
+      'amount': amount,
+      'method': method,
+    });
+  }
+
+  /// Recharge order status: 0 pending, 1 paid, 2 cancelled.
+  Future<int> rechargeCheck(String tradeNo) async {
+    final data = await _get('/api/v1/user/balance/check', {
+      'trade_no': tradeNo,
+    });
+    final value = data['value'];
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value) ?? 0;
+    return xboardAsInt(data['status']);
   }
 
   Future<int> orderCheck(String tradeNo) async {

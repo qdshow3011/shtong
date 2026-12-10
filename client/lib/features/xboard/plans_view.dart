@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'balance_view.dart';
 import 'models.dart';
 import 'state.dart';
 
@@ -172,6 +173,9 @@ class _XboardOrderViewState extends ConsumerState<XboardOrderView> {
   String? _tradeNo;
   XboardCheckoutResult? _checkout;
   int? _status;
+  int? _shortfall;
+  int? _balanceAtShortfall;
+  var _recharged = false;
   var _busy = false;
 
   int get _price => widget.plan.priceFor(widget.period) ?? 0;
@@ -179,12 +183,9 @@ class _XboardOrderViewState extends ConsumerState<XboardOrderView> {
   @override
   void initState() {
     super.initState();
-    unawaited(
-      ref
-          .read(xboardProvider.notifier)
-          .refreshPaymentMethods()
-          .catchError((Object _) {}),
-    );
+    final notifier = ref.read(xboardProvider.notifier);
+    unawaited(notifier.refreshPaymentMethods().catchError((Object _) {}));
+    unawaited(notifier.refreshBalance().catchError((Object _) {}));
   }
 
   Future<void> _run(Future<void> Function() run) async {
@@ -228,6 +229,48 @@ class _XboardOrderViewState extends ConsumerState<XboardOrderView> {
     });
   }
 
+  Future<void> _checkoutWithBalance() async {
+    await _run(() async {
+      final notifier = ref.read(xboardProvider.notifier);
+      final tradeNo =
+          _tradeNo ?? await notifier.createOrder(widget.plan.id, widget.period);
+      final result = await notifier.payWithBalance(tradeNo);
+      if (!mounted) return;
+      setState(() {
+        _tradeNo = tradeNo;
+        if (result.isInsufficientBalance) {
+          _checkout = null;
+          _status = 0;
+          _balanceAtShortfall = result.balance;
+          _shortfall =
+              result.shortfall ??
+              (_price - (result.balance ?? 0)).clamp(0, _price).toInt();
+        } else {
+          _checkout = result;
+          _status = result.isPaid ? 3 : 0;
+          _shortfall = null;
+          _balanceAtShortfall = null;
+        }
+      });
+      await notifier.refreshOrders();
+    });
+  }
+
+  Future<void> _rechargeShortfall() async {
+    final shortfall = _shortfall;
+    if (shortfall == null) return;
+    await BaseNavigator.push(
+      context,
+      XboardBalanceView(initialAmountCents: shortfall),
+    );
+    if (!mounted) return;
+    setState(() => _recharged = true);
+    await ref
+        .read(xboardProvider.notifier)
+        .refreshBalance()
+        .catchError((Object _) {});
+  }
+
   Future<void> _poll() async {
     final tradeNo = _tradeNo;
     if (tradeNo == null) return;
@@ -248,8 +291,6 @@ class _XboardOrderViewState extends ConsumerState<XboardOrderView> {
     final appLocalizations = context.appLocalizations;
     final state = ref.watch(xboardProvider);
     final checkout = _checkout;
-    final paymentUrl = checkout?.paymentUrl;
-    final paymentCode = checkout?.paymentCode;
     return Scaffold(
       title: widget.plan.name,
       isLoading: _busy || state.busy,
@@ -286,10 +327,48 @@ class _XboardOrderViewState extends ConsumerState<XboardOrderView> {
                 ),
             ],
           ),
+          if (checkout == null && _shortfall != null)
+            generateSection(
+              title: appLocalizations.xboardBalanceInsufficient,
+              items: [
+                DecorationListItem(
+                  leading: const GlyphIcon(AppGlyphs.warning),
+                  title: Text(appLocalizations.xboardBalanceInsufficient),
+                  subtitle: Text(
+                    '${appLocalizations.xboardBalance} '
+                    '${formatCents(_balanceAtShortfall ?? state.balanceInfo?.balance ?? 0)}'
+                    ' · ${appLocalizations.xboardShortfall} '
+                    '${formatCents(_shortfall!)}',
+                  ),
+                ),
+                DecorationListItem(
+                  leading: const GlyphIcon(AppGlyphs.addCircle),
+                  title: Text(appLocalizations.xboardRechargeShortfall),
+                  trailing: Text(formatCents(_shortfall!)),
+                  onPressed: _busy ? null : _rechargeShortfall,
+                ),
+                if (_recharged)
+                  DecorationListItem(
+                    leading: const GlyphIcon(AppGlyphs.checkCircle),
+                    title: Text(appLocalizations.xboardContinueBalancePay),
+                    onPressed: _busy ? null : _checkoutWithBalance,
+                  ),
+              ],
+            ),
           if (checkout == null)
             generateSection(
               title: appLocalizations.xboardPaymentMethod,
               items: [
+                DecorationListItem(
+                  leading: const GlyphIcon(AppGlyphs.exchanges),
+                  title: Text(appLocalizations.xboardBalancePay),
+                  subtitle: Text(
+                    '${appLocalizations.xboardBalance} '
+                    '${formatCents(state.balanceInfo?.balance ?? state.userInfo?.balance ?? 0)}',
+                  ),
+                  trailing: Text(formatCents(_price)),
+                  onPressed: _busy ? null : _checkoutWithBalance,
+                ),
                 for (final method in state.paymentMethods)
                   DecorationListItem(
                     leading: const GlyphIcon(AppGlyphs.exchanges),
@@ -325,41 +404,7 @@ class _XboardOrderViewState extends ConsumerState<XboardOrderView> {
               ],
             )
           else
-            generateSection(
-              title: appLocalizations.xboardOrderPay,
-              items: [
-                if (checkout.type == -1)
-                  DecorationListItem(
-                    leading: const GlyphIcon(AppGlyphs.checkCircle),
-                    title: Text(appLocalizations.xboardOrderPaid),
-                  ),
-                if (paymentCode != null && QrCodeView.fits(paymentCode))
-                  Center(child: QrCodeView(data: paymentCode)),
-                if (paymentUrl != null)
-                  DecorationListItem(
-                    leading: const GlyphIcon(AppGlyphs.openExternal),
-                    title: Text(appLocalizations.xboardOpenPayment),
-                    subtitle: Text(paymentUrl),
-                    onPressed: () {
-                      unawaited(launchUrl(Uri.parse(paymentUrl)));
-                    },
-                  ),
-                if (paymentUrl != null)
-                  DecorationListItem(
-                    leading: const GlyphIcon(AppGlyphs.copy),
-                    title: Text(appLocalizations.xboardCopyPaymentLink),
-                    onPressed: () {
-                      unawaited(dialogs.copy(paymentUrl));
-                    },
-                  ),
-                if (checkout.type != -1)
-                  DecorationListItem(
-                    leading: const GlyphIcon(AppGlyphs.refresh),
-                    title: Text(appLocalizations.xboardOrderCheck),
-                    onPressed: _poll,
-                  ),
-              ],
-            ),
+            XboardPaymentResultSection(checkout: checkout, onCheck: _poll),
         ],
       ),
     );

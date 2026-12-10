@@ -28,6 +28,7 @@ class XboardState {
     this.announcements = const [],
     this.devices = const [],
     this.aiOverview,
+    this.balanceInfo,
     this.devicesUnavailable = false,
     this.syncError,
     this.lastSyncAt,
@@ -53,6 +54,7 @@ class XboardState {
   final List<XboardAnnouncement> announcements;
   final List<XboardDevice> devices;
   final XboardAiOverview? aiOverview;
+  final XboardBalanceInfo? balanceInfo;
   final bool devicesUnavailable;
   final String? syncError;
   final DateTime? lastSyncAt;
@@ -79,6 +81,7 @@ class XboardState {
     List<XboardDevice>? devices,
     XboardAiOverview? aiOverview,
     bool clearAiOverview = false,
+    XboardBalanceInfo? balanceInfo,
     bool? devicesUnavailable,
     String? syncError,
     bool clearSyncError = false,
@@ -105,6 +108,7 @@ class XboardState {
       announcements: announcements ?? this.announcements,
       devices: devices ?? this.devices,
       aiOverview: clearAiOverview ? null : (aiOverview ?? this.aiOverview),
+      balanceInfo: balanceInfo ?? this.balanceInfo,
       devicesUnavailable: devicesUnavailable ?? this.devicesUnavailable,
       syncError: clearSyncError ? null : (syncError ?? this.syncError),
       lastSyncAt: lastSyncAt ?? this.lastSyncAt,
@@ -326,6 +330,7 @@ class Xboard extends _$Xboard {
       await _registerCurrentDevice();
       await refreshDevices();
       await refreshAiOverview().catchError((Object _) {});
+      await refreshBalance().catchError((Object _) {});
       state = state.copyWith(clearSyncError: true, lastSyncAt: DateTime.now());
       final subscribe = state.subscribe;
       final health = subscriptionHealth(
@@ -486,6 +491,42 @@ class Xboard extends _$Xboard {
 
   Future<XboardCheckoutResult> checkout(String tradeNo, int method) {
     return _guarded(() => _api().orderCheckout(tradeNo, method));
+  }
+
+  Future<void> refreshBalance() async {
+    final info = await _guarded(() => _api().balanceInfo());
+    state = state.copyWith(balanceInfo: info);
+  }
+
+  Future<XboardCheckoutResult> recharge(int amount, int method) {
+    return _guarded(() => _api().recharge(amount, method));
+  }
+
+  Future<int> checkRecharge(String tradeNo) {
+    return _guarded(() => _api().rechargeCheck(tradeNo));
+  }
+
+  /// Pays an order from the balance (checkout method 0). A type 2 result
+  /// means the balance is short; its shortfall is what to recharge.
+  Future<XboardCheckoutResult> payWithBalance(String tradeNo) async {
+    final result = await checkout(tradeNo, 0);
+    if (result.isPaid) {
+      await refreshBalance().catchError((Object _) {});
+      await refreshOrders().catchError((Object _) {});
+      await refreshUserInfo().catchError((Object _) {});
+    }
+    return result;
+  }
+
+  Future<XboardOrder> orderDetail(String tradeNo) async {
+    final order = await _guarded(() => _api().orderDetail(tradeNo));
+    state = state.copyWith(
+      orders: [
+        for (final item in state.orders)
+          if (item.tradeNo == tradeNo) order else item,
+      ],
+    );
+    return order;
   }
 
   Future<int> checkOrder(String tradeNo) {

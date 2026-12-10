@@ -22,6 +22,7 @@ use App\Http\Controllers\V2\Admin\SystemController;
 use App\Http\Controllers\V2\Admin\ThemeController;
 use App\Http\Controllers\V2\Admin\TrafficResetController;
 use App\Http\Controllers\V2\Admin\AiController;
+use App\Http\Controllers\V2\Admin\BalanceController;
 use Illuminate\Contracts\Routing\Registrar;
 
 class AdminRoute
@@ -51,6 +52,14 @@ class AdminRoute
                 $router->post('/sync-models', [AiController::class, 'syncModels']);
                 $router->post('/adjust-quota', [AiController::class, 'adjustQuota']);
                 $router->get('/usage-summary', [AiController::class, 'usageSummary']);
+            });
+
+            // Balance / recharge
+            $router->group(['prefix' => 'balance'], function ($router) {
+                $router->get('/users', [BalanceController::class, 'users']);
+                $router->post('/adjust', [BalanceController::class, 'adjust']);
+                $router->get('/recharge-orders', [BalanceController::class, 'rechargeOrders']);
+                $router->get('/logs', [BalanceController::class, 'logs']);
             });
 
             // Mail Templates

@@ -424,6 +424,44 @@ void main() {
       expect(adapter.requests.last.data, {'trade_no': 'T1'});
     });
 
+    test('balance info, recharge and balance checkout', () async {
+      final (:adapter, :client) = _client({
+        '/api/v1/user/balance/info': _ok({
+          'balance': 1500,
+          'logs': [
+            {'id': 1, 'amount': 2000, 'balance_after': 2000},
+          ],
+        }),
+        '/api/v1/user/balance/recharge': _raw(200, {
+          'type': 0,
+          'data': 'qr-text',
+          'trade_no': 'R1',
+        }),
+        '/api/v1/user/balance/check': _ok(1),
+        '/api/v1/user/order/checkout': _raw(200, {
+          'type': 2,
+          'data': {'shortfall': 300, 'balance': 1500},
+        }),
+      });
+      final info = await client.balanceInfo();
+      expect(info.balance, 1500);
+      expect(info.logs.single.amount, 2000);
+      expect(adapter.requests.last.uri.path, '/api/v1/user/balance/info');
+      final recharge = await client.recharge(5000, 1);
+      expect(recharge.type, 0);
+      expect(recharge.paymentCode, 'qr-text');
+      expect(recharge.tradeNo, 'R1');
+      expect(adapter.requests.last.data, {'amount': 5000, 'method': 1});
+      final checkout = await client.orderCheckout('T1', 0);
+      expect(checkout.isInsufficientBalance, isTrue);
+      expect(checkout.shortfall, 300);
+      expect(checkout.balance, 1500);
+      expect(adapter.requests.last.data, {'trade_no': 'T1', 'method': 0});
+      expect(await client.rechargeCheck('R1'), 1);
+      expect(adapter.requests.last.uri.path, '/api/v1/user/balance/check');
+      expect(adapter.requests.last.uri.queryParameters['trade_no'], 'R1');
+    });
+
     test('order check accepts string and status shapes', () async {
       final stringy = _client({'/api/v1/user/order/check': _ok('2')});
       expect(await stringy.client.orderCheck('T1'), 2);

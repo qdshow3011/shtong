@@ -81,6 +81,21 @@ String formatCents(int cents, {String symbol = '¥'}) {
   return '$symbol${(cents / 100).toStringAsFixed(2)}';
 }
 
+String formatSignedCents(int cents) {
+  return cents < 0 ? '-${formatCents(-cents)}' : '+${formatCents(cents)}';
+}
+
+/// Parses a yuan amount the user typed into fen; null when it is not a
+/// positive amount with at most two decimal places.
+int? xboardYuanToCents(String raw) {
+  final match = RegExp(r'^(\d+)(?:\.(\d{1,2}))?$').firstMatch(raw.trim());
+  if (match == null) return null;
+  final yuan = int.tryParse(match.group(1)!);
+  if (yuan == null) return null;
+  final cents = yuan * 100 + int.parse((match.group(2) ?? '').padRight(2, '0'));
+  return cents > 0 ? cents : null;
+}
+
 String formatBytes(int bytes) {
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   var value = bytes.toDouble();
@@ -416,6 +431,8 @@ class XboardOrder {
     this.createdAt = 0,
     this.plan,
     this.payment,
+    this.balance,
+    this.shortfall,
   });
 
   factory XboardOrder.fromJson(Map<String, Object?> json) {
@@ -436,6 +453,8 @@ class XboardOrder {
       payment: payment is Map<String, Object?>
           ? XboardPaymentMethod.fromJson(payment)
           : null,
+      balance: xboardAsNullableInt(json['balance']),
+      shortfall: xboardAsNullableInt(json['shortfall']),
     );
   }
 
@@ -451,13 +470,50 @@ class XboardOrder {
   final int createdAt;
   final XboardPlan? plan;
   final XboardPaymentMethod? payment;
+
+  /// Current balance and the amount still missing to pay this order from
+  /// it, in fen; only the order detail payload carries them.
+  final int? balance;
+  final int? shortfall;
 }
 
 class XboardCheckoutResult {
-  const XboardCheckoutResult({required this.type, this.data});
+  const XboardCheckoutResult({
+    required this.type,
+    this.data,
+    this.tradeNo = '',
+  });
 
+  factory XboardCheckoutResult.fromJson(Map<String, Object?> json) {
+    return XboardCheckoutResult(
+      type: xboardAsInt(json['type'], -1),
+      data: json['data'],
+      tradeNo: xboardAsString(
+        json['trade_no'] ?? xboardAsMap(json['data'])?['trade_no'],
+      ),
+    );
+  }
+
+  /// -1 paid, 0 QR code, 1 payment URL, 2 balance too low for method 0.
   final int type;
   final Object? data;
+  final String tradeNo;
+
+  bool get isPaid => type == -1;
+
+  bool get isInsufficientBalance => type == 2;
+
+  /// Fen still missing when [isInsufficientBalance], else null.
+  int? get shortfall {
+    final data = xboardAsMap(this.data);
+    return data == null ? null : xboardAsNullableInt(data['shortfall']);
+  }
+
+  /// Current balance in fen when [isInsufficientBalance], else null.
+  int? get balance {
+    final data = xboardAsMap(this.data);
+    return data == null ? null : xboardAsNullableInt(data['balance']);
+  }
 
   String? get paymentUrl {
     final data = this.data;
@@ -478,6 +534,62 @@ class XboardCheckoutResult {
     }
     return null;
   }
+}
+
+class XboardBalanceLog {
+  const XboardBalanceLog({
+    this.id = 0,
+    this.amount = 0,
+    this.balanceAfter = 0,
+    this.type = '',
+    this.tradeNo = '',
+    this.remark = '',
+    this.createdAt = 0,
+  });
+
+  factory XboardBalanceLog.fromJson(Map<String, Object?> json) {
+    return XboardBalanceLog(
+      id: xboardAsInt(json['id']),
+      amount: xboardAsInt(json['amount']),
+      balanceAfter: xboardAsInt(json['balance_after']),
+      type: xboardAsString(json['type']),
+      tradeNo: xboardAsString(json['trade_no']),
+      remark: xboardAsString(json['remark']),
+      createdAt: xboardAsEpochSeconds(json['created_at']),
+    );
+  }
+
+  final int id;
+
+  /// Signed fen: positive credits the balance, negative debits it.
+  final int amount;
+  final int balanceAfter;
+  final String type;
+  final String tradeNo;
+  final String remark;
+  final int createdAt;
+}
+
+class XboardBalanceInfo {
+  const XboardBalanceInfo({this.balance = 0, this.logs = const []});
+
+  factory XboardBalanceInfo.fromJson(Map<String, Object?> json) {
+    final logs = json['logs'];
+    return XboardBalanceInfo(
+      balance: xboardAsInt(json['balance']),
+      logs: logs is List
+          ? [
+              for (final item in logs)
+                if (xboardAsMap(item) case final map?)
+                  XboardBalanceLog.fromJson(map),
+            ]
+          : const [],
+    );
+  }
+
+  /// Current balance in fen.
+  final int balance;
+  final List<XboardBalanceLog> logs;
 }
 
 class XboardTicketMessage {

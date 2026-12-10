@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\OrderService;
 use App\Services\PaymentService;
+use App\Services\BalanceService;
+use App\Models\RechargeOrder;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use App\Services\Plugin\HookManager;
@@ -43,6 +46,10 @@ class PaymentController extends Controller
 
     private function handle($tradeNo, $callbackNo)
     {
+        if (Schema::hasTable('v2_recharge_order')
+            && RechargeOrder::where('trade_no', $tradeNo)->exists()) {
+            return BalanceService::creditRecharge($tradeNo, $callbackNo);
+        }
         $order = Order::where('trade_no', $tradeNo)->first();
         if (!$order) {
             return $this->fail([400202, 'order is not found']);

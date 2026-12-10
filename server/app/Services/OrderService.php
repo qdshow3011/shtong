@@ -416,7 +416,7 @@ class OrderService
                 }
                 if ($order->balance_amount) {
                     $userService = new UserService();
-                    if (!$userService->addBalance($order->user_id, $order->balance_amount)) {
+                    if (!$userService->addBalance($order->user_id, $order->balance_amount, 'refund', $order->trade_no, '订单取消退回余额')) {
                         throw new \RuntimeException('Failed to add balance.');
                     }
                 }
@@ -548,13 +548,13 @@ class OrderService
         $remainingBalance = $user->balance - $this->order->total_amount;
 
         if ($remainingBalance >= 0) {
-            if (!$userService->addBalance($this->order->user_id, -$this->order->total_amount)) {
+            if (!$userService->addBalance($this->order->user_id, -$this->order->total_amount, 'purchase', $this->order->trade_no, '购买订阅余额扣款')) {
                 throw new ApiException(__('Insufficient balance'));
             }
             $this->order->balance_amount = $this->order->total_amount;
             $this->order->total_amount = 0;
         } else {
-            if (!$userService->addBalance($this->order->user_id, -$user->balance)) {
+            if (!$userService->addBalance($this->order->user_id, -$user->balance, 'purchase', $this->order->trade_no, '购买订阅余额扣款')) {
                 throw new ApiException(__('Insufficient balance'));
             }
             $this->order->balance_amount = $user->balance;

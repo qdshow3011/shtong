@@ -348,6 +348,7 @@
       }
     })();
   </script>
+  <a href="/{{$secure_path}}/balance-management" style="position:fixed;left:16px;bottom:16px;z-index:9999;background:#0f766e;color:#fff;border-radius:999px;padding:10px 18px;font-size:14px;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.25)">余额管理</a>
 </body>
 
 </html>

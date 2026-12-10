@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'balance_view.dart';
 import 'models.dart';
 import 'plans_view.dart';
 import 'state.dart';
@@ -109,18 +110,30 @@ class XboardOrderDetailView extends ConsumerStatefulWidget {
 class _XboardOrderDetailViewState extends ConsumerState<XboardOrderDetailView> {
   var _busy = false;
   XboardCheckoutResult? _checkout;
+  late XboardOrder _order;
+  int? _shortfall;
+  int? _balanceAtShortfall;
+  var _recharged = false;
 
   @override
   void initState() {
     super.initState();
+    _order = widget.order;
     if (widget.order.status == 0) {
-      unawaited(
-        ref
-            .read(xboardProvider.notifier)
-            .refreshPaymentMethods()
-            .catchError((Object _) {}),
-      );
+      final notifier = ref.read(xboardProvider.notifier);
+      unawaited(notifier.refreshPaymentMethods().catchError((Object _) {}));
+      unawaited(notifier.refreshBalance().catchError((Object _) {}));
+      unawaited(_refreshDetail());
     }
+  }
+
+  Future<void> _refreshDetail() async {
+    try {
+      final order = await ref
+          .read(xboardProvider.notifier)
+          .orderDetail(widget.order.tradeNo);
+      if (mounted) setState(() => _order = order);
+    } catch (_) {}
   }
 
   Future<void> _payWith(XboardPaymentMethod method) async {
@@ -153,6 +166,58 @@ class _XboardOrderDetailViewState extends ConsumerState<XboardOrderDetailView> {
     }
   }
 
+  Future<void> _payWithBalance() async {
+    setState(() => _busy = true);
+    try {
+      final result = await ref
+          .read(xboardProvider.notifier)
+          .payWithBalance(_order.tradeNo);
+      if (!mounted) return;
+      setState(() {
+        if (result.isInsufficientBalance) {
+          _checkout = null;
+          _balanceAtShortfall = result.balance;
+          _shortfall =
+              result.shortfall ??
+              (_order.totalAmount - (result.balance ?? 0))
+                  .clamp(0, _order.totalAmount)
+                  .toInt();
+        } else {
+          _checkout = result;
+          _shortfall = null;
+          _balanceAtShortfall = null;
+        }
+      });
+      if (result.isPaid) await _refreshDetail();
+    } catch (e) {
+      if (mounted) {
+        await dialogs.showAlert(
+          title: context.appLocalizations.tip,
+          message: TextSpan(
+            text: userFacingErrorMessage(e, context.appLocalizations),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _rechargeShortfall() async {
+    final shortfall = _shortfall;
+    if (shortfall == null) return;
+    await BaseNavigator.push(
+      context,
+      XboardBalanceView(initialAmountCents: shortfall),
+    );
+    if (!mounted) return;
+    setState(() => _recharged = true);
+    await ref
+        .read(xboardProvider.notifier)
+        .refreshBalance()
+        .catchError((Object _) {});
+  }
+
   Future<void> _poll() async {
     setState(() => _busy = true);
     try {
@@ -163,8 +228,9 @@ class _XboardOrderDetailViewState extends ConsumerState<XboardOrderDetailView> {
       dialogs.showBanner(
         xboardOrderStatusLabel(status, context.appLocalizations),
       );
-      if (status != widget.order.status) {
+      if (status != _order.status) {
         await ref.read(xboardProvider.notifier).refreshOrders();
+        await _refreshDetail();
       }
     } catch (e) {
       if (mounted) {
@@ -184,7 +250,7 @@ class _XboardOrderDetailViewState extends ConsumerState<XboardOrderDetailView> {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final state = ref.watch(xboardProvider);
-    final order = widget.order;
+    final order = _order;
     final checkout = _checkout;
     return Scaffold(
       title: order.tradeNo,
@@ -216,6 +282,16 @@ class _XboardOrderDetailViewState extends ConsumerState<XboardOrderDetailView> {
                   title: Text(appLocalizations.xboardHandlingFee),
                   trailing: Text(formatCents(order.handlingAmount)),
                 ),
+              if (order.balance != null)
+                DecorationListItem(
+                  title: Text(appLocalizations.xboardBalance),
+                  trailing: Text(formatCents(order.balance!)),
+                ),
+              if (order.shortfall != null && order.shortfall! > 0)
+                DecorationListItem(
+                  title: Text(appLocalizations.xboardShortfall),
+                  trailing: Text(formatCents(order.shortfall!)),
+                ),
               DecorationListItem(
                 title: Text(appLocalizations.xboardOrderStatus),
                 trailing: Text(
@@ -235,6 +311,47 @@ class _XboardOrderDetailViewState extends ConsumerState<XboardOrderDetailView> {
                 title: Text(appLocalizations.xboardOrderCheck),
                 onPressed: _poll,
               ),
+              if (order.status == 0 && checkout == null && _shortfall != null)
+                DecorationListItem(
+                  leading: const GlyphIcon(AppGlyphs.warning),
+                  title: Text(appLocalizations.xboardBalanceInsufficient),
+                  subtitle: Text(
+                    '${appLocalizations.xboardBalance} '
+                    '${formatCents(_balanceAtShortfall ?? state.balanceInfo?.balance ?? 0)}'
+                    ' · ${appLocalizations.xboardShortfall} '
+                    '${formatCents(_shortfall!)}',
+                  ),
+                ),
+              if (order.status == 0 && checkout == null && _shortfall != null)
+                DecorationListItem(
+                  leading: const GlyphIcon(AppGlyphs.addCircle),
+                  title: Text(appLocalizations.xboardRechargeShortfall),
+                  trailing: Text(formatCents(_shortfall!)),
+                  onPressed: _busy ? null : _rechargeShortfall,
+                ),
+              if (order.status == 0 &&
+                  checkout == null &&
+                  _shortfall != null &&
+                  _recharged)
+                DecorationListItem(
+                  leading: const GlyphIcon(AppGlyphs.checkCircle),
+                  title: Text(appLocalizations.xboardContinueBalancePay),
+                  onPressed: _busy ? null : _payWithBalance,
+                ),
+              if (order.status == 0 && checkout == null)
+                DecorationListItem(
+                  leading: const GlyphIcon(AppGlyphs.exchanges),
+                  title: Text(
+                    '${appLocalizations.xboardOrderPay} · '
+                    '${appLocalizations.xboardBalancePay}',
+                  ),
+                  subtitle: Text(
+                    '${appLocalizations.xboardBalance} '
+                    '${formatCents(state.balanceInfo?.balance ?? state.userInfo?.balance ?? order.balance ?? 0)}',
+                  ),
+                  trailing: Text(formatCents(order.totalAmount)),
+                  onPressed: _busy ? null : _payWithBalance,
+                ),
               if (order.status == 0 && checkout == null)
                 for (final method in state.paymentMethods)
                   DecorationListItem(
@@ -244,6 +361,11 @@ class _XboardOrderDetailViewState extends ConsumerState<XboardOrderDetailView> {
                     ),
                     onPressed: _busy ? null : () => _payWith(method),
                   ),
+              if (checkout?.isPaid ?? false)
+                DecorationListItem(
+                  leading: const GlyphIcon(AppGlyphs.checkCircle),
+                  title: Text(appLocalizations.xboardOrderPaid),
+                ),
               if (checkout?.paymentCode != null &&
                   QrCodeView.fits(checkout!.paymentCode!))
                 Center(child: QrCodeView(data: checkout.paymentCode!)),

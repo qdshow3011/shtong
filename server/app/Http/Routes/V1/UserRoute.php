@@ -16,6 +16,7 @@ use App\Http\Controllers\V1\User\TelegramController;
 use App\Http\Controllers\V1\User\TicketController;
 use App\Http\Controllers\V1\User\UserController;
 use App\Http\Controllers\V1\User\AiController;
+use App\Http\Controllers\V1\User\BalanceController;
 use Illuminate\Contracts\Routing\Registrar;
 
 class UserRoute
@@ -46,6 +47,10 @@ class UserRoute
             $router->get('/order/fetch', [OrderController::class, 'fetch']);
             $router->get('/order/getPaymentMethod', [OrderController::class, 'getPaymentMethod']);
             $router->post('/order/cancel', [OrderController::class, 'cancel']);
+            // Balance / recharge
+            $router->get('/balance/info', [BalanceController::class, 'info']);
+            $router->post('/balance/recharge', [BalanceController::class, 'recharge']);
+            $router->get('/balance/check', [BalanceController::class, 'check']);
             // Plan
             $router->get('/plan/fetch', [PlanController::class, 'fetch']);
             // Invite

@@ -1,5 +1,6 @@
 export 'ai_view.dart';
 export 'api_client.dart';
+export 'balance_view.dart';
 export 'invite_view.dart';
 export 'models.dart';
 export 'nodes_view.dart';

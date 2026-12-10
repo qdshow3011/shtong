@@ -4391,6 +4391,39 @@ class AppLocalizationsFr extends AppLocalizations {
   String get xboardCommissionBalance => 'Commission balance';
 
   @override
+  String get xboardRecharge => 'Recharge';
+
+  @override
+  String get xboardRechargeAmount => 'Recharge amount';
+
+  @override
+  String get xboardCustomAmount => 'Custom amount';
+
+  @override
+  String get xboardInvalidAmount => 'Enter a valid amount';
+
+  @override
+  String get xboardBalanceLogs => 'Balance history';
+
+  @override
+  String get xboardBalanceLogsEmpty => 'No balance history yet';
+
+  @override
+  String get xboardBalancePay => 'Pay with balance';
+
+  @override
+  String get xboardBalanceInsufficient => 'Insufficient balance';
+
+  @override
+  String get xboardShortfall => 'Shortfall';
+
+  @override
+  String get xboardRechargeShortfall => 'Recharge the shortfall';
+
+  @override
+  String get xboardContinueBalancePay => 'Continue with balance payment';
+
+  @override
   String get xboardPlan => 'Plan';
 
   @override

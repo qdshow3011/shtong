@@ -49,6 +49,10 @@ class OrderController extends Controller
             return $this->fail([400, __('Order does not exist or has been paid')]);
         }
         $order['try_out_plan_id'] = (int) admin_setting('try_out_plan_id');
+        $balanceUser = User::find($request->user()->id);
+        $order['balance'] = (int) ($balanceUser->balance ?? 0);
+        $order['shortfall'] = (int) $order->status === Order::STATUS_PENDING
+            ? max(0, (int) $order->total_amount - (int) ($balanceUser->balance ?? 0)) : 0;
         if (!$order->plan) {
             return $this->fail([400, __('Subscription plan does not exist')]);
         }
@@ -138,6 +142,37 @@ class OrderController extends Controller
                 'type' => -1,
                 'data' => true
             ]);
+        }
+        // 余额支付：method=0，先扣余额，不足返回差额引导充值
+        if ((string) $method === '0' || $method === null || $method === '') {
+            $result = DB::transaction(function () use ($order) {
+                $locked = Order::whereKey($order->id)->where('status', Order::STATUS_PENDING)->lockForUpdate()->first();
+                if (!$locked) return null;
+                $user = User::lockForUpdate()->find($locked->user_id);
+                $deduct = min((int) $user->balance, (int) $locked->total_amount);
+                if ($deduct > 0) {
+                    if (!app(UserService::class)->addBalance($user->id, -$deduct, 'purchase', $locked->trade_no, '购买订阅余额扣款')) {
+                        throw new ApiException(__('Insufficient balance'));
+                    }
+                    $locked->balance_amount = (int) $locked->balance_amount + $deduct;
+                    $locked->total_amount = (int) $locked->total_amount - $deduct;
+                    $locked->save();
+                }
+                return $locked;
+            });
+            if (!$result) return $this->fail([400, __('Order does not exist or has been paid')]);
+            if ((int) $result->total_amount <= 0) {
+                $orderService = new OrderService($result);
+                if (!$orderService->paid($result->trade_no))
+                    return $this->fail([400, '支付失败']);
+                return response(['type' => -1, 'data' => true]);
+            }
+            $freshUser = User::find($result->user_id);
+            return response(['type' => 2, 'data' => [
+                'shortfall' => (int) $result->total_amount,
+                'balance' => (int) ($freshUser->balance ?? 0),
+                'trade_no' => $result->trade_no,
+            ]]);
         }
         $payment = Payment::find($method);
         if (!$payment || !$payment->enable) {

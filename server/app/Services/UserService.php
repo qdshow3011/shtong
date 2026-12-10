@@ -12,6 +12,8 @@ use App\Models\User;
 use App\Services\Plugin\HookManager;
 use App\Services\TrafficResetService;
 use App\Models\TrafficResetLog;
+use App\Models\BalanceLog;
+use Illuminate\Support\Facades\Schema;
 use App\Utils\Helper;
 use Illuminate\Support\Facades\Hash;
 
@@ -87,7 +89,7 @@ class UserService
         return User::all();
     }
 
-    public function addBalance(int $userId, int $balance): bool
+    public function addBalance(int $userId, int $balance, string $type = 'adjust', ?string $tradeNo = null, ?string $remark = null): bool
     {
         $user = User::lockForUpdate()->find($userId);
         if (!$user) {
@@ -99,6 +101,16 @@ class UserService
         }
         if (!$user->save()) {
             return false;
+        }
+        if ($balance !== 0 && Schema::hasTable('v2_balance_log')) {
+            BalanceLog::create([
+                'user_id' => $userId,
+                'amount' => $balance,
+                'balance_after' => $user->balance,
+                'type' => $type,
+                'trade_no' => $tradeNo,
+                'remark' => $remark,
+            ]);
         }
         return true;
     }

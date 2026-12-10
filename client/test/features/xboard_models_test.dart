@@ -324,6 +324,75 @@ void main() {
       expect(const XboardCheckoutResult(type: -1).paymentUrl, isNull);
       expect(const XboardCheckoutResult(type: -1).paymentCode, isNull);
     });
+
+    test('checkout type 2 carries the balance shortfall', () {
+      final result = XboardCheckoutResult.fromJson({
+        'type': 2,
+        'data': {'shortfall': 1234, 'balance': 500},
+        'trade_no': 'T9',
+      });
+      expect(result.isInsufficientBalance, isTrue);
+      expect(result.isPaid, isFalse);
+      expect(result.shortfall, 1234);
+      expect(result.balance, 500);
+      expect(result.tradeNo, 'T9');
+      expect(result.paymentUrl, isNull);
+      expect(result.paymentCode, isNull);
+      expect(const XboardCheckoutResult(type: -1).isPaid, isTrue);
+      expect(const XboardCheckoutResult(type: -1).shortfall, isNull);
+    });
+
+    test('order detail parses balance and shortfall', () {
+      final order = XboardOrder.fromJson({
+        'id': 9,
+        'balance': 500,
+        'shortfall': 1234,
+      });
+      expect(order.balance, 500);
+      expect(order.shortfall, 1234);
+      expect(XboardOrder.fromJson(const {}).balance, isNull);
+      expect(XboardOrder.fromJson(const {}).shortfall, isNull);
+    });
+
+    test('balance info parses signed logs', () {
+      final info = XboardBalanceInfo.fromJson({
+        'balance': 1500,
+        'logs': [
+          {
+            'id': 2,
+            'amount': -500,
+            'balance_after': 1500,
+            'type': 'order',
+            'trade_no': 'T1',
+            'remark': 'plan',
+            'created_at': 1700000000,
+          },
+          {'id': 1, 'amount': 2000, 'balance_after': 2000, 'type': 1},
+          'junk',
+        ],
+      });
+      expect(info.balance, 1500);
+      expect(info.logs, hasLength(2));
+      expect(info.logs.first.amount, -500);
+      expect(info.logs.first.balanceAfter, 1500);
+      expect(info.logs.first.tradeNo, 'T1');
+      expect(info.logs.last.type, '1');
+      expect(XboardBalanceInfo.fromJson(const {}).logs, isEmpty);
+    });
+
+    test('yuan input parses to fen and rejects junk', () {
+      expect(xboardYuanToCents('50'), 5000);
+      expect(xboardYuanToCents('12.3'), 1230);
+      expect(xboardYuanToCents(' 12.34 '), 1234);
+      expect(xboardYuanToCents('0.01'), 1);
+      expect(xboardYuanToCents('0'), isNull);
+      expect(xboardYuanToCents('12.345'), isNull);
+      expect(xboardYuanToCents('-5'), isNull);
+      expect(xboardYuanToCents('abc'), isNull);
+      expect(xboardYuanToCents(''), isNull);
+      expect(formatSignedCents(500), '+¥5.00');
+      expect(formatSignedCents(-123), '-¥1.23');
+    });
   });
 
   group('ticket, invite, traffic log', () {

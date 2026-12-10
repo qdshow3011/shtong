@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shtong/features/quick_connect/logic.dart';
 
 import 'ai_view.dart';
+import 'balance_view.dart';
 import 'api_client.dart';
 import 'devices_view.dart';
 import 'invite_view.dart';
@@ -81,10 +82,18 @@ class _XboardAccountView extends ConsumerWidget {
                   ? Text(appLocalizations.xboardNoPlan)
                   : Text(subscribe!.plan!.name),
             ),
-            if (userInfo != null)
+            if (state.balanceInfo != null || userInfo != null)
               DecorationListItem(
                 title: Text(appLocalizations.xboardBalance),
-                trailing: Text(formatCents(userInfo.balance)),
+                subtitle: Text(appLocalizations.xboardRecharge),
+                trailing: Text(
+                  formatCents(
+                    state.balanceInfo?.balance ?? userInfo!.balance,
+                  ),
+                ),
+                onPressed: () {
+                  BaseNavigator.push(context, const XboardBalanceView());
+                },
               ),
             if (userInfo != null && userInfo.commissionBalance > 0)
               DecorationListItem(

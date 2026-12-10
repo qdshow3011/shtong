@@ -7632,6 +7632,72 @@ abstract class AppLocalizations {
   /// **'Commission balance'**
   String get xboardCommissionBalance;
 
+  /// No description provided for @xboardRecharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge'**
+  String get xboardRecharge;
+
+  /// No description provided for @xboardRechargeAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge amount'**
+  String get xboardRechargeAmount;
+
+  /// No description provided for @xboardCustomAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom amount'**
+  String get xboardCustomAmount;
+
+  /// No description provided for @xboardInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount'**
+  String get xboardInvalidAmount;
+
+  /// No description provided for @xboardBalanceLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance history'**
+  String get xboardBalanceLogs;
+
+  /// No description provided for @xboardBalanceLogsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No balance history yet'**
+  String get xboardBalanceLogsEmpty;
+
+  /// No description provided for @xboardBalancePay.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with balance'**
+  String get xboardBalancePay;
+
+  /// No description provided for @xboardBalanceInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient balance'**
+  String get xboardBalanceInsufficient;
+
+  /// No description provided for @xboardShortfall.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortfall'**
+  String get xboardShortfall;
+
+  /// No description provided for @xboardRechargeShortfall.
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge the shortfall'**
+  String get xboardRechargeShortfall;
+
+  /// No description provided for @xboardContinueBalancePay.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with balance payment'**
+  String get xboardContinueBalancePay;
+
   /// No description provided for @xboardPlan.
   ///
   /// In en, this message translates to:

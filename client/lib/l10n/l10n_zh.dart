@@ -4089,6 +4089,39 @@ class AppLocalizationsZh extends AppLocalizations {
   String get xboardCommissionBalance => '佣金余额';
 
   @override
+  String get xboardRecharge => '充值';
+
+  @override
+  String get xboardRechargeAmount => '充值金额';
+
+  @override
+  String get xboardCustomAmount => '自定义金额';
+
+  @override
+  String get xboardInvalidAmount => '请输入有效金额';
+
+  @override
+  String get xboardBalanceLogs => '余额流水';
+
+  @override
+  String get xboardBalanceLogsEmpty => '暂无余额流水';
+
+  @override
+  String get xboardBalancePay => '余额支付';
+
+  @override
+  String get xboardBalanceInsufficient => '余额不足';
+
+  @override
+  String get xboardShortfall => '差额';
+
+  @override
+  String get xboardRechargeShortfall => '充值差额';
+
+  @override
+  String get xboardContinueBalancePay => '继续余额支付';
+
+  @override
   String get xboardPlan => '套餐';
 
   @override
