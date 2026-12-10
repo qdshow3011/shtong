@@ -44,6 +44,7 @@ void main() {
         PageLabel.requests,
         PageLabel.profiles,
         PageLabel.tools,
+        PageLabel.ai,
         PageLabel.account,
       ]);
     }
@@ -66,6 +67,7 @@ void main() {
       PageLabel.proxies,
       PageLabel.profiles,
       PageLabel.tools,
+      PageLabel.ai,
       PageLabel.account,
     ]);
     expect(
@@ -79,6 +81,7 @@ void main() {
       PageLabel.requests,
       PageLabel.profiles,
       PageLabel.tools,
+      PageLabel.ai,
       PageLabel.account,
     ]);
     expect(
