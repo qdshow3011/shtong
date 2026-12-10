@@ -84,8 +84,9 @@ class _XboardAccountView extends ConsumerWidget {
             ),
             if (state.balanceInfo != null || userInfo != null)
               DecorationListItem(
-                title: Text(appLocalizations.xboardBalance),
-                subtitle: Text(appLocalizations.xboardRecharge),
+                leading: const GlyphIcon(AppGlyphs.addCircle),
+                title: Text(appLocalizations.xboardRecharge),
+                subtitle: Text(appLocalizations.xboardBalance),
                 trailing: Text(
                   formatCents(
                     state.balanceInfo?.balance ?? userInfo!.balance,
