@@ -368,10 +368,7 @@ void main() {
       expect(usage.quota, 214748364800);
       expect(usage.unlimited, isFalse);
       expect(usage.daily.single.total, 3000);
-      expect(
-        adapter.requests.single.uri.path,
-        '/api/v1/user/stat/vpnUsage',
-      );
+      expect(adapter.requests.single.uri.path, '/api/v1/user/stat/vpnUsage');
     });
   });
 
