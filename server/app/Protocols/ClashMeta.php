@@ -441,7 +441,7 @@ class ClashMeta extends AbstractProtocol
                     'public-key' => data_get($protocol_settings, 'reality_settings.public_key'),
                     'short-id' => data_get($protocol_settings, 'reality_settings.short_id')
                 ];
-                self::appendUtls($array, $protocol_settings);
+                self::appendUtls($array, $protocol_settings, true);
                 break;
             default:
                 break;
@@ -545,7 +545,7 @@ class ClashMeta extends AbstractProtocol
                 break;
         }
 
-        self::appendUtls($array, $protocol_settings);
+        self::appendUtls($array, $protocol_settings, $tlsMode === 2);
         self::appendMultiplex($array, $protocol_settings);
 
         switch (data_get($protocol_settings, 'network')) {
@@ -796,12 +796,17 @@ class ClashMeta extends AbstractProtocol
         }
     }
 
-    protected static function appendUtls(&$array, $protocol_settings)
+    protected static function appendUtls(&$array, $protocol_settings, bool $force = false)
     {
         if ($utls = data_get($protocol_settings, 'utls')) {
             if (data_get($utls, 'enabled')) {
                 $array['client-fingerprint'] = Helper::getTlsFingerprint($utls);
+            } elseif ($force) {
+                // Reality 分支强制下发：见 Helper::getRealityFingerprint 说明。
+                $array['client-fingerprint'] = Helper::getRealityFingerprint($utls);
             }
+        } elseif ($force) {
+            $array['client-fingerprint'] = 'chrome';
         }
     }
 
