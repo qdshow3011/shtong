@@ -46,6 +46,25 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
     if (mounted) _validateScenario();
   }
 
+  Future<void> _syncNow() async {
+    final summary = await globalState.safeRun(
+      () => ref.read(xboardProvider.notifier).syncConfigNow(),
+      silence: false,
+      title: currentAppLocalizations.xboardNodes,
+    );
+    if (summary == null) return;
+    dialogs.showBanner(
+      summary.applied
+          ? currentAppLocalizations.configSyncDone(
+              summary.syncedAt.show,
+              summary.nodes,
+              summary.groups,
+            )
+          : currentAppLocalizations.configSyncOtherProfile,
+    );
+    if (mounted) _validateScenario();
+  }
+
   List<CatalogNode> _catalog() {
     final delayMap = ref.read(delayDataSourceProvider);
     return buildNodeCatalog(
@@ -241,15 +260,7 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
           glyph: AppGlyphs.refresh,
           tooltip: l10n.xboardRefresh,
           isLoading: state.busy,
-          onPressed: () {
-            unawaited(
-              globalState.safeRun(
-                _refresh,
-                silence: false,
-                title: l10n.xboardNodes,
-              ),
-            );
-          },
+          onPressed: () => unawaited(_syncNow()),
         ),
       ],
       body: Builder(

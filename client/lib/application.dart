@@ -5,6 +5,7 @@ import 'package:shtong/bootstrap.dart';
 import 'package:shtong/common/common.dart';
 import 'package:shtong/common/window.dart';
 import 'package:shtong/enum/enum.dart';
+import 'package:shtong/features/xboard/state.dart';
 import 'package:shtong/l10n/l10n.dart';
 import 'package:shtong/manager/hotkey_manager.dart';
 import 'package:shtong/manager/manager.dart';
@@ -117,6 +118,10 @@ class ApplicationState extends ConsumerState<Application> {
       await ref.read(profilesActionProvider.notifier).autoUpdateProfiles();
       await ref.read(resourcesActionProvider.notifier).autoUpdate();
       await ref.read(mitmModulesActionProvider.notifier).autoUpdate();
+      await ref
+          .read(xboardProvider.notifier)
+          .syncAccountIfStale()
+          .catchError((Object _) => false);
       if (!mounted) {
         return;
       }
