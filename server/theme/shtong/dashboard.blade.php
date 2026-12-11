@@ -469,13 +469,16 @@
     }
   }
   function contentArea(){
+    // 真实主题的右下内容区是 section.cus-scroll-y（路由视图所在，顶部栏
+    // <header> 与它同属 <article> 的兄弟节点）。旧写法先找 .n-layout-content，
+    // 该选择器在此主题里根本不存在，于是回退到 sider 的兄弟 <article>（整个
+    // 右侧：顶部栏 + 内容区），mount() 便把顶部栏也 display:none 藏掉，
+    // 注入页也落到了 article 下而非内容区内——与“我的订单”页不一致。
+    // 修正：内容区只认路由视图容器，顶部栏不再被碰。
+    var sec=document.querySelector('section.cus-scroll-y');
+    if(sec)return sec;
     var area=document.querySelector('.n-layout-content');
     if(area)return area;
-    var sider=document.querySelector('.n-layout-sider');
-    if(sider&&sider.parentNode){
-      var sibs=Array.prototype.slice.call(sider.parentNode.children).filter(function(c){return c!==sider;});
-      if(sibs.length)return sibs[sibs.length-1];
-    }
     return document.querySelector('main');
   }
   function notice(el,msg){

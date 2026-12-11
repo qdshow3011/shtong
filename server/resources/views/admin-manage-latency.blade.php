@@ -1,0 +1,212 @@
+{{-- 节点管理页延迟列注入：管理前端为编译产物、无源码，故在壳页面以 DOM 注入方式
+     给 #/server/manage 的 SPA 表格追加延迟列（延迟/状态/最后测试/连续失败），并在表上方
+     加状态筛选。数据取节点管理接口 getNodes（已含 latency_* 字段），与 SPA 共用同一份
+     数据；SPA 每 30 秒重拉、重渲染，MutationObserver 会重新补列。排序模式下表格列数
+     不足，自动跳过注入。失败是节点属性：状态按上报的最新一条；“已自动摘组”是附加标记。 --}}
+<style>
+  .shtong-mg-lat-th { text-align: left; padding: 8px 12px; font-size: 12px; font-weight: 600; color: hsl(var(--muted-foreground, 215.4 16.3% 46.9%)); white-space: nowrap; border-bottom: 1px solid hsl(var(--border, 214.3 31.8% 91.4%)); }
+  .shtong-mg-lat-td { padding: 8px 12px; font-size: 13px; white-space: nowrap; vertical-align: middle; border-bottom: 1px solid hsl(var(--border, 214.3 31.8% 91.4%)); }
+  .shtong-mg-lat-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: hsl(var(--secondary, 210 40% 96.1%)); }
+  .shtong-mg-lat-badge.good { background: hsl(142 76% 36% / .15); color: hsl(142 76% 36%); }
+  .shtong-mg-lat-badge.bad { background: hsl(var(--destructive, 0 84.2% 60.2%) / .15); color: hsl(var(--destructive, 0 84.2% 60.2%)); }
+  .shtong-mg-lat-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; font-size: 14px; }
+  .shtong-mg-lat-bar label { font-size: 13px; font-weight: 600; }
+  .shtong-mg-lat-bar select { border: 1px solid hsl(var(--input, 214.3 31.8% 91.4%)); border-radius: var(--radius, 0.5rem); padding: 7px 10px; font: inherit; font-size: 14px; background: hsl(var(--background, 0 0% 100%)); color: inherit; }
+  .shtong-mg-lat-bar .muted { color: hsl(var(--muted-foreground, 215.4 16.3% 46.9%)); font-size: 13px; }
+</style>
+<script>
+  (function () {
+    var MANAGE_HASH = '#/server/manage';
+    var REFRESH_MS = 60000;
+    var dataById = {};
+    var dataLoadedAt = 0;
+    var currentFilter = '';
+    var fetching = false;
+
+    function securePath() { return (window.settings && window.settings.secure_path) || ''; }
+    function token() { return localStorage.getItem('XBOARD_ACCESS_TOKEN') || sessionStorage.getItem('XBOARD_ACCESS_TOKEN') || ''; }
+    function isManagePage() {
+      var h = window.location.hash || '';
+      return h === MANAGE_HASH || h.indexOf(MANAGE_HASH + '?') === 0;
+    }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>\"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]; }); }
+    function statusLabel(s) { return { ok: '正常', timeout: '超时', failed: '失败', never: '未测试' }[s] || s; }
+    function rowStatus(d) {
+      if (d && d.auto_removed_at) return 'auto_removed';
+      return (d && d.status) || 'never';
+    }
+    function fmtTime(t) { return t ? new Date(t * 1000).toLocaleString() : '-'; }
+
+    function fetchData() {
+      if (fetching) return;
+      fetching = true;
+      fetch('/api/v2/' + securePath() + '/server/manage/getNodes', { headers: { 'Authorization': token() } })
+        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          var rows = (r && r.data) || [];
+          var map = {};
+          rows.forEach(function (s) {
+            map[s.id] = {
+              delay_ms: s.latency_delay_ms == null ? null : s.latency_delay_ms,
+              status: s.latency_status || 'never',
+              tested_at: s.latency_tested_at || null,
+              consecutive_failures: s.latency_consecutive_failures || 0,
+              auto_removed_at: s.latency_auto_removed_at || null
+            };
+          });
+          dataById = map;
+          dataLoadedAt = Date.now();
+          refreshCells();
+          updateSummary();
+        })
+        .catch(function () { /* 静默保留旧数据，不影响后台本身 */ })
+        .finally(function () { fetching = false; });
+    }
+
+    function findTable() {
+      var main = document.getElementById('content');
+      if (!main) return null;
+      var tables = main.querySelectorAll('table');
+      for (var i = 0; i < tables.length; i++) {
+        var tr = tables[i].querySelector('thead tr');
+        if (tr && tr.querySelectorAll('th').length >= 10) return tables[i];
+      }
+      return null;
+    }
+
+    function statusBadge(d) {
+      var st = (d && d.status) || 'never';
+      var cls = st === 'ok' ? 'shtong-mg-lat-badge good' : (st === 'never' ? 'shtong-mg-lat-badge' : 'shtong-mg-lat-badge bad');
+      var html = '<span class="' + cls + '">' + esc(statusLabel(st)) + '</span>';
+      if (d && d.auto_removed_at) html += ' <span class="shtong-mg-lat-badge bad">已自动摘组</span>';
+      return html;
+    }
+
+    function setCell(tr, field, html) {
+      var td = tr.querySelector('td[data-shtong-lat-col="' + field + '"]');
+      if (td) td.innerHTML = html;
+    }
+
+    function updateRow(tr) {
+      var id = Number(tr.getAttribute('data-shtong-lat-id'));
+      var d = dataById[id];
+      setCell(tr, 'delay_ms', d && d.delay_ms != null ? esc(d.delay_ms) + ' ms' : '-');
+      setCell(tr, 'status', statusBadge(d));
+      setCell(tr, 'tested_at', d && d.tested_at ? esc(fmtTime(d.tested_at)) : '-');
+      setCell(tr, 'consecutive_failures', d ? esc(d.consecutive_failures || 0) : '0');
+      tr.setAttribute('data-shtong-lat-status', rowStatus(d));
+    }
+
+    function refreshCells() {
+      document.querySelectorAll('tr[data-shtong-lat]').forEach(function (tr) { updateRow(tr); });
+      applyFilter();
+    }
+
+    function augment(table) {
+      var theadTr = table.querySelector('thead tr');
+      if (!theadTr || theadTr.querySelector('th[data-shtong-lat]')) {
+        augmentRows(table);
+        return;
+      }
+      var refTh = theadTr.querySelector('th:last-child');
+      ['延迟', '状态', '最后测试', '连续失败'].forEach(function (label) {
+        var th = document.createElement('th');
+        th.setAttribute('data-shtong-lat', '1');
+        th.className = 'shtong-mg-lat-th';
+        th.textContent = label;
+        theadTr.insertBefore(th, refTh);
+      });
+      augmentRows(table);
+    }
+
+    function augmentRows(table) {
+      table.querySelectorAll('tbody tr').forEach(function (tr) {
+        if (tr.hasAttribute('data-shtong-lat')) { updateRow(tr); return; }
+        var cells = tr.querySelectorAll('td');
+        if (cells.length < 10) return;
+        var id = parseInt((cells[1].textContent || '').trim(), 10);
+        if (!id) return;
+        tr.setAttribute('data-shtong-lat', '1');
+        tr.setAttribute('data-shtong-lat-id', String(id));
+        var refTd = tr.querySelector('td:last-child');
+        ['delay_ms', 'status', 'tested_at', 'consecutive_failures'].forEach(function (field) {
+          var td = document.createElement('td');
+          td.setAttribute('data-shtong-lat-col', field);
+          td.className = 'shtong-mg-lat-td';
+          tr.insertBefore(td, refTd);
+        });
+        updateRow(tr);
+      });
+      applyFilter();
+    }
+
+    function counts() {
+      var c = { total: 0, ok: 0, timeout: 0, failed: 0, never: 0, auto_removed: 0 };
+      Object.keys(dataById).forEach(function (id) {
+        var st = rowStatus(dataById[id]);
+        c.total++;
+        if (c[st] !== undefined) c[st]++;
+      });
+      return c;
+    }
+
+    function updateSummary() {
+      var el = document.getElementById('shtong-mg-lat-summary');
+      if (!el) return;
+      var c = counts();
+      el.textContent = '共 ' + c.total + ' 个 · 正常 ' + c.ok + ' · 超时 ' + c.timeout + ' · 失败 ' + c.failed + ' · 未测试 ' + c.never + ' · 已自动摘组 ' + c.auto_removed;
+    }
+
+    function applyFilter() {
+      document.querySelectorAll('tr[data-shtong-lat]').forEach(function (tr) {
+        var st = tr.getAttribute('data-shtong-lat-status') || 'never';
+        tr.style.display = (!currentFilter || st === currentFilter) ? '' : 'none';
+      });
+    }
+
+    function ensureFilterBar(table) {
+      if (document.getElementById('shtong-mg-lat-filter')) return;
+      var bar = document.createElement('div');
+      bar.id = 'shtong-mg-lat-filter';
+      bar.className = 'shtong-mg-lat-bar';
+      bar.innerHTML = '<label>延迟状态筛选</label>'
+        + '<select data-role="status-filter">'
+        + '<option value="">全部</option>'
+        + '<option value="ok">正常</option>'
+        + '<option value="timeout">超时</option>'
+        + '<option value="failed">失败</option>'
+        + '<option value="never">未测试</option>'
+        + '<option value="auto_removed">已自动摘组</option>'
+        + '</select>'
+        + '<span class="muted" id="shtong-mg-lat-summary"></span>';
+      bar.querySelector('[data-role="status-filter"]').value = currentFilter;
+      bar.querySelector('[data-role="status-filter"]').addEventListener('change', function (e) {
+        currentFilter = e.target.value;
+        applyFilter();
+      });
+      table.parentNode.insertBefore(bar, table);
+      updateSummary();
+    }
+
+    function pass() {
+      if (!isManagePage()) return;
+      var table = findTable();
+      if (!table) return;
+      if (!dataLoadedAt || Date.now() - dataLoadedAt > REFRESH_MS) fetchData();
+      ensureFilterBar(table);
+      augment(table);
+    }
+
+    function schedule() {
+      requestAnimationFrame(function () {
+        try { pass(); } catch (e) { /* 静默，不影响后台本身 */ }
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', schedule);
+    if (window.MutationObserver) {
+      new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+    }
+    schedule();
+  })();
+</script>

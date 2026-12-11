@@ -99,6 +99,7 @@
     @include('admin-latency-content', ['secure_path' => $secure_path, 'embedded' => true, 'markup_only' => true])
   </template>
   @include('admin-latency-content', ['secure_path' => $secure_path, 'embedded' => true, 'script_only' => true])
+  @include('admin-manage-latency')
   <script>
     // “上游订阅导入”入口与嵌入：管理前端为编译资产、无源码，故在壳页面以 DOM 注入方式
     // 把入口挂到左侧“节点管理”子菜单（克隆同级项保持样式/缩进/hover 一致，以
