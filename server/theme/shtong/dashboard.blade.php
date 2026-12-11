@@ -61,6 +61,27 @@
     }
     return null;
   }
+  // 注入页的规范地址：/dashboard#/ai、/dashboard#/recharge……
+  // （原生 SPA 是 hash 路由，子路由都在 /dashboard#/xxx 下；裸路径 /ai、
+  // /recharge 等只是旧兼容写法，打开后同样归一到 hash 形态。）
+  function pageUrl(page){ return '/dashboard#'+PAGES[page].path; }
+  // 从 hash 解析注入页：#/ai/models、#/recharge?trade_status=... 都要认
+  // （hash 的 ? 之后是回跳参数，先剥掉再匹配）
+  function matchPageFromHash(hash){
+    var h=(hash||'').replace(/^#/,'').split('?')[0];
+    var keys=Object.keys(PAGES).sort(function(a,b){return PAGES[b].path.length-PAGES[a].path.length;});
+    for(var i=0;i<keys.length;i++){
+      var k=keys[i],path=PAGES[k].path;
+      if(h===path||h.indexOf(path+'/')===0)return k;
+    }
+    return null;
+  }
+  // 当前地址对应的注入页：hash 优先（/dashboard#/ai），其次旧裸路径（/ai）
+  function currentPage(){
+    var hp=matchPageFromHash(window.location.hash);
+    if(hp)return hp;
+    return matchPage(window.location.pathname);
+  }
   var ICONS={
     recharge:'<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
     balance:'<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5A6 6 0 1 1 9 15"/><path d="M9 6.5v5M7.2 8h3.6"/></svg>',
@@ -122,10 +143,16 @@
     tick();
   }
   function stopArrivalPoll(){ if(pollTimer){clearInterval(pollTimer);pollTimer=null;} }
-  // 付款回跳参数（KEpay 回跳带 trade_status/out_trade_no）：落地即确认到账并明确提示
+  // 付款回跳参数（KEpay 回跳带 trade_status/out_trade_no）：落地即确认到账并明确提示。
+  // 回跳地址是 /dashboard#/recharge?... 形态时参数在 hash 里，location.search 为空，
+  // 故 search 与 hash 查询串都要解析（先解析 search，取不到再解析 hash 的 ? 之后部分）。
   var returnInfo=null;
   try{
     var qs=new URLSearchParams(window.location.search);
+    if(!qs.get('trade_status')&&!qs.get('out_trade_no')){
+      var hq=(window.location.hash||'').split('?')[1]||'';
+      if(hq)qs=new URLSearchParams(hq);
+    }
     if(qs.get('trade_status')||qs.get('out_trade_no')){
       returnInfo={status:qs.get('trade_status')||'',tradeNo:qs.get('out_trade_no')||''};
     }
@@ -133,11 +160,21 @@
   var originalTitle=document.title;
   (function(){
     var hash=window.location.hash||'';
-    // hash 路由优先：地址如 /balance#/dashboard，hash 说的是原生页面，
-    // 不能按路径挂载注入页（否则刷新后看到的页与 hash 不符）
-    if(hash.indexOf('#/')===0)return;
+    // hash 优先：地址是 /dashboard#/ai、/dashboard#/recharge 等注入页形态时，
+    // SPA 本身不认 #/ai 这类路由（会重定向到 /404），先按 hash 记下待挂载页，
+    // 再把地址归一到 /dashboard，等 SPA 以仪表盘正常启动后由 schedule() 挂载注入页、
+    // 用 pushState 写回 /dashboard#/xxx（pushState 不触发路由，地址保持规范形态）。
+    var hp=matchPageFromHash(hash);
+    if(hp){
+      pendingPage=hp;
+      try{window.history.replaceState(null,'','/dashboard');}catch(e){}
+      return;
+    }
+    if(hash.indexOf('#/')===0)return; // 原生 hash 路由（#/order、#/knowledge…），交给 SPA
     var hit=matchPage(window.location.pathname);
     if(hit){
+      // 旧裸路径（/ai、/recharge、/balance、/plan）兼容：同样归一后挂载，
+      // 地址最终也是 /dashboard#/xxx，不再保留裸路径
       pendingPage=hit;
       try{window.history.replaceState(null,'','/dashboard');}catch(e){}
       return;
@@ -831,7 +868,7 @@
   }
   function aiBindGoPlan(el){
     el.querySelectorAll('[data-ai-goplan]').forEach(function(b){
-      b.onclick=function(){window.location.assign('/plan');};
+      b.onclick=function(){window.location.assign('/dashboard#/plan');};
     });
   }
   function aiPageShell(title,inner){
@@ -1121,7 +1158,7 @@
     }
   }
 
-  // ---- 小型商店：购买订阅（/plan） ----
+  // ---- 小型商店：购买订阅（/dashboard#/plan） ----
   // 全部可购商品来自 /api/v1/user/plan/fetch（后端 show+sell 且容量充足）；
   // 购买先用余额支付，余额不足自动引导充值补差额，充值成功后自动回商店继续完成购买。
   var STORE_PERIODS=[
@@ -1402,8 +1439,11 @@
     if(!mount()){activePage=null;return false;}
     applyActive();
     document.title=PAGES[page].label+' - '+((window.settings&&window.settings.title)||originalTitle);
-    if(push&&window.location.pathname!==PAGES[page].path){
-      try{window.history.pushState(null,'',PAGES[page].path);}catch(e){}
+    if(push){
+      var u=pageUrl(page);
+      if(window.location.pathname+window.location.hash!==u){
+        try{window.history.pushState(null,'',u);}catch(e){}
+      }
     }
     return true;
   }
@@ -1421,10 +1461,9 @@
     applyActive();
   }
   // 链接归一：SPA 是 hash 路由（base "/#"），RouterLink 的 href 是裸 "#/xxx"，
-  // router.push 也是相对 pushState("#/xxx")。当前在注入页干净路径（/balance、
-  // /recharge、/plan、/ai…）时直接点原生导航，会拼成 /balance#/dashboard 这类
-  // “子路径+hash”错地址。原生导航生效前先把路径归一到 /dashboard，SPA 再
-  // push 就得到规范的 /dashboard#/xxx；刷新/前进后退也不会再错挂注入页。
+  // router.push 也是相对 pushState("#/xxx")。注入页地址已统一为 /dashboard#/xxx
+  // 形态，pathname 恒为 /dashboard，原生导航相对 push 不会再拼错；此处保留
+  // 归一作为旧地址（/balance#/dashboard 等）进入时的兜底。
   function normalizePathForRouter(){
     try{
       if(window.location.pathname!=='/dashboard'){
@@ -1444,12 +1483,14 @@
       window.location.assign('/dashboard'+anchor.getAttribute('href'));
       return;
     }
-    // 头像下拉“个人中心/登出”也是 router.push，同样先归一路径；其他下拉
+    // 头像下拉“个人中心/登出”也是 router.push：先卸掉注入页再归一路径，
+    // 否则注入页仍盖着 SPA 内容、地址栏也可能被 schedule() 纠回；其他下拉
     // （如语言切换）不导航，不动地址栏
     var dropOpt=t.closest('.n-dropdown-option');
     if(dropOpt){
       var dt=(dropOpt.textContent||'');
       if(dt.indexOf('个人中心')>-1||dt.indexOf('登出')>-1||dt.indexOf('退出')>-1){
+        if(activePage)deactivate();
         normalizePathForRouter();
       }
       return;
@@ -1465,11 +1506,11 @@
       }
       return;
     }
-    // 原生菜单：购买订阅走注入商店（与直接打开 /plan 一致），不要进原生套餐页
+    // 原生菜单：购买订阅走注入商店（与直接打开 /dashboard#/plan 一致），不要进原生套餐页
     var label=(content.textContent||'').trim();
     if(label.indexOf('购买订阅')>-1||label==='Plan'){
       event.preventDefault(); event.stopPropagation();
-      if(!activate('plan',true))window.location.assign('/plan');
+      if(!activate('plan',true))window.location.assign('/dashboard#/plan');
       var mask2=document.querySelector('.n-drawer-mask');
       if(mask2&&window.innerWidth<1024)mask2.click();
       return;
@@ -1480,16 +1521,14 @@
   window.addEventListener('pageshow',function(event){
     if(event.persisted){
       // 浏览器前进/后退缓存恢复时脚本不重跑，必须重新拉取最新数据；
-      // hash 路由优先：hash 说的是原生页面，不挂注入页
-      if((window.location.hash||'').indexOf('#/')===0){deactivate();return;}
-      var page=activePage||matchPage(window.location.pathname);
-      if(page)activate(page,false);
+      // 按当前地址（hash 优先）决定挂注入页还是原生页
+      var page=currentPage();
+      if(page)activate(page,false); else deactivate();
     }
   });
   window.addEventListener('popstate',function(){
-    // hash 路由优先：如 /balance#/dashboard 回退，前进后退只看 hash，不按路径挂注入页
-    if((window.location.hash||'').indexOf('#/')===0){deactivate();return;}
-    var page=matchPage(window.location.pathname);
+    // 前进/后退只看当前地址：hash 是注入页就挂注入页，是原生路由就卸掉注入页
+    var page=currentPage();
     if(page)activate(page,false); else deactivate();
   });
   var scheduled=false;
@@ -1500,7 +1539,17 @@
       scheduled=false;
       setSidebarTitle();
       ensureMenu();
-      if(!pendingPage&&!activePage&&matchPage(window.location.pathname)==='plan'){
+      // 注入页激活期间地址栏必须保持 /dashboard#/xxx：SPA 不认 #/ai 这类
+      // 路由，前进/后退到注入页时它会把 hash 重定向到 /404；发现被改写
+      // 就地用 replaceState 纠回（不触发路由、不产生新历史记录）。
+      // 原生导航已在点击处理里先 deactivate()，不会与这里冲突。
+      if(activePage){
+        var u=pageUrl(activePage);
+        if(window.location.pathname+window.location.hash!==u){
+          try{window.history.replaceState(null,'',u);}catch(e){}
+        }
+      }
+      if(!pendingPage&&!activePage&&currentPage()==='plan'){
         pendingPage='plan';
       }
       if(pendingPage){
