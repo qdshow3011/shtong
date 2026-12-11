@@ -110,6 +110,9 @@ class UserRoute
             $router->post('/ai/keys/{id}/delete', [AiController::class, 'deleteKey']);
             $router->get('/ai/usage', [AiController::class, 'usage']);
             $router->post('/ai/chat', [AiController::class, 'chat']);
+            // AI 额度兑换码（个人中心“我的兑换码”页调用；控制器方法已上线，路由此前漏注册）
+            $router->post('/ai/redeem', [AiController::class, 'redeem']);
+            $router->get('/ai/redeem-codes', [AiController::class, 'myRedeemCodes']);
         });
     }
 }

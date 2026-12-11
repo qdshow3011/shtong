@@ -5,8 +5,10 @@ namespace App\Http\Controllers\V1\User;
 use App\Http\Controllers\Controller;
 use App\Models\AiKey;
 use App\Models\AiModel;
+use App\Models\AiRedeemCode;
 use App\Models\AiUsage;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use App\Services\Ai\AiEntitlementService;
 use App\Services\Ai\AiGatewayService;
 use App\Services\Ai\AiQuotaException;
@@ -128,6 +130,62 @@ class AiController extends Controller
         $key->enabled = $enabled;
         $key->save();
         return $this->success($key->toPublicArray());
+    }
+
+    /**
+     * 用户兑换 AI 额度兑换码：校验未用/未过期，事务入账到超额包额度、
+     * 写 AiQuotaLog（reason ai_redeem:<code>）、标记兑换码已用。
+     * 同一兑换码并发兑换由行锁保证只成功一次。
+     */
+    public function redeem(Request $request)
+    {
+        $validated = $request->validate(['code' => 'required|string|max:64']);
+        $user = User::find($request->user()->id);
+        $code = trim($validated['code']);
+        $result = DB::transaction(function () use ($user, $code) {
+            $redeem = AiRedeemCode::where('code', $code)->lockForUpdate()->first();
+            if (!$redeem) {
+                return $this->fail([404, '兑换码不存在']);
+            }
+            if ($redeem->status === 'redeemed') {
+                return $this->fail([400, '该兑换码已被兑换']);
+            }
+            if ($redeem->status === 'void') {
+                return $this->fail([400, '该兑换码已作废']);
+            }
+            if ($redeem->expires_at !== null && $redeem->expires_at <= time()) {
+                return $this->fail([400, '该兑换码已过期']);
+            }
+            $this->entitlements->grantAddon($user, (int) $redeem->amount_cents, null, 'ai_redeem:' . $redeem->code);
+            $redeem->status = 'redeemed';
+            $redeem->used_by = $user->id;
+            $redeem->used_at = time();
+            $redeem->save();
+            return $this->success([
+                'amount_cents' => (int) $redeem->amount_cents,
+                'code' => $redeem->code,
+                'overview' => $this->entitlements->overview($user),
+            ]);
+        });
+        return $result;
+    }
+
+    /** 个人用户只查自己的已兑换记录：兑换码、金额、兑换时间 */
+    public function myRedeemCodes(Request $request)
+    {
+        $perPage = min(100, max(1, (int) $request->input('per_page', 20)));
+        $page = AiRedeemCode::where('used_by', $request->user()->id)->where('status', 'redeemed')
+            ->orderByDesc('used_at')->paginate($perPage);
+        return $this->success([
+            'data' => collect($page->items())->map(fn (AiRedeemCode $c) => [
+                'code' => $c->code,
+                'amount_cents' => (int) $c->amount_cents,
+                'used_at' => $c->used_at,
+            ])->all(),
+            'total' => $page->total(),
+            'current_page' => $page->currentPage(),
+            'last_page' => $page->lastPage(),
+        ]);
     }
 
     public function usage(Request $request)
