@@ -52,6 +52,8 @@ class AdminRoute
             ], function ($router) {
                 $router->get('/list', [LatencyController::class, 'list']);
                 $router->post('/restore', [LatencyController::class, 'restore']);
+                $router->post('/test', [LatencyController::class, 'test']);
+                $router->get('/history', [LatencyController::class, 'history']);
             });
 
             // AI 大模型
