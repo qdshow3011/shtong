@@ -632,6 +632,10 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lresolv",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.shtong.app.PacketTunnel;
 				PRODUCT_NAME = PacketTunnel;
 				SKIP_INSTALL = YES;
@@ -659,6 +663,10 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lresolv",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.shtong.app.PacketTunnel;
 				PRODUCT_NAME = PacketTunnel;
 				SKIP_INSTALL = YES;
@@ -686,6 +694,10 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lresolv",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.shtong.app.PacketTunnel;
 				PRODUCT_NAME = PacketTunnel;
 				SKIP_INSTALL = YES;
