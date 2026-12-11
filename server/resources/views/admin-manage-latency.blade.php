@@ -27,7 +27,43 @@
     var fetching = false;
 
     function securePath() { return (window.settings && window.settings.secure_path) || ''; }
-    function token() { return localStorage.getItem('XBOARD_ACCESS_TOKEN') || sessionStorage.getItem('XBOARD_ACCESS_TOKEN') || ''; }
+    function token() {
+      // 根因（2026-12-11 节点测试 403）：管理端 SPA 登录后 token 存在
+      // localStorage，键是 pinia 持久化前缀 + 键名全大写化后的
+      // XBOARD_ACCESS_TOKEN，但值是 JSON {"value":"Bearer <hash>",...}。
+      // 旧写法把整串 JSON 当 Authorization 发，Sanctum 认不出 → 每次
+      // 403 {"message":"Unauthorized"}。这里轮询全部可能键名与两种
+      // storage，解析出 .value 并保证带 "Bearer " 前缀；过期条目跳过；
+      // 兼容明文 token（与 AI/余额/订单脚本同一逻辑）。
+      var keys = ['Xboard_access_token', 'XBOARD_ACCESS_TOKEN', 'xboard_access_token', 'access_token'];
+      var stores = [sessionStorage, localStorage];
+      for (var i = 0; i < stores.length; i++) {
+        for (var j = 0; j < keys.length; j++) {
+          try {
+            var raw = stores[i].getItem(keys[j]);
+            if (!raw) continue;
+            try {
+              var parsed = JSON.parse(raw);
+              if (parsed && parsed.expire) {
+                var exp = Number(parsed.expire);
+                if (exp) { if (exp < 1e12) exp *= 1000; if (exp <= Date.now()) continue; }
+              }
+              var value = parsed && (parsed.value || parsed.auth_data || parsed.token);
+              if (value) return withBearer(value);
+              if (typeof parsed === 'string' && parsed) return withBearer(parsed);
+            } catch (e) {
+              return withBearer(raw);
+            }
+          } catch (e) {}
+        }
+      }
+      return '';
+    }
+    function withBearer(val) {
+      val = (val || '').trim();
+      if (val && val.indexOf('Bearer ') !== 0) val = 'Bearer ' + val;
+      return val;
+    }
     function isManagePage() {
       var h = window.location.hash || '';
       return h === MANAGE_HASH || h.indexOf(MANAGE_HASH + '?') === 0;
@@ -50,12 +86,13 @@
       btn.disabled = true;
       btn.textContent = '测试中…';
       showMessage('正在测试节点 ' + id + '（服务端连通性测试，10 秒内出结果）…');
+      var httpStatus = 0;
       fetch('/api/v2/' + securePath() + '/server/latency/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': token() },
         body: JSON.stringify({ server_id: id })
       })
-        .then(function (r) { return r.json(); })
+        .then(function (r) { httpStatus = r.status; return r.json().catch(function () { return {}; }); })
         .then(function (r) {
           if (r && r.status === 'success' && r.data) {
             var d = r.data;
@@ -65,6 +102,8 @@
             showMessage('节点 ' + id + ' 测试完成：' + outcome + ' · ' + (d.detail || ''));
             dataLoadedAt = 0;
             fetchData();
+          } else if (httpStatus === 401 || httpStatus === 403) {
+            showMessage('登录已过期，请重新登录管理后台后再测试（HTTP ' + httpStatus + '）');
           } else {
             showMessage('节点 ' + id + ' 测试失败：' + ((r && r.message) || '未知错误'));
           }

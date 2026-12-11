@@ -110,11 +110,59 @@
     if (!root || root.dataset.shtongLatencyReady) return;
     root.dataset.shtongLatencyReady = '1';
     var securePath = root.dataset.securePath || (window.settings && window.settings.secure_path) || '';
-    function token() { return localStorage.getItem('XBOARD_ACCESS_TOKEN') || sessionStorage.getItem('XBOARD_ACCESS_TOKEN') || ''; }
+    function token() {
+      // 根因（2026-12-11 节点测试 403）：管理端 SPA 登录后 token 存在
+      // localStorage，键是 pinia 持久化前缀 + 键名全大写化后的
+      // XBOARD_ACCESS_TOKEN，但值是 JSON {"value":"Bearer <hash>",...}。
+      // 旧写法把整串 JSON 当 Authorization 发，Sanctum 认不出 → 每次
+      // 403 {"message":"Unauthorized"}，前端又原样显示成“测试失败”。
+      // 这里轮询全部可能键名与两种 storage，解析出 .value 并保证带
+      // "Bearer " 前缀；过期条目跳过；兼容明文 token（与 AI/余额/订单
+      // 脚本同一逻辑）。
+      var keys = ['Xboard_access_token', 'XBOARD_ACCESS_TOKEN', 'xboard_access_token', 'access_token'];
+      var stores = [sessionStorage, localStorage];
+      for (var i = 0; i < stores.length; i++) {
+        for (var j = 0; j < keys.length; j++) {
+          try {
+            var raw = stores[i].getItem(keys[j]);
+            if (!raw) continue;
+            try {
+              var parsed = JSON.parse(raw);
+              if (parsed && parsed.expire) {
+                var exp = Number(parsed.expire);
+                if (exp) { if (exp < 1e12) exp *= 1000; if (exp <= Date.now()) continue; }
+              }
+              var value = parsed && (parsed.value || parsed.auth_data || parsed.token);
+              if (value) return withBearer(value);
+              if (typeof parsed === 'string' && parsed) return withBearer(parsed);
+            } catch (e) {
+              return withBearer(raw);
+            }
+          } catch (e) {}
+        }
+      }
+      return '';
+    }
+    function withBearer(val) {
+      val = (val || '').trim();
+      if (val && val.indexOf('Bearer ') !== 0) val = 'Bearer ' + val;
+      return val;
+    }
     function api(path, opts) {
       opts = opts || {};
-      opts.headers = Object.assign({ 'Content-Type': 'application/json', 'Authorization': token() }, opts.headers || {});
-      return fetch('/api/v2/' + securePath + path, opts).then(function (r) { return r.json(); });
+      opts.headers = Object.assign({ 'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': token() }, opts.headers || {});
+      // 非 2xx 不再直接 r.json() 交给调用方原样显示后端文案（如 403
+      // Unauthorized 会被误读成节点问题）；401/403 统一报登录过期。
+      return fetch('/api/v2/' + securePath + path, opts).then(function (r) {
+        return r.text().then(function (text) {
+          var data = null;
+          try { data = JSON.parse(text); } catch (e) { /* 非 JSON 响应 */ }
+          if (r.ok && data) return data;
+          var reason = (data && (data.message || data.error)) || text || ('HTTP ' + r.status);
+          if (r.status === 401 || r.status === 403) reason = '未登录或登录已过期，请重新登录管理后台（HTTP ' + r.status + '）';
+          return { status: 'fail', message: reason, errors: data && data.errors };
+        });
+      });
     }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function time(t) { return t ? new Date(t * 1000).toLocaleString() : '-'; }
@@ -135,6 +183,7 @@
       var q = '/server/latency/list' + (status ? '?status=' + encodeURIComponent(status) : '');
       el('message').textContent = '';
       api(q).then(function (r) {
+        if (r && r.status === 'fail') { el('message').textContent = r.message || '加载失败，请重试'; return; }
         var rows = r.data || [];
         fillHistoryServerSelect(rows);
         if (source) rows = rows.filter(function (row) { return (row.source || 'client') === source; });

@@ -77,12 +77,55 @@
     root.dataset.shtongBalanceReady = '1';
     var securePath = root.dataset.securePath || (window.settings && window.settings.secure_path) || '';
     function token() {
-      return localStorage.getItem('XBOARD_ACCESS_TOKEN') || sessionStorage.getItem('XBOARD_ACCESS_TOKEN') || '';
+      // 管理端 SPA 登录时把 token 存进 sessionStorage，键是 pinia 持久化前缀 + 键名：
+      //   Xboard_access_token = {"value":"Bearer <hash>","time":...,"expire":...}（3 天过期）
+      // 旧写法只读根本不存在的 XBOARD_ACCESS_TOKEN，读不到 token 就发空
+      // Authorization，后端一律 403。这里轮询全部可能键名与两种 storage，
+      // 解析出 .value 并保证带 "Bearer " 前缀；过期条目跳过；兼容明文 token。
+      var keys = ['Xboard_access_token', 'XBOARD_ACCESS_TOKEN', 'xboard_access_token', 'access_token'];
+      var stores = [sessionStorage, localStorage];
+      for (var i = 0; i < stores.length; i++) {
+        for (var j = 0; j < keys.length; j++) {
+          try {
+            var raw = stores[i].getItem(keys[j]);
+            if (!raw) continue;
+            try {
+              var parsed = JSON.parse(raw);
+              if (parsed && parsed.expire) {
+                var exp = Number(parsed.expire);
+                if (exp) { if (exp < 1e12) exp *= 1000; if (exp <= Date.now()) continue; }
+              }
+              var value = parsed && (parsed.value || parsed.auth_data || parsed.token);
+              if (value) return withBearer(value);
+              if (typeof parsed === 'string' && parsed) return withBearer(parsed);
+            } catch (e) {
+              return withBearer(raw);
+            }
+          } catch (e) {}
+        }
+      }
+      return '';
+    }
+    function withBearer(val) {
+      val = (val || '').trim();
+      if (val && val.indexOf('Bearer ') !== 0) val = 'Bearer ' + val;
+      return val;
     }
     function api(path, opts) {
       opts = opts || {};
       opts.headers = Object.assign({ 'Content-Type': 'application/json', 'Authorization': token() }, opts.headers || {});
-      return fetch('/api/v2/' + securePath + path, opts).then(function (r) { return r.json(); });
+      // 非 2xx / 非 JSON（如 403 Unauthorized、500 HTML）不再直接 r.json() 抛错，
+      // 而是返回带真实原因的 fail 对象，让调用方显示真正原因。
+      return fetch('/api/v2/' + securePath + path, opts).then(function (r) {
+        return r.text().then(function (text) {
+          var data = null;
+          try { data = JSON.parse(text); } catch (e) { /* 非 JSON 响应 */ }
+          if (r.ok && data) return data;
+          var reason = (data && (data.message || data.error)) || text || ('HTTP ' + r.status);
+          if (r.status === 401 || r.status === 403) reason = '未登录或登录已过期，请重新登录管理后台（HTTP ' + r.status + '）';
+          return { status: 'fail', message: reason };
+        });
+      });
     }
     function yuan(c) { return '¥' + (c / 100).toFixed(2); }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -90,6 +133,7 @@
     function el(role) { return root.querySelector('[data-role="' + role + '"]'); }
     function loadUsers() {
       api('/balance/users?keyword=' + encodeURIComponent(el('kw').value)).then(function (r) {
+        if (r && r.status === 'fail') { el('users').innerHTML = '<tr><td colspan="7" class="empty">' + esc(r.message) + '</td></tr>'; return; }
         el('users').innerHTML = (r.data || []).map(function (u) {
           return '<tr><td>' + u.id + '</td><td>' + esc(u.email) + '</td><td>' + yuan(u.balance) + '</td><td>' + yuan(u.commission_balance) + '</td>'
             + '<td><input data-amt="' + u.id + '" type="number" step="0.01" style="width:110px"></td>'
@@ -111,6 +155,7 @@
     }
     function loadRecharge() {
       api('/balance/recharge-orders').then(function (r) {
+        if (r && r.status === 'fail') { el('recharge').innerHTML = '<tr><td colspan="5" class="empty">' + esc(r.message) + '</td></tr>'; return; }
         el('recharge').innerHTML = (r.data || []).map(function (o) {
           return '<tr><td>' + esc(o.trade_no) + '</td><td>' + esc(o.email || o.user_id) + '</td><td>' + yuan(o.amount) + '</td><td>' + (['待支付', '已到账', '已取消'][o.status] || o.status) + '</td><td>' + time(o.created_at) + '</td></tr>';
         }).join('') || '<tr><td colspan="5" class="empty">暂无充值订单</td></tr>';
@@ -118,6 +163,7 @@
     }
     function loadLogs() {
       api('/balance/logs?type=' + encodeURIComponent(el('log-type').value)).then(function (r) {
+        if (r && r.status === 'fail') { el('logs').innerHTML = '<tr><td colspan="7" class="empty">' + esc(r.message) + '</td></tr>'; return; }
         el('logs').innerHTML = (r.data || []).map(function (l) {
           return '<tr><td>' + esc(l.email || l.user_id) + '</td><td>' + esc(l.type) + '</td><td>' + (l.amount > 0 ? '+' : '') + yuan(l.amount) + '</td><td>' + yuan(l.balance_after) + '</td><td>' + esc(l.trade_no || '-') + '</td><td>' + esc(l.remark || '') + '</td><td>' + time(l.created_at) + '</td></tr>';
         }).join('') || '<tr><td colspan="7" class="empty">暂无流水</td></tr>';
