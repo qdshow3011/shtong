@@ -301,6 +301,13 @@ jobs:
         if: startsWith(matrix.os, 'windows')
         run: git config --global core.longpaths true
 
+      # subosito/flutter-action unzips the SDK with `unzip` when its cache
+      # misses; the windows-2022 image's Git Bash no longer ships it, so a
+      # cold cache fails Setup Flutter with `unzip: command not found`.
+      - name: Install unzip (Windows)
+        if: startsWith(matrix.os, 'windows')
+        run: choco install unzip -y
+
       # Stable publishes no Windows or Linux arm64 archive; master makes the action
       # clone the SDK at the pinned tag and let it fetch the host's own Dart SDK.
       - name: Setup Flutter

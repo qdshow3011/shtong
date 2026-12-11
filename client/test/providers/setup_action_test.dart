@@ -73,6 +73,12 @@ class TestCommonAction extends CommonAction {
     trafficUpdates++;
     await trafficGate?.future;
   }
+
+  // The real flush asks the Core for its connections; the Core never
+  // answers here, and its timeout only fires when the fake clock moves,
+  // which an awaited stop never does, so the stop hangs forever.
+  @override
+  Future<void> flushTrafficReport() async {}
 }
 
 class TestSetupAction extends SetupAction {
