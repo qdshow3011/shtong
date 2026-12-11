@@ -6,6 +6,7 @@ use App\Http\Controllers\V2\Admin\MailTemplateController;
 use App\Http\Controllers\V2\Admin\PlanController;
 use App\Http\Controllers\V2\Admin\Server\GroupController;
 use App\Http\Controllers\V2\Admin\Server\RouteController;
+use App\Http\Controllers\V2\Admin\Server\LatencyController;
 use App\Http\Controllers\V2\Admin\Server\ManageController;
 use App\Http\Controllers\V2\Admin\Server\MachineController;
 use App\Http\Controllers\V2\Admin\Server\UpstreamSubscriptionController;
@@ -43,6 +44,14 @@ class AdminRoute
                 $router->get('/getThemeTemplate', [ConfigController::class, 'getThemeTemplate']);
                 $router->post('/setTelegramWebhook', [ConfigController::class, 'setTelegramWebhook']);
                 $router->post('/testSendMail', [ConfigController::class, 'testSendMail']);
+            });
+
+            // 节点延迟
+            $router->group([
+                'prefix' => 'server/latency'
+            ], function ($router) {
+                $router->get('/list', [LatencyController::class, 'list']);
+                $router->post('/restore', [LatencyController::class, 'restore']);
             });
 
             // AI 大模型

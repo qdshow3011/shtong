@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ServerSave;
 use App\Models\Server;
 use App\Models\ServerGroup;
+use App\Services\ServerLatencyService;
 use App\Services\ServerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -59,6 +60,9 @@ class ManageController extends Controller
             }
             try {
                 $server->update($params);
+                if (!empty($server->group_ids)) {
+                    app(ServerLatencyService::class)->clearAutoRemoved($server->id);
+                }
                 return $this->success(true);
             } catch (\Exception $e) {
                 Log::error($e);

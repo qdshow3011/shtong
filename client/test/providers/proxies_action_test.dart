@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:shtong/common/common.dart';
 import 'package:shtong/core/controller.dart';
@@ -7,6 +10,7 @@ import 'package:shtong/core/interface.dart';
 import 'package:shtong/core/method.dart';
 import 'package:shtong/database/database.dart' as db;
 import 'package:shtong/enum/enum.dart';
+import 'package:shtong/features/xboard/api_client.dart';
 import 'package:shtong/models/models.dart';
 import 'package:shtong/providers/action.dart';
 import 'package:shtong/providers/app.dart';
@@ -20,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:riverpod/riverpod.dart';
 
+import '../helpers/preferences.dart';
 import '../helpers/test_profiles.dart';
 
 class MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
@@ -88,12 +93,19 @@ void main() {
 
   setUp(() => reset(core));
 
-  ProviderContainer buildContainer({Profile? profile}) {
+  ProviderContainer buildContainer({
+    Profile? profile,
+    LatencyReportClientFactory? latencyClientFactory,
+  }) {
     final container = ProviderContainer(
       overrides: [
         coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
         profilesProvider.overrideWith(() => TestProfiles([?profile])),
         currentProfileIdProvider.overrideWithBuild((_, _) => profile?.id),
+        if (latencyClientFactory != null)
+          latencyReportClientFactoryProvider.overrideWith(
+            (_) => latencyClientFactory,
+          ),
       ],
     );
     addTearDown(container.dispose);
@@ -1081,4 +1093,176 @@ void main() {
       });
     });
   });
+
+  group('latencyReport', () {
+    late _LatencyAdapter adapter;
+    late Dio fakeDio;
+    late Completer<Map<String, Object?>> reported;
+
+    setUp(() {
+      adapter = _LatencyAdapter();
+      fakeDio = Dio()..httpClientAdapter = adapter;
+      reported = Completer<Map<String, Object?>>();
+      adapter.onReport = reported.complete;
+      addTearDown(() async {
+        await mockPreferences();
+      });
+    });
+
+    XboardApiClient clientFactory({
+      required String baseUrl,
+      String? authData,
+    }) => XboardApiClient(baseUrl: baseUrl, authData: authData, dio: fakeDio);
+
+    Profile urlProfile(String url) => Profile(
+      id: 1,
+      type: ProfileType.url,
+      url: url,
+      autoUpdateDuration: Duration.zero,
+      selectedMap: const {'Proxy': 'HK-01'},
+    );
+
+    Future<void> mockPanelCredentials() => mockPreferences({
+      'xboardBaseUrl': 'https://panel.test',
+      'xboardAuthData': 'Bearer test-auth',
+      'xboardSubscribeToken': 'tok-123',
+    });
+
+    void answerDelays() {
+      when(() => core.testDelay(_delayTest(_testUrl))).thenAnswer((
+        invocation,
+      ) async {
+        final name =
+            (invocation.positionalArguments[0] as TestDelayParams).proxyName;
+        return Delay(
+          name: name,
+          url: _testUrl,
+          value: name == 'HK-02' ? -1 : 42,
+        );
+      });
+    }
+
+    test('reports a finished run to the panel by server id', () async {
+      await mockPanelCredentials();
+      answerDelays();
+      final container = _delayContainer(
+        () => buildContainer(
+          profile: urlProfile(
+            'https://panel.test/api/v1/client/subscribe?token=tok-123',
+          ),
+          latencyClientFactory: clientFactory,
+        ),
+      );
+
+      await actionOf(
+        container,
+      ).delayTest([_proxy, const Proxy(name: 'HK-02', type: 'ss')]);
+
+      final body = await reported.future.timeout(const Duration(seconds: 5));
+      final results = body['results'] as List;
+      expect(results, hasLength(2));
+      expect(results[0]['server_id'], 7);
+      expect(results[0]['delay_ms'], 42);
+      expect(results[0]['status'], 'ok');
+      expect(results[0]['tested_at'], isA<int>());
+      expect(results[1]['server_id'], 8);
+      expect(results[1]['delay_ms'], isNull);
+      expect(results[1]['status'], 'timeout');
+      expect(
+        adapter.requests.map((request) => request.uri.path),
+        contains('/api/v1/user/server/fetch'),
+      );
+    });
+
+    test(
+      'skips the report when the profile is not the panel subscription',
+      () async {
+        await mockPanelCredentials();
+        answerDelays();
+        final container = _delayContainer(
+          () => buildContainer(
+            profile: urlProfile('https://other.test/subscribe?token=tok-999'),
+            latencyClientFactory: clientFactory,
+          ),
+        );
+
+        await actionOf(container).delayTest([_proxy]);
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+
+        expect(reported.isCompleted, isFalse);
+        expect(adapter.requests, isEmpty);
+      },
+    );
+
+    test('skips the report without saved panel credentials', () async {
+      await mockPreferences();
+      answerDelays();
+      final container = _delayContainer(
+        () => buildContainer(
+          profile: urlProfile(
+            'https://panel.test/api/v1/client/subscribe?token=tok-123',
+          ),
+          latencyClientFactory: clientFactory,
+        ),
+      );
+
+      await actionOf(container).delayTest([_proxy]);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+
+      expect(reported.isCompleted, isFalse);
+      expect(adapter.requests, isEmpty);
+    });
+  });
+}
+
+class _LatencyAdapter implements HttpClientAdapter {
+  final requests = <RequestOptions>[];
+  void Function(Map<String, Object?>)? onReport;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    final path = options.uri.path;
+    if (path == '/api/v1/user/server/fetch') {
+      return _json({
+        'status': 'success',
+        'data': [
+          {'id': 7, 'name': 'HK-01', 'sort': 1},
+          {'id': 8, 'name': 'HK-02', 'sort': 2},
+        ],
+      });
+    }
+    if (path == '/api/v1/user/servers/report-latency') {
+      final chunks = <int>[];
+      if (requestStream != null) {
+        await for (final chunk in requestStream) {
+          chunks.addAll(chunk);
+        }
+      }
+      final body = jsonDecode(utf8.decode(chunks)) as Map<String, Object?>;
+      onReport?.call(body);
+      return _json({
+        'status': 'success',
+        'data': {'accepted': 2, 'skipped': 0, 'auto_removed': []},
+      });
+    }
+    return _json({'status': 'fail', 'message': 'no route'}, 404);
+  }
+
+  ResponseBody _json(Map<String, Object?> body, [int status = 200]) {
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      status,
+      headers: {
+        'content-type': ['application/json; charset=utf-8'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }

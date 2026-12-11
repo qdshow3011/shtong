@@ -20,6 +20,7 @@ class _DelayTestJob {
   final Set<String> held;
   final Duration timeout;
   final Set<String> startedOnDispatch = {};
+  final List<LatencyTestResult> results = [];
   bool cancelled = false;
 }
 
@@ -416,6 +417,7 @@ class ProxiesAction extends _$ProxiesAction {
     } finally {
       _delayTestJobs.remove(job);
       _flushDelayResults();
+      unawaited(_flushLatencyReport(job));
       final abandoned = job.held.toList();
       job.held.clear();
       pending.apply(
@@ -445,6 +447,13 @@ class ProxiesAction extends _$ProxiesAction {
       );
       if (!job.cancelled) {
         setDelay(delay);
+        job.results.add(
+          LatencyTestResult(
+            proxyName: delay.name,
+            delayMs: delay.value,
+            testedAt: DateTime.now(),
+          ),
+        );
       }
     } catch (error) {
       if (error is CoreMethodException && error.isCoreUnavailable) {
@@ -459,6 +468,49 @@ class ProxiesAction extends _$ProxiesAction {
         _bufferedFinishes.add(target.key);
         _scheduleDelayFlush();
       }
+    }
+  }
+
+  /// Sends the finished run's measurements to the panel, fire-and-forget.
+  /// Only the BestHubs subscription reports: the current profile must be a
+  /// URL profile carrying the saved subscription token, so another
+  /// subscription's same-named nodes are never reported as panel nodes.
+  /// A failure here never surfaces: the delay results are already shown.
+  Future<void> _flushLatencyReport(_DelayTestJob job) async {
+    if (job.results.isEmpty) return;
+    try {
+      final profile = ref.read(currentProfileProvider);
+      final url = profile?.url ?? '';
+      if (profile?.type != ProfileType.url || url.isEmpty) return;
+      final preferences = Preferences();
+      final token = await preferences.getXboardSubscribeToken();
+      final authData = await preferences.getXboardAuthData();
+      if (token == null ||
+          token.isEmpty ||
+          authData == null ||
+          authData.isEmpty) {
+        return;
+      }
+      if (!url.contains(token)) return;
+      final baseUrl = await preferences.getXboardBaseUrl();
+      final client = ref.read(latencyReportClientFactoryProvider)(
+        baseUrl: baseUrl == null || baseUrl.isEmpty
+            ? defaultPanelBaseUrl
+            : baseUrl,
+        authData: authData,
+      );
+      final servers = await client.serverFetch();
+      final entries = mapLatencyResults(
+        results: job.results,
+        servers: servers.nodes,
+      );
+      if (entries.isEmpty) return;
+      await client.reportLatency(entries);
+    } catch (error) {
+      commonPrint.log(
+        'Latency report failed: $error',
+        logLevel: coreFailureLogLevel(error),
+      );
     }
   }
 }

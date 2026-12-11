@@ -1,0 +1,152 @@
+{{-- 节点延迟界面（共享 partial）：独立页直接渲染，后台框架内由 admin.blade.php
+     克隆 <template> 后调用 window.__shtongLatencyInit 嵌入右侧内容区。
+     样式作用域在 .latency-admin 下并使用后台主题 CSS 变量，与同级页面一致。
+     延迟来自客户端批量测速上报；连续 3 次失败的节点会被自动摘组，管理员可在此挂回。 --}}
+@unless($script_only ?? false)
+<style>
+  .latency-admin { color: hsl(var(--foreground, 222.2 84% 4.9%)); font-family: inherit; }
+  .latency-admin * { box-sizing: border-box; }
+  .latency-admin .lat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+  .latency-admin h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 4px; }
+  .latency-admin .muted { color: hsl(var(--muted-foreground, 215.4 16.3% 46.9%)); font-size: 14px; line-height: 1.6; }
+  .latency-admin .card { background: hsl(var(--card, 0 0% 100%)); color: hsl(var(--card-foreground, 222.2 84% 4.9%)); border: 1px solid hsl(var(--border, 214.3 31.8% 91.4%)); border-radius: calc(var(--radius, 0.5rem) + 4px); padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+  .latency-admin .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+  .latency-admin label { font-size: 13px; font-weight: 600; }
+  .latency-admin select { border: 1px solid hsl(var(--input, 214.3 31.8% 91.4%)); border-radius: var(--radius, 0.5rem); padding: 9px 12px; font: inherit; font-size: 14px; background: hsl(var(--background, 0 0% 100%)); color: inherit; }
+  .latency-admin button, .latency-admin .back { border: 0; border-radius: var(--radius, 0.5rem); padding: 9px 16px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .latency-admin button.primary { background: hsl(var(--primary, 222.2 47.4% 11.2%)); color: hsl(var(--primary-foreground, 210 40% 98%)); }
+  .latency-admin button.secondary, .latency-admin .back { background: hsl(var(--secondary, 210 40% 96.1%)); color: hsl(var(--secondary-foreground, 222.2 47.4% 11.2%)); }
+  .latency-admin button:disabled { opacity: .5; cursor: default; }
+  .latency-admin .table-wrap { overflow-x: auto; margin-top: 14px; }
+  .latency-admin table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .latency-admin th, .latency-admin td { text-align: left; padding: 10px 9px; border-bottom: 1px solid hsl(var(--border, 214.3 31.8% 91.4%)); vertical-align: middle; }
+  .latency-admin th { color: hsl(var(--muted-foreground, 215.4 16.3% 46.9%)); background: hsl(var(--muted, 210 40% 96.1%) / .5); white-space: nowrap; font-weight: 600; }
+  .latency-admin .empty { color: hsl(var(--muted-foreground, 215.4 16.3% 46.9%)); padding: 16px 0 4px; font-size: 14px; }
+  .latency-admin .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: hsl(var(--secondary, 210 40% 96.1%)); }
+  .latency-admin .badge.bad { background: hsl(var(--destructive, 0 84.2% 60.2%) / .15); color: hsl(var(--destructive, 0 84.2% 60.2%)); }
+  .latency-admin .badge.good { background: hsl(142 76% 36% / .15); color: hsl(142 76% 36%); }
+  .latency-admin .note { margin-top: 10px; font-size: 13px; }
+</style>
+<div class="latency-admin" data-secure-path="{{ $secure_path }}"@unless($embedded ?? false) data-shtong-latency-auto-init="1"@endunless>
+  <div class="lat-head">
+    <div>
+      <h1>节点延迟</h1>
+      <div class="muted">客户端批量测速的上报结果。同一节点连续 3 次失败会被自动摘组（只摘组、不删节点），管理员可在此挂回。</div>
+    </div>
+    @unless($embedded ?? false)
+    <a class="back" href="/{{ $secure_path }}">返回后台</a>
+    @endunless
+  </div>
+
+  <section class="card">
+    <div class="toolbar">
+      <label>状态筛选</label>
+      <select data-role="status-filter">
+        <option value="">全部</option>
+        <option value="ok">正常</option>
+        <option value="timeout">超时</option>
+        <option value="failed">失败</option>
+        <option value="never">未测试</option>
+        <option value="auto_removed">已自动摘组</option>
+      </select>
+      <button class="primary" data-role="reload">刷新</button>
+      <span class="muted" data-role="summary"></span>
+    </div>
+    <div class="note muted" data-role="message"></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>节点</th><th>类型</th><th>延迟</th><th>状态</th><th>连续失败</th><th>最后测试时间</th><th>权限组</th><th>操作</th></tr></thead>
+        <tbody data-role="rows"><tr><td colspan="8" class="empty">加载中</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+@endunless
+@unless($markup_only ?? false)
+<script>
+  window.__shtongLatencyInit = function (root) {
+    if (!root || root.dataset.shtongLatencyReady) return;
+    root.dataset.shtongLatencyReady = '1';
+    var securePath = root.dataset.securePath || (window.settings && window.settings.secure_path) || '';
+    function token() { return localStorage.getItem('XBOARD_ACCESS_TOKEN') || sessionStorage.getItem('XBOARD_ACCESS_TOKEN') || ''; }
+    function api(path, opts) {
+      opts = opts || {};
+      opts.headers = Object.assign({ 'Content-Type': 'application/json', 'Authorization': token() }, opts.headers || {});
+      return fetch('/api/v2/' + securePath + path, opts).then(function (r) { return r.json(); });
+    }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function time(t) { return t ? new Date(t * 1000).toLocaleString() : '-'; }
+    function statusLabel(s) {
+      return { ok: '正常', timeout: '超时', failed: '失败', never: '未测试' }[s] || s;
+    }
+    function statusBadge(s) {
+      var cls = s === 'ok' ? 'badge good' : (s === 'never' ? 'badge' : 'badge bad');
+      return '<span class="' + cls + '">' + esc(statusLabel(s)) + '</span>';
+    }
+    function el(role) { return root.querySelector('[data-role="' + role + '"]'); }
+
+    function load() {
+      var status = el('status-filter').value;
+      var q = '/server/latency/list' + (status ? '?status=' + encodeURIComponent(status) : '');
+      el('message').textContent = '';
+      api(q).then(function (r) {
+        var rows = r.data || [];
+        el('summary').textContent = '共 ' + rows.length + ' 个节点';
+        el('rows').innerHTML = rows.map(function (row) {
+          var groups = (row.groups || []).map(function (g) { return esc(g.name); }).join('、') || '-';
+          var removed = row.auto_removed_at
+            ? '<div class="muted">自动摘组于 ' + time(row.auto_removed_at) + '（' + esc(row.auto_removed_reason || '') + '）</div>'
+            : '';
+          var action = row.auto_removed_at
+            ? '<button class="secondary" data-restore="' + row.server_id + '">挂回</button>'
+            : '-';
+          return '<tr><td>' + esc(row.name) + '<div class="muted">' + esc(row.host) + ':' + esc(row.port) + '</div>' + removed + '</td>'
+            + '<td>' + esc(row.type) + '</td>'
+            + '<td>' + (row.delay_ms == null ? '-' : row.delay_ms + ' ms') + '</td>'
+            + '<td>' + statusBadge(row.status) + '</td>'
+            + '<td>' + (row.consecutive_failures || 0) + '</td>'
+            + '<td>' + time(row.tested_at) + '</td>'
+            + '<td>' + groups + '</td>'
+            + '<td>' + action + '</td></tr>';
+        }).join('') || '<tr><td colspan="8" class="empty">暂无节点</td></tr>';
+        root.querySelectorAll('[data-restore]').forEach(function (btn) {
+          btn.onclick = function () { restore(btn); };
+        });
+      }).catch(function () { el('message').textContent = '加载失败，请重试'; });
+    }
+
+    function restore(btn) {
+      var id = Number(btn.dataset.restore);
+      var rows = [];
+      var groupIds = null;
+      api('/server/latency/list?status=auto_removed').then(function (r) {
+        rows = r.data || [];
+        var row = null;
+        rows.forEach(function (item) { if (item.server_id === id) row = item; });
+        groupIds = row && row.removed_group_ids ? row.removed_group_ids : null;
+        if (!groupIds || !groupIds.length) {
+          var input = window.prompt('该节点摘组前无权限组记录，请输入要挂回的权限组 ID（多个用英文逗号分隔）：', '');
+          if (!input) return;
+          groupIds = input.split(',').map(function (v) { return Number(v.trim()); }).filter(function (v) { return v > 0; });
+          if (!groupIds.length) return;
+        }
+        btn.disabled = true;
+        return api('/server/latency/restore', { method: 'POST', body: JSON.stringify({ server_id: id, group_ids: groupIds }) }).then(function (r) {
+          if (r.status === 'success') {
+            el('message').textContent = '已挂回权限组';
+            load();
+          } else {
+            el('message').textContent = '挂回失败：' + (r.message || '未知错误');
+            btn.disabled = false;
+          }
+        });
+      }).catch(function () { el('message').textContent = '挂回失败，请重试'; });
+    }
+
+    el('reload').onclick = load;
+    el('status-filter').onchange = load;
+    load();
+  };
+  document.querySelectorAll('[data-shtong-latency-auto-init]').forEach(function (el) { window.__shtongLatencyInit(el); });
+</script>
+@endunless

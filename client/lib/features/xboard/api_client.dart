@@ -1,7 +1,18 @@
 import 'package:dio/dio.dart';
+import 'package:riverpod/riverpod.dart';
 import 'package:shtong/models/profile.dart';
 
+import 'latency_report.dart';
 import 'models.dart';
+
+typedef LatencyReportClientFactory =
+    XboardApiClient Function({required String baseUrl, String? authData});
+
+/// Builds the panel client a latency report is sent through. Tests override
+/// it with a client backed by a Dio that answers from fixtures.
+final latencyReportClientFactoryProvider = Provider<LatencyReportClientFactory>(
+  (ref) => XboardApiClient.new,
+);
 
 /// The User-Agent the panel sees on subscription fetches. `flclash` is the
 /// keyword the panel's ClashMeta generator matches, so the panel answers
@@ -561,6 +572,14 @@ class XboardApiClient {
 
   Future<XboardAiUsageSummary> aiUsage() async {
     return XboardAiUsageSummary.fromJson(await _get('/api/v1/user/ai/usage'));
+  }
+
+  Future<Map<String, Object?>> reportLatency(
+    List<LatencyReportEntry> entries,
+  ) async {
+    return _post('/api/v1/user/servers/report-latency', {
+      'results': [for (final entry in entries) entry.toJson()],
+    });
   }
 
   /// Built-in chat. The reply may arrive in the panel envelope or as a
