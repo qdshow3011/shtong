@@ -74,6 +74,7 @@ class ClientController extends Controller
 
         $this->setSubscribeInfoToServers($serversFiltered, $user, count($servers) - count($serversFiltered));
         $serversFiltered = $this->addPrefixToServerName($serversFiltered);
+        $serversFiltered = $this->deduplicateServerNames($serversFiltered);
 
         // Instantiate the protocol class with filtered servers and client info
         $protocolInstance = app()->make($protocolClassName, [
@@ -228,6 +229,27 @@ class ClientController extends Controller
         return collect($servers)
             ->map(function (array $server): array {
                 $server['name'] = $this->getPrefixedServerName($server);
+                return $server;
+            })
+            ->all();
+    }
+
+    /**
+     * 订阅下发的节点名必须唯一，否则客户端（Clash/FlClash）会报 duplicate name 导致整个订阅同步失败。
+     * 库里重名可能来自上游导入，这里在生成订阅时兜底去重：保留首次出现的名字，后续重复的加 " #2"、" #3" 后缀。
+     */
+    private function deduplicateServerNames(array $servers): array
+    {
+        $seen = [];
+        return collect($servers)
+            ->map(function (array $server) use (&$seen): array {
+                $name = $server['name'] ?? '';
+                if (!isset($seen[$name])) {
+                    $seen[$name] = 1;
+                    return $server;
+                }
+                $seen[$name]++;
+                $server['name'] = $name . ' #' . $seen[$name];
                 return $server;
             })
             ->all();
