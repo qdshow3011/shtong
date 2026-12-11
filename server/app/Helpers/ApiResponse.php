@@ -44,6 +44,8 @@ trait ApiResponse
     private function jsonResponse($status, $codeResponse, $data, $error): JsonResponse
     {
         list($code, $message) = $codeResponse;
+        // 中文不得转成 \uXXXX：浏览器或页面直接展示原始 JSON 时会被当成乱码。
+        $options = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
         return response()
             ->json([
                 'status' => $status,
@@ -51,7 +53,7 @@ trait ApiResponse
                 'message' => $message,
                 'data' => $data ?? null,
                 'error' => $error,
-            ], (int) substr(((string) $code), 0, 3));
+            ], (int) substr(((string) $code), 0, 3), [], $options);
     }
 
 
@@ -63,7 +65,7 @@ trait ApiResponse
             'per_page' => $page->perPage(),
             'last_page' => $page->lastPage(),
             'data' => $page->items()
-        ]);
+        ], 200, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     /**
