@@ -50,6 +50,13 @@ double xboardAsDouble(Object? value, [double fallback = 0]) {
   return fallback;
 }
 
+double? xboardAsNullableDouble(Object? value) {
+  if (value == null) return null;
+  if (value is num) return value.toDouble();
+  if (value is String) return double.tryParse(value);
+  return null;
+}
+
 /// Panel timestamps arrive as epoch seconds, epoch milliseconds, or ISO
 /// strings depending on the endpoint; all become epoch seconds, 0 unknown.
 int xboardAsEpochSeconds(Object? value) {
@@ -1039,6 +1046,8 @@ class XboardAiModel {
     this.capabilities = const [],
     this.priceTier = '',
     this.aliases = const [],
+    this.promptPrice,
+    this.completionPrice,
   });
 
   factory XboardAiModel.fromJson(Map<String, Object?> json) {
@@ -1052,6 +1061,8 @@ class XboardAiModel {
       capabilities: xboardAsStringList(json['capabilities']),
       priceTier: xboardAsString(json['price_tier']),
       aliases: xboardAsStringList(json['aliases']),
+      promptPrice: xboardAsNullableDouble(json['prompt_price']),
+      completionPrice: xboardAsNullableDouble(json['completion_price']),
     );
   }
 
@@ -1063,6 +1074,11 @@ class XboardAiModel {
   final List<String> capabilities;
   final String priceTier;
   final List<String> aliases;
+
+  /// OpenRouter upstream price in USD per token, as the panel stores it;
+  /// null when the panel did not report one.
+  final double? promptPrice;
+  final double? completionPrice;
 
   bool get isEmbedding =>
       category.toLowerCase().contains('embed') ||

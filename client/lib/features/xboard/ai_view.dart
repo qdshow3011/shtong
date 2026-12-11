@@ -209,7 +209,7 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
               onPressed: () {
                 ref
                     .read(currentPageLabelProvider.notifier)
-                    .toPage(PageLabel.tools);
+                    .toPage(PageLabel.userCenter);
               },
             ),
           ],
@@ -484,11 +484,98 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
                     ...model.capabilities,
                   ].join(' · '),
                 ),
-                onPressed: () => setState(() => _selectedModelId = model.id),
+                onPressed: () {
+                  setState(() => _selectedModelId = model.id);
+                  unawaited(_showModelDetail(model, overview));
+                },
               ),
           ],
         ),
     ];
+  }
+
+  /// The directory order the panel returns is the ranking: the overview
+  /// lists models by the backend `sort`, so the index in [XboardAiOverview]
+  /// chat models is the model's place in the directory.
+  String _modelDetailText(XboardAiModel model, XboardAiOverview overview) {
+    final l10n = context.appLocalizations;
+    final chatModels = overview.chatModels;
+    final rank = chatModels.indexWhere((item) => item.id == model.id) + 1;
+    final lines = <String>[
+      '${l10n.aiModelDetailModel}: ${model.name} (${model.id})',
+      '${l10n.aiModelDetailProvider}: ${model.provider}',
+      '${l10n.aiModelDetailRank}: $rank / ${chatModels.length}',
+      '${l10n.aiModelDetailTier}: ${model.priceTier.isEmpty ? l10n.aiModelDetailNoPrice : model.priceTier}',
+      '${l10n.aiModelDetailPrice}: ${_modelPriceText(model)}',
+      if (model.contextLength > 0)
+        '${l10n.aiModelDetailContext}: ${model.contextLength}',
+      if (model.capabilities.isNotEmpty)
+        '${l10n.aiModelDetailCapabilities}: ${model.capabilities.join(' · ')}',
+      '',
+      '${l10n.aiModelDetailUsage}:',
+      '1. ${l10n.aiModelDetailUseChat}',
+      '2. ${l10n.aiModelDetailUseApps}',
+      '${l10n.aiBaseUrl}: ${overview.aiBaseUrl}',
+      '${l10n.aiModel}: ${model.id}',
+      '3. ${l10n.aiModelDetailUseOneClick}',
+    ];
+    return lines.join('\n');
+  }
+
+  String _modelPriceText(XboardAiModel model) {
+    final l10n = context.appLocalizations;
+    final prompt = model.promptPrice;
+    final completion = model.completionPrice;
+    if (prompt == null && completion == null) {
+      return l10n.aiModelDetailNoPrice;
+    }
+    if ((prompt ?? 0) <= 0 && (completion ?? 0) <= 0) {
+      return l10n.aiModelDetailFree;
+    }
+    String perMillion(double? price) {
+      if (price == null) return '-';
+      return '\$${(price * 1000000).toStringAsFixed(2)}';
+    }
+
+    return '${l10n.aiModelDetailInput} ${perMillion(prompt)} '
+        '${l10n.aiModelDetailPerMillion}, '
+        '${l10n.aiModelDetailOutput} ${perMillion(completion)} '
+        '${l10n.aiModelDetailPerMillion} '
+        '(${l10n.aiModelDetailUpstreamPrice})';
+  }
+
+  Future<void> _showModelDetail(
+    XboardAiModel model,
+    XboardAiOverview overview,
+  ) async {
+    final detail = _modelDetailText(model, overview);
+    final l10n = context.appLocalizations;
+    await dialogs.showCommonDialog<void>(
+      child: Builder(
+        builder: (context) {
+          return AlertDialog(
+            title: model.name,
+            actions: [
+              TextButton(
+                onPressed: () => unawaited(dialogs.copy(detail)),
+                child: Text(l10n.aiModelDetailCopy),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l10n.close),
+              ),
+            ],
+            child: GestureDetector(
+              onTap: () => unawaited(dialogs.copy(detail)),
+              child: SelectableText.rich(
+                TextSpan(text: detail),
+                style: const TextStyle(overflow: TextOverflow.visible),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   Widget _chatSection(BuildContext context, XboardAiOverview overview) {

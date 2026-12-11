@@ -1,6 +1,7 @@
 import 'package:shtong/common/app_ports.dart';
 import 'package:shtong/enum/enum.dart';
 import 'package:shtong/features/xboard/ai_view.dart';
+import 'package:shtong/features/xboard/view.dart';
 import 'package:shtong/models/models.dart';
 import 'package:shtong/ui/icons/app_glyphs.dart';
 import 'package:shtong/views/views.dart';
@@ -29,6 +30,11 @@ class Navigation implements NavigationPort {
         glyph: AppGlyphs.sparkle,
         label: PageLabel.ai,
         builder: (_) => const XboardAiView(),
+      ),
+      NavigationItem(
+        glyph: AppGlyphs.account,
+        label: PageLabel.userCenter,
+        builder: (_) => const XboardView(),
       ),
       NavigationItem(
         glyph: AppGlyphs.tools,

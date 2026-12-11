@@ -5,14 +5,25 @@ import 'package:prism_ui/color.dart';
 import 'app_localizations.dart';
 
 extension PageLabelL10n on PageLabel {
-  String get label {
+  String get label => labelFor(isMobile: false);
+
+  /// The bottom navigation on a phone takes the short labels; the desktop
+  /// sidebar and any other surface take the full ones.
+  String labelFor({required bool isMobile}) {
     final appLocalizations = currentAppLocalizations;
     return switch (this) {
-      PageLabel.dashboard => appLocalizations.navLinkVpn,
+      PageLabel.dashboard =>
+        isMobile
+            ? appLocalizations.navLinkVpnShort
+            : appLocalizations.navLinkVpn,
       PageLabel.proxies => appLocalizations.navNodeConfig,
       PageLabel.profiles => appLocalizations.profiles,
       PageLabel.tools => appLocalizations.navSystemSettings,
-      PageLabel.ai => appLocalizations.navSelectModel,
+      PageLabel.ai =>
+        isMobile
+            ? appLocalizations.navSelectModelShort
+            : appLocalizations.navSelectModel,
+      PageLabel.userCenter => appLocalizations.navUserCenter,
       PageLabel.account => appLocalizations.xboardAccount,
       PageLabel.logs => appLocalizations.logs,
       PageLabel.requests => appLocalizations.requests,

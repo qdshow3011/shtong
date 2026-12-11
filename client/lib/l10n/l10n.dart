@@ -9186,6 +9186,24 @@ abstract class AppLocalizations {
   /// **'Featured AI Apps'**
   String get navSelectModel;
 
+  /// No description provided for @navLinkVpnShort.
+  ///
+  /// In en, this message translates to:
+  /// **'One-tap'**
+  String get navLinkVpnShort;
+
+  /// No description provided for @navSelectModelShort.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Apps'**
+  String get navSelectModelShort;
+
+  /// No description provided for @navUserCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'User Center'**
+  String get navUserCenter;
+
   /// No description provided for @navSystemSettings.
   ///
   /// In en, this message translates to:
@@ -9227,6 +9245,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy a ready-made config and paste it into your favorite app to connect.'**
   String get aiTabOneClickDesc;
+
+  /// No description provided for @aiModelDetailCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy note'**
+  String get aiModelDetailCopy;
+
+  /// No description provided for @aiModelDetailUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'How to use'**
+  String get aiModelDetailUsage;
+
+  /// No description provided for @aiModelDetailPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Pricing'**
+  String get aiModelDetailPrice;
+
+  /// No description provided for @aiModelDetailRank.
+  ///
+  /// In en, this message translates to:
+  /// **'Directory rank'**
+  String get aiModelDetailRank;
+
+  /// No description provided for @aiModelDetailContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Context length'**
+  String get aiModelDetailContext;
+
+  /// No description provided for @aiModelDetailCapabilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Capabilities'**
+  String get aiModelDetailCapabilities;
+
+  /// No description provided for @aiModelDetailInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Input'**
+  String get aiModelDetailInput;
+
+  /// No description provided for @aiModelDetailOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Output'**
+  String get aiModelDetailOutput;
+
+  /// No description provided for @aiModelDetailPerMillion.
+  ///
+  /// In en, this message translates to:
+  /// **'per million tokens'**
+  String get aiModelDetailPerMillion;
+
+  /// No description provided for @aiModelDetailUpstreamPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenRouter upstream price'**
+  String get aiModelDetailUpstreamPrice;
+
+  /// No description provided for @aiModelDetailNoPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpriced'**
+  String get aiModelDetailNoPrice;
+
+  /// No description provided for @aiModelDetailFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get aiModelDetailFree;
+
+  /// No description provided for @aiModelDetailUseChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Select this model on this page to chat with it directly'**
+  String get aiModelDetailUseChat;
+
+  /// No description provided for @aiModelDetailUseApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Other apps: choose OpenAI Compatible and fill in the Base URL, a new app key and the model ID'**
+  String get aiModelDetailUseApps;
+
+  /// No description provided for @aiModelDetailUseOneClick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a template on the One-click tab to copy a ready-made config'**
+  String get aiModelDetailUseOneClick;
+
+  /// No description provided for @aiModelDetailProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get aiModelDetailProvider;
+
+  /// No description provided for @aiModelDetailModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get aiModelDetailModel;
+
+  /// No description provided for @aiModelDetailTier.
+  ///
+  /// In en, this message translates to:
+  /// **'Price tier'**
+  String get aiModelDetailTier;
 
   /// No description provided for @aiOneClickDesc.
   ///

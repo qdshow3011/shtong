@@ -4884,6 +4884,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get navSelectModel => '精选大模型应用';
 
   @override
+  String get navLinkVpnShort => '一键连接';
+
+  @override
+  String get navSelectModelShort => 'AI应用';
+
+  @override
+  String get navUserCenter => '用户中心';
+
+  @override
   String get navSystemSettings => '系统设置';
 
   @override
@@ -4903,6 +4912,61 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiTabOneClickDesc => '复制一份现成的配置，粘贴到常用软件就能连上。';
+
+  @override
+  String get aiModelDetailCopy => '复制备注';
+
+  @override
+  String get aiModelDetailUsage => '使用方法';
+
+  @override
+  String get aiModelDetailPrice => '价格';
+
+  @override
+  String get aiModelDetailRank => '目录排名';
+
+  @override
+  String get aiModelDetailContext => '上下文长度';
+
+  @override
+  String get aiModelDetailCapabilities => '能力';
+
+  @override
+  String get aiModelDetailInput => '输入';
+
+  @override
+  String get aiModelDetailOutput => '输出';
+
+  @override
+  String get aiModelDetailPerMillion => '/ 百万 tokens';
+
+  @override
+  String get aiModelDetailUpstreamPrice => 'OpenRouter 上游价';
+
+  @override
+  String get aiModelDetailNoPrice => '未标价';
+
+  @override
+  String get aiModelDetailFree => '免费';
+
+  @override
+  String get aiModelDetailUseChat => '在本页选中模型后可直接对话试用';
+
+  @override
+  String get aiModelDetailUseApps =>
+      '其他应用：服务商选 OpenAI Compatible，填入 Base URL、新建的应用密钥与模型 ID';
+
+  @override
+  String get aiModelDetailUseOneClick => '一键配置页签可选模板复制配置';
+
+  @override
+  String get aiModelDetailProvider => '提供商';
+
+  @override
+  String get aiModelDetailModel => '模型';
+
+  @override
+  String get aiModelDetailTier => '价格档位';
 
   @override
   String get aiOneClickDesc => '选择应用复制配置文本，粘贴到对应软件即可；未新建密钥时使用占位符，请替换为你的应用密钥。';

@@ -1,3 +1,5 @@
+import 'package:shtong/common/app_localizations.dart';
+import 'package:shtong/common/l10n_labels.dart';
 import 'package:shtong/enum/enum.dart';
 import 'package:shtong/views/navigation.dart';
 import 'package:flutter/widgets.dart';
@@ -36,7 +38,7 @@ void main() {
       if (item.modes.contains(mode)) item.label,
   ];
 
-  test('the main menu is the four fixed entries on desktop and mobile', () {
+  test('the main menu is the five fixed entries on desktop and mobile', () {
     for (final capturing in [false, true]) {
       for (final mode in [
         NavigationItemMode.desktop,
@@ -46,10 +48,22 @@ void main() {
           PageLabel.dashboard,
           PageLabel.proxies,
           PageLabel.ai,
+          PageLabel.userCenter,
           PageLabel.tools,
         ], reason: '$mode capturing=$capturing');
       }
     }
+  });
+
+  test('mobile takes the short menu labels, desktop the full ones', () {
+    loadAppLocalizations(const Locale('zh'));
+    addTearDown(() => loadAppLocalizations(const Locale('en')));
+    expect(PageLabel.dashboard.labelFor(isMobile: true), '一键连接');
+    expect(PageLabel.dashboard.labelFor(isMobile: false), '一键连接VPN');
+    expect(PageLabel.ai.labelFor(isMobile: true), 'AI应用');
+    expect(PageLabel.ai.labelFor(isMobile: false), '精选大模型应用');
+    expect(PageLabel.userCenter.labelFor(isMobile: true), '用户中心');
+    expect(PageLabel.userCenter.labelFor(isMobile: false), '用户中心');
   });
 
   test('logs open from the tools list alone', () {

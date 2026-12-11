@@ -55,7 +55,7 @@ PageLabel shownPageLabelOf(
     PageLabel.resources ||
     PageLabel.logs ||
     PageLabel.dns => PageLabel.proxies,
-    PageLabel.account => PageLabel.tools,
+    PageLabel.account => PageLabel.userCenter,
     _ => null,
   };
   if (parent != null && navigationItems.any((item) => item.label == parent)) {
