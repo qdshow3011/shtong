@@ -1,4 +1,0 @@
-# The build hook curates its env and drops IPHONEOS_DEPLOYMENT_TARGET, so the
-# C deps would default to the SDK version and fail to link at the app's 15.0.
-[env]
-IPHONEOS_DEPLOYMENT_TARGET = { value = "15.0", force = true }
