@@ -61,8 +61,7 @@ List<LatencyReportEntry> mapLatencyResults({
   required List<LatencyTestResult> results,
   required List<XboardNode> servers,
 }) {
-  final ordered = List.of(servers)
-    ..sort((a, b) => a.sort.compareTo(b.sort));
+  final ordered = List.of(servers)..sort((a, b) => a.sort.compareTo(b.sort));
   final seen = <String, int>{};
   final idsByName = <String, int>{};
   for (final server in ordered) {

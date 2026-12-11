@@ -1156,6 +1156,10 @@
     // h1、document.title 与 window.settings.title 均不动）。
     // 标题是裸文本节点：直接替换第一个非空文本节点；React 重渲染可能还原，
     // 由 MutationObserver + rAF 调度重新纠正（与个人中心标题改法一致）。
+    // 注意：真实 DOM 里根本没有 id="sidebar-menu" 的元素（Jlt 组件收了 id
+    // prop 但没渲染到 DOM 上，菜单容器是无 id 的 nav），旧版用
+    // aside.querySelector('#sidebar-menu') 作守卫永远不成立，标题从未被改过。
+    // 改用真实存在的折叠按钮 button[aria-controls="sidebar-menu"] 作侧边栏标识。
     (function () {
       var TARGET = 'BestHubs管理后台';
       var SOURCE = 'BestHubs';
@@ -1164,9 +1168,9 @@
           var spans = document.querySelectorAll('aside span.font-medium');
           for (var i = 0; i < spans.length; i++) {
             var el = spans[i];
-            // 只认侧边栏（内含 #sidebar-menu 菜单）的标题 span，且只改仍为 BestHubs 者
+            // 只认侧边栏 header 里的标题 span，且只改仍为 BestHubs 者
             var aside = el.closest ? el.closest('aside') : null;
-            if (!aside || !aside.querySelector('#sidebar-menu')) continue;
+            if (!aside || !aside.querySelector('button[aria-controls="sidebar-menu"]')) continue;
             if (el.textContent.trim() !== SOURCE) continue;
             var replaced = false;
             for (var j = 0; j < el.childNodes.length; j++) {
