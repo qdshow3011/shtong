@@ -1197,4 +1197,9 @@ class _RaceCommonAction extends CommonAction {
   Future<void> updateTraffic() async {
     updateTrafficCount++;
   }
+
+  // The real flush hangs under fake async: the Core never answers and its
+  // timeouts never fire without a pump, which a racing stop never does.
+  @override
+  Future<void> flushTrafficReport() async {}
 }
