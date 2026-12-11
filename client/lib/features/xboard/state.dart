@@ -302,6 +302,20 @@ class Xboard extends _$Xboard {
     ).whenComplete(() => _syncing = null);
   }
 
+  /// Syncs the panel account when the last successful sync is older than
+  /// [maxAge] (or never happened). Returns whether a sync ran, so a page
+  /// that opens often does not sync on every open.
+  Future<bool> syncAccountIfStale({
+    Duration maxAge = const Duration(minutes: 15),
+  }) async {
+    final last = state.lastSyncAt;
+    if (last != null && DateTime.now().difference(last) < maxAge) {
+      return false;
+    }
+    await syncAccount();
+    return true;
+  }
+
   Future<void> _syncAccount({required bool importProfile}) async {
     if (!state.authed) return;
     try {

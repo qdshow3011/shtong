@@ -5,7 +5,9 @@ import 'package:dio/dio.dart';
 import 'package:shtong/features/xboard/ai_view.dart';
 import 'package:shtong/features/xboard/api_client.dart';
 import 'package:shtong/features/xboard/models.dart';
+import 'package:shtong/features/xboard/plans_view.dart';
 import 'package:shtong/features/xboard/state.dart';
+import 'package:shtong/providers/action.dart';
 import 'package:shtong/state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -108,6 +110,7 @@ class _FakeXboard extends Xboard {
   _FakeXboard(this.preset);
 
   final XboardState preset;
+  var syncCalls = 0;
 
   @override
   XboardState build() => preset;
@@ -117,6 +120,14 @@ class _FakeXboard extends Xboard {
 
   @override
   Future<void> refreshAiOverview() async {}
+
+  @override
+  Future<void> refreshPlans({bool guest = false}) async {}
+
+  @override
+  Future<void> syncAccount({bool importProfile = true}) async {
+    syncCalls++;
+  }
 }
 
 void main() {
@@ -357,10 +368,198 @@ void main() {
         ),
       );
       expect(find.textContaining('¥86.66'), findsWidgets);
+      expect(find.text('VPN流量'), findsOneWidget);
+      expect(find.text('模型选择'), findsOneWidget);
+      expect(find.text('模型应用'), findsOneWidget);
+      expect(find.text('一键配置'), findsOneWidget);
+      expect(find.text('从后端目录挑选模型，在这里直接对话试用。'), findsOneWidget);
       expect(find.text('GPT X'), findsOneWidget);
+      expect(find.text('Cursor'), findsNothing);
+      await tester.tap(find.text('模型应用'));
+      await tester.pump();
+      expect(find.text('新建虚拟密钥，把月额度分给各个应用使用。'), findsOneWidget);
       expect(find.text('Cursor'), findsWidgets);
       expect(find.text('本月用量'), findsOneWidget);
-      expect(find.text('VPN流量'), findsOneWidget);
+      expect(find.text('GPT X'), findsNothing);
+      await tester.tap(find.text('一键配置'));
+      await tester.pump();
+      expect(find.text('复制一份现成的配置，粘贴到常用软件就能连上。'), findsOneWidget);
+      expect(find.text('Cherry Studio'), findsOneWidget);
+      expect(find.text('Cursor'), findsWidgets);
+    });
+  });
+
+  group('ai plans', () {
+    Future<({WidgetTester tester, _FakeXboard fake})> pumpPlans(
+      WidgetTester tester,
+      XboardState state, {
+      bool aiOnly = false,
+    }) async {
+      tester.view.physicalSize = const Size(1200, 4800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final fake = _FakeXboard(state);
+      final container = ProviderContainer(
+        overrides: [xboardProvider.overrideWith(() => fake)],
+      );
+      addTearDown(container.dispose);
+      globalState.container = container;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: TestApp(
+            locale: const Locale('zh'),
+            child: XboardPlansView(aiOnly: aiOnly),
+          ),
+        ),
+      );
+      await tester.pump();
+      return (tester: tester, fake: fake);
+    }
+
+    XboardState plansState() {
+      return XboardState(
+        authed: true,
+        initialized: true,
+        plans: [
+          XboardPlan.fromJson({
+            'id': 1,
+            'name': 'VPN基础版',
+            'product_type': 'vpn',
+            'transfer_enable': 100,
+          }),
+          XboardPlan.fromJson({
+            'id': 2,
+            'name': 'AI标准版',
+            'product_type': 'ai',
+            'ai_quota_cents': 3000,
+            'ai_key_limit': 2,
+          }),
+          XboardPlan.fromJson({
+            'id': 3,
+            'name': '组合套餐版',
+            'product_type': 'combo',
+            'ai_quota_cny_cents': 8000,
+            'transfer_enable': 100,
+          }),
+          XboardPlan.fromJson({
+            'id': 4,
+            'name': '流量加油包',
+            'product_type': 'traffic_addon',
+            'transfer_enable': 100,
+          }),
+        ],
+      );
+    }
+
+    testWidgets('ai only hides pure vpn and traffic plans', (tester) async {
+      await pumpPlans(tester, plansState(), aiOnly: true);
+      expect(find.text('AI标准版'), findsOneWidget);
+      expect(find.text('组合套餐版'), findsOneWidget);
+      expect(find.text('VPN基础版'), findsNothing);
+      expect(find.text('流量加油包'), findsNothing);
+    });
+
+    testWidgets('all plans show without the ai filter', (tester) async {
+      await pumpPlans(tester, plansState());
+      expect(find.text('VPN基础版'), findsOneWidget);
+      expect(find.text('AI标准版'), findsOneWidget);
+      expect(find.text('组合套餐版'), findsOneWidget);
+      expect(find.text('流量加油包'), findsOneWidget);
+    });
+  });
+
+  group('subscribe sync', () {
+    test('same subscribe url ignores query, slash and domain', () {
+      const base = 'https://aaa.getbesthubs.com/s/token123';
+      expect(sameSubscribeUrl(base, base), isTrue);
+      expect(
+        sameSubscribeUrl(
+          base,
+          'https://aaa.getbesthubs.com/s/token123?flag=meta',
+        ),
+        isTrue,
+      );
+      expect(
+        sameSubscribeUrl(base, 'https://aaa.getbesthubs.com/s/token123/'),
+        isTrue,
+      );
+      expect(
+        sameSubscribeUrl(base, 'https://panel.example.com/s/token123'),
+        isTrue,
+      );
+      expect(
+        sameSubscribeUrl(base, 'https://aaa.getbesthubs.com/s/other'),
+        isFalse,
+      );
+      expect(
+        sameSubscribeUrl(base, 'https://aaa.getbesthubs.com/s/token123/extra'),
+        isFalse,
+      );
+      expect(sameSubscribeUrl(base, 'not a url'), isFalse);
+    });
+
+    test('syncAccountIfStale skips a recent sync', () async {
+      final container = ProviderContainer(
+        overrides: [
+          xboardProvider.overrideWith(
+            () => _FakeXboard(
+              XboardState(
+                authed: true,
+                initialized: true,
+                lastSyncAt: DateTime.now(),
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final fake = container.read(xboardProvider.notifier) as _FakeXboard;
+      expect(
+        await fake.syncAccountIfStale(maxAge: const Duration(minutes: 15)),
+        isFalse,
+      );
+      expect(fake.syncCalls, 0);
+    });
+
+    test('syncAccountIfStale syncs when stale or never synced', () async {
+      final staleContainer = ProviderContainer(
+        overrides: [
+          xboardProvider.overrideWith(
+            () => _FakeXboard(
+              XboardState(
+                authed: true,
+                initialized: true,
+                lastSyncAt: DateTime.now().subtract(const Duration(hours: 1)),
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(staleContainer.dispose);
+      final stale = staleContainer.read(xboardProvider.notifier) as _FakeXboard;
+      expect(
+        await stale.syncAccountIfStale(maxAge: const Duration(minutes: 15)),
+        isTrue,
+      );
+      expect(stale.syncCalls, 1);
+
+      final freshContainer = ProviderContainer(
+        overrides: [
+          xboardProvider.overrideWith(
+            () =>
+                _FakeXboard(const XboardState(authed: true, initialized: true)),
+          ),
+        ],
+      );
+      addTearDown(freshContainer.dispose);
+      final fresh = freshContainer.read(xboardProvider.notifier) as _FakeXboard;
+      expect(
+        await fresh.syncAccountIfStale(maxAge: const Duration(minutes: 15)),
+        isTrue,
+      );
+      expect(fresh.syncCalls, 1);
     });
   });
 

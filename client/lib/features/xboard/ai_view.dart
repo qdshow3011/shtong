@@ -28,6 +28,7 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
   late final TextEditingController _keyNameController;
   late final TextEditingController _subquotaController;
   final _messages = <XboardAiChatMessage>[];
+  var _tab = 0;
   String? _selectedModelId;
   String? _loadError;
   String? _chatError;
@@ -243,23 +244,67 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
           ),
         if (overview != null) ...[
           _quotaSection(context, state, overview),
-          _sectionHeader(l10n.aiSectionModelSelect),
-          ..._modelSections(context, overview),
-          _chatSection(context, overview),
-          _sectionHeader(l10n.aiSectionModelApps),
-          _keysSection(context, overview),
-          _sectionHeader(l10n.aiSectionOneClick),
-          _oneClickSection(context, overview),
-          _usageSection(context, overview),
+          _tabs(context),
+          ...switch (_tab) {
+            0 => [
+              ..._modelSections(context, overview),
+              _chatSection(context, overview),
+            ],
+            1 => [
+              _keysSection(context, overview),
+              _usageSection(context, overview),
+            ],
+            _ => [_oneClickSection(context, overview)],
+          },
         ],
       ],
     );
   }
 
-  Widget _sectionHeader(String title) {
-    return generateSection(
-      title: title,
-      items: [DecorationListItem(title: Text(title))],
+  Widget _tabs(BuildContext context) {
+    final l10n = context.appLocalizations;
+    final descriptions = [
+      l10n.aiTabModelsDesc,
+      l10n.aiTabAppsDesc,
+      l10n.aiTabOneClickDesc,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            context.listInsets.margin,
+            8,
+            context.listInsets.margin,
+            8,
+          ),
+          child: SegmentedControl<int>(
+            size: TonalButtonSize.section,
+            stretches: true,
+            segments: [
+              (0, l10n.aiSectionModelSelect),
+              (1, l10n.aiSectionModelApps),
+              (2, l10n.aiSectionOneClick),
+            ],
+            value: _tab,
+            onChanged: (tab) => setState(() => _tab = tab),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            context.listInsets.margin,
+            0,
+            context.listInsets.margin,
+            4,
+          ),
+          child: Text(
+            descriptions[_tab],
+            style: AppTextStyle.footnote
+                .of(context)
+                .copyWith(color: context.colorScheme.onSurfaceVariant),
+          ),
+        ),
+      ],
     );
   }
 
@@ -326,7 +371,7 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
           ListItem.open(
             leading: const GlyphIcon(AppGlyphs.sparkle),
             title: Text(l10n.aiViewPlans),
-            widget: const XboardPlansView(),
+            widget: const XboardPlansView(aiOnly: true),
           ),
         ] else ...[
           DecorationListItem(

@@ -5022,25 +5022,37 @@ class AppLocalizationsKo extends AppLocalizations {
   String get aiContextLength => 'Context';
 
   @override
-  String get navLinkVpn => 'VPN 연결';
+  String get navLinkVpn => '원탭 VPN 연결';
 
   @override
   String get navNodeConfig => '노드 설정';
 
   @override
-  String get navSelectModel => '모델 선택';
+  String get navSelectModel => '선별 AI 앱';
 
   @override
   String get navSystemSettings => '시스템 설정';
 
   @override
-  String get aiSectionModelSelect => '1. Choose a model';
+  String get aiSectionModelSelect => 'Choose a model';
 
   @override
-  String get aiSectionModelApps => '2. Model apps';
+  String get aiSectionModelApps => 'Model apps';
 
   @override
-  String get aiSectionOneClick => '3. One-click setup';
+  String get aiSectionOneClick => 'One-click setup';
+
+  @override
+  String get aiTabModelsDesc =>
+      'Pick a model from the server catalog and try it in the built-in chat.';
+
+  @override
+  String get aiTabAppsDesc =>
+      'Create virtual keys and share your monthly quota with each app.';
+
+  @override
+  String get aiTabOneClickDesc =>
+      'Copy a ready-made config and paste it into your favorite app to connect.';
 
   @override
   String get aiOneClickDesc =>

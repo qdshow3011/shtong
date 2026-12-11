@@ -4945,25 +4945,37 @@ class AppLocalizationsJa extends AppLocalizations {
   String get aiContextLength => 'Context';
 
   @override
-  String get navLinkVpn => 'VPN接続';
+  String get navLinkVpn => 'ワンタップVPN接続';
 
   @override
   String get navNodeConfig => 'ノード設定';
 
   @override
-  String get navSelectModel => 'モデル選択';
+  String get navSelectModel => '厳選AIアプリ';
 
   @override
   String get navSystemSettings => 'システム設定';
 
   @override
-  String get aiSectionModelSelect => '1. Choose a model';
+  String get aiSectionModelSelect => 'Choose a model';
 
   @override
-  String get aiSectionModelApps => '2. Model apps';
+  String get aiSectionModelApps => 'Model apps';
 
   @override
-  String get aiSectionOneClick => '3. One-click setup';
+  String get aiSectionOneClick => 'One-click setup';
+
+  @override
+  String get aiTabModelsDesc =>
+      'Pick a model from the server catalog and try it in the built-in chat.';
+
+  @override
+  String get aiTabAppsDesc =>
+      'Create virtual keys and share your monthly quota with each app.';
+
+  @override
+  String get aiTabOneClickDesc =>
+      'Copy a ready-made config and paste it into your favorite app to connect.';
 
   @override
   String get aiOneClickDesc =>

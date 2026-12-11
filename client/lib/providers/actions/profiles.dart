@@ -1,5 +1,28 @@
 part of '../action.dart';
 
+/// Same subscription when the URLs agree ignoring query, fragment and trailing slash, or share a `/s/<token>`.
+bool sameSubscribeUrl(String a, String b) {
+  if (a == b) return true;
+  final uriA = Uri.tryParse(a);
+  final uriB = Uri.tryParse(b);
+  if (uriA == null || uriB == null) return false;
+  String trimSlash(String path) => path.length > 1 && path.endsWith('/')
+      ? path.substring(0, path.length - 1)
+      : path;
+  if (uriA.scheme == uriB.scheme &&
+      uriA.host == uriB.host &&
+      trimSlash(uriA.path) == trimSlash(uriB.path)) {
+    return true;
+  }
+  String? token(Uri uri) {
+    final segments = uri.pathSegments;
+    return segments.length == 2 && segments.first == 's' ? segments.last : null;
+  }
+
+  final tokenA = token(uriA);
+  return tokenA != null && tokenA == token(uriB);
+}
+
 @Riverpod(keepAlive: true)
 class ProfilesAction extends _$ProfilesAction {
   CoreController get _core => ref.read(coreHandlerProvider);
@@ -404,22 +427,26 @@ class ProfilesAction extends _$ProfilesAction {
         .where(
           (profile) =>
               profile.type == ProfileType.url &&
-              (profile.url == link ||
+              (sameSubscribeUrl(profile.url, link) ||
                   (previousLink != null &&
                       previousLink.isNotEmpty &&
-                      profile.url == previousLink)),
+                      sameSubscribeUrl(profile.url, previousLink))),
         )
         .firstOrNull;
     if (existing != null) {
       final target = existing.copyWith(
         url: link,
         label: existing.label.isEmpty ? (label ?? '') : existing.label,
+        autoUpdateDuration: xboardSubscriptionAutoUpdate,
       );
       await updateProfile(target);
       return ref.read(profilesProvider).getProfile(existing.id);
     }
     final profile = await _withAgeSecretKey(
-      Profile.normal(label: label, url: link),
+      Profile.normal(
+        label: label,
+        url: link,
+      ).copyWith(autoUpdateDuration: xboardSubscriptionAutoUpdate),
       _download,
     );
     putProfile(profile);

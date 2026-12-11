@@ -4875,25 +4875,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiContextLength => '上下文';
 
   @override
-  String get navLinkVpn => '链接VPN';
+  String get navLinkVpn => '一键连接VPN';
 
   @override
   String get navNodeConfig => '节点配置';
 
   @override
-  String get navSelectModel => '选择大模型';
+  String get navSelectModel => '精选大模型应用';
 
   @override
   String get navSystemSettings => '系统设置';
 
   @override
-  String get aiSectionModelSelect => '1. 模型选择';
+  String get aiSectionModelSelect => '模型选择';
 
   @override
-  String get aiSectionModelApps => '2. 模型应用';
+  String get aiSectionModelApps => '模型应用';
 
   @override
-  String get aiSectionOneClick => '3. 一键配置';
+  String get aiSectionOneClick => '一键配置';
+
+  @override
+  String get aiTabModelsDesc => '从后端目录挑选模型，在这里直接对话试用。';
+
+  @override
+  String get aiTabAppsDesc => '新建虚拟密钥，把月额度分给各个应用使用。';
+
+  @override
+  String get aiTabOneClickDesc => '复制一份现成的配置，粘贴到常用软件就能连上。';
 
   @override
   String get aiOneClickDesc => '选择应用复制配置文本，粘贴到对应软件即可；未新建密钥时使用占位符，请替换为你的应用密钥。';

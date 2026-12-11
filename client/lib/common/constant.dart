@@ -112,6 +112,10 @@ const appIconExtent = 52.0;
 
 const renderThrottleDuration = Duration(milliseconds: 300);
 const defaultUpdateDuration = Duration(days: 1);
+
+/// How often the panel subscription profile refreshes on its own: the panel
+/// edits node and group assignments, so the app must not sit on a day-old copy.
+const xboardSubscriptionAutoUpdate = Duration(hours: 1);
 const MMDB = 'GEOIP.metadb';
 const ASN = 'ASN.mmdb';
 const GEOIP = 'GEOIP.dat';

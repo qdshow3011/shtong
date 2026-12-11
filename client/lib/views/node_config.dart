@@ -1,20 +1,37 @@
+import 'dart:async';
+
 import 'package:shtong/common/common.dart';
+import 'package:shtong/features/xboard/state.dart';
 import 'package:shtong/views/connection/requests.dart';
 import 'package:shtong/views/profiles/profiles.dart';
 import 'package:shtong/views/proxies/proxies.dart';
 import 'package:shtong/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class NodeConfigView extends StatefulWidget {
+class NodeConfigView extends ConsumerStatefulWidget {
   const NodeConfigView({super.key});
 
   @override
-  State<NodeConfigView> createState() => _NodeConfigViewState();
+  ConsumerState<NodeConfigView> createState() => _NodeConfigViewState();
 }
 
-class _NodeConfigViewState extends State<NodeConfigView> {
+class _NodeConfigViewState extends ConsumerState<NodeConfigView> {
   var _index = 0;
   final _visited = <int>{0};
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(xboardProvider).authed) {
+      unawaited(
+        ref
+            .read(xboardProvider.notifier)
+            .syncAccountIfStale()
+            .catchError((Object _) => false),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

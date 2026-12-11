@@ -9171,7 +9171,7 @@ abstract class AppLocalizations {
   /// No description provided for @navLinkVpn.
   ///
   /// In en, this message translates to:
-  /// **'Connect VPN'**
+  /// **'One-tap VPN'**
   String get navLinkVpn;
 
   /// No description provided for @navNodeConfig.
@@ -9183,7 +9183,7 @@ abstract class AppLocalizations {
   /// No description provided for @navSelectModel.
   ///
   /// In en, this message translates to:
-  /// **'Choose model'**
+  /// **'Featured AI Apps'**
   String get navSelectModel;
 
   /// No description provided for @navSystemSettings.
@@ -9195,20 +9195,38 @@ abstract class AppLocalizations {
   /// No description provided for @aiSectionModelSelect.
   ///
   /// In en, this message translates to:
-  /// **'1. Choose a model'**
+  /// **'Choose a model'**
   String get aiSectionModelSelect;
 
   /// No description provided for @aiSectionModelApps.
   ///
   /// In en, this message translates to:
-  /// **'2. Model apps'**
+  /// **'Model apps'**
   String get aiSectionModelApps;
 
   /// No description provided for @aiSectionOneClick.
   ///
   /// In en, this message translates to:
-  /// **'3. One-click setup'**
+  /// **'One-click setup'**
   String get aiSectionOneClick;
+
+  /// No description provided for @aiTabModelsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a model from the server catalog and try it in the built-in chat.'**
+  String get aiTabModelsDesc;
+
+  /// No description provided for @aiTabAppsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Create virtual keys and share your monthly quota with each app.'**
+  String get aiTabAppsDesc;
+
+  /// No description provided for @aiTabOneClickDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy a ready-made config and paste it into your favorite app to connect.'**
+  String get aiTabOneClickDesc;
 
   /// No description provided for @aiOneClickDesc.
   ///

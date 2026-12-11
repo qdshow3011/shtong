@@ -40,7 +40,12 @@ String xboardOrderStatusLabel(int status, AppLocalizations l10n) {
 }
 
 class XboardPlansView extends ConsumerStatefulWidget {
-  const XboardPlansView({super.key});
+  /// When true, only AI-related plans (AI-only, combo, AI add-on) are shown;
+  /// pure VPN plans are hidden. The panel API returns every plan, so the
+  /// AI page filters client-side.
+  final bool aiOnly;
+
+  const XboardPlansView({super.key, this.aiOnly = false});
 
   @override
   ConsumerState<XboardPlansView> createState() => _XboardPlansViewState();
@@ -62,6 +67,9 @@ class _XboardPlansViewState extends ConsumerState<XboardPlansView> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(xboardProvider);
+    final plans = widget.aiOnly
+        ? state.plans.where((plan) => plan.hasAi).toList()
+        : state.plans;
     final appLocalizations = context.appLocalizations;
     return Scaffold(
       title: state.authed
@@ -93,7 +101,7 @@ class _XboardPlansViewState extends ConsumerState<XboardPlansView> {
             bottom: 20 + context.bottomInset,
           ),
           children: [
-            for (final plan in state.plans)
+            for (final plan in plans)
               generateSection(
                 title: plan.name,
                 footer: plan.content.isEmpty ? null : plan.content,

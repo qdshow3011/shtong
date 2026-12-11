@@ -236,7 +236,7 @@ class _XboardItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListItem.open(
       leading: const GlyphIcon(AppGlyphs.account),
-      title: Text(context.appLocalizations.xboard),
+      title: Text(context.appLocalizations.xboardAccount),
       widget: const XboardView(),
     );
   }
