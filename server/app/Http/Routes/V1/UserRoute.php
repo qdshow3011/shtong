@@ -102,6 +102,8 @@ class UserRoute
             $router->get('/knowledge/getCategory', [KnowledgeController::class, 'getCategory']);
             // Stat
             $router->get('/stat/getTrafficLog', [StatController::class, 'getTrafficLog']);
+            // VPN 用量统计（个人中心“我的流量”页；只返回登录用户自己的数据）
+            $router->get('/stat/vpnUsage', [StatController::class, 'vpnUsage']);
             // AI 大模型
             $router->get('/ai/overview', [AiController::class, 'overview']);
             $router->post('/ai/keys', [AiController::class, 'createKey']);

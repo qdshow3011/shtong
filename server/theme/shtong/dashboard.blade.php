@@ -44,6 +44,7 @@
   var PAGES={
     recharge:{label:'我的充值',path:'/recharge'},
     balance:{label:'我的余额',path:'/balance'},
+    traffic:{label:'我的流量',path:'/traffic-usage'},
     plan:{label:'购买订阅',path:'/plan'},
     'ai-overview':{label:'AI总览',path:'/ai'},
     'ai-models':{label:'模型选择',path:'/ai/models'},
@@ -85,6 +86,7 @@
   var ICONS={
     recharge:'<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
     balance:'<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5A6 6 0 1 1 9 15"/><path d="M9 6.5v5M7.2 8h3.6"/></svg>',
+    traffic:'<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/></svg>',
   };
   var activePage=null, pendingPage=null, container=null, pollTimer=null;
   // ---- 统一到账同步（我的充值 / 我的余额 / 商店 / AI总览共用同一套逻辑，不再各页各写一套） ----
@@ -446,7 +448,7 @@
         if(!item.parentNode)return;
         if(item.parentNode.querySelector('[data-bh-menu="item"]'))return;
         var anchor=item;
-        ['recharge','balance'].forEach(function(k){
+        ['recharge','balance','traffic'].forEach(function(k){
           var menuItem=cloneItem(item,PAGES[k].label,ICONS[k],'item',k);
           if(!menuItem)return;
           anchor.parentNode.insertBefore(menuItem,anchor.nextSibling);
@@ -706,6 +708,69 @@
     // 与我的充值同一套到账同步：先补记待支付单再拉余额/流水；有待支付单时轮询到账
     syncPendingRecharges().then(function(){ load(); });
     startArrivalPoll(function(){ notice(el,'充值成功，余额已更新。'); load(); });
+    return el;
+  }
+  // ---- 我的流量：本账号的 VPN 用量（与 AI 的 token 用量无关） ----
+  // 口径：节点流量上报写入的日汇总（v2_stat_user，record_at 为当日 0 点，
+  // u/d 为该日上下行字节数）；本周期已用取账号当前 u/d，套餐总量取
+  // transfer_enable（0/空 = 不限量）。日汇总自上线当天开始累计，历史分日
+  // 不回补。现有数据没有“用户×节点”的分摊矩阵，故本页不提供按节点分摊。
+  function fmtBytes(b){
+    b=Number(b)||0;
+    if(b>=1073741824)return (b/1073741824).toFixed(2)+' GB';
+    if(b>=1048576)return (b/1048576).toFixed(2)+' MB';
+    if(b>=1024)return (b/1024).toFixed(2)+' KB';
+    return b+' B';
+  }
+  function buildTraffic(){
+    var el=document.createElement('div');
+    el.setAttribute('data-bh-embed','traffic');
+    el.className='bh-page';
+    el.innerHTML=styleBlock(primaryColor())
+      +'<div class="bh-wrap"><h2 class="bh-title">我的流量</h2>'
+      +'<div class="bh-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">'
+      +'<div><p class="bh-label">本周期已用</p><div id="bh-t-cycle" style="font-size:28px;font-weight:600;line-height:1.2">…</div></div>'
+      +'<span><button id="bh-t-refresh" class="bh-btn" style="min-width:80px;margin-right:8px">刷新</button><button id="bh-t-buy" class="bh-btn" style="min-width:96px">去购买订阅</button></span></div>'
+      +'<div style="display:flex;gap:32px;flex-wrap:wrap;margin-top:16px">'
+      +'<div><p class="bh-label">今日已用</p><div id="bh-t-today" style="font-size:16px;font-weight:600">…</div></div>'
+      +'<div><p class="bh-label">本月已用</p><div id="bh-t-month" style="font-size:16px;font-weight:600">…</div></div>'
+      +'<div><p class="bh-label">套餐总量</p><div id="bh-t-quota" style="font-size:16px;font-weight:600">…</div></div>'
+      +'<div><p class="bh-label">剩余</p><div id="bh-t-remain" style="font-size:16px;font-weight:600">…</div></div>'
+      +'<div><p class="bh-label">套餐</p><div id="bh-t-plan" style="font-size:16px;font-weight:600">…</div></div>'
+      +'<div><p class="bh-label">到期时间</p><div id="bh-t-expire" style="font-size:16px;font-weight:600">…</div></div></div>'
+      +'<p class="bh-label" style="margin:16px 0 0">口径：节点流量上报的日汇总（每日 0 点起算），与 AI 的 token 用量无关。按节点分摊暂无数据支撑：现有记录只区分“用户×日”和“节点×日”，没有“用户×节点”的分摊矩阵，故本页只展示本人按日用量。</p></div>'
+      +'<div class="bh-card"><h3 class="bh-card-title">近 30 日按日用量</h3><div id="bh-t-bars" style="display:flex;align-items:flex-end;gap:3px;height:120px"></div>'
+      +'<div class="bh-table-wrap" style="margin-top:16px"><table class="bh-table">'
+      +'<thead><tr><th>日期</th><th>上行</th><th>下行</th><th>合计</th></tr></thead>'
+      +'<tbody id="bh-t-rows"><tr><td colspan="4" class="bh-empty">加载中…</td></tr></tbody></table></div></div></div>';
+    el.querySelector('#bh-t-buy').onclick=function(){activate('plan',true);};
+    el.querySelector('#bh-t-refresh').onclick=function(){if(token())load();};
+    if(!token()){el.querySelector('#bh-t-cycle').textContent='请先登录';return el;}
+    function load(){
+      api('/api/v1/user/stat/vpnUsage').then(function(r){
+        var d=(r&&r.data)||{};
+        el.querySelector('#bh-t-cycle').textContent=fmtBytes(d.cycle_used);
+        el.querySelector('#bh-t-today').textContent=fmtBytes(d.today);
+        el.querySelector('#bh-t-month').textContent=fmtBytes(d.month);
+        el.querySelector('#bh-t-quota').textContent=(d.quota===null||d.quota===undefined)?'不限量':fmtBytes(d.quota);
+        el.querySelector('#bh-t-remain').textContent=(d.remaining===null||d.remaining===undefined)?'-':fmtBytes(d.remaining);
+        el.querySelector('#bh-t-plan').textContent=d.plan||'-';
+        el.querySelector('#bh-t-expire').textContent=d.expired_at?fmtTime(d.expired_at):'-';
+        var rows=d.daily||[],max=0;
+        rows.forEach(function(x){if(x.total>max)max=x.total;});
+        el.querySelector('#bh-t-bars').innerHTML=rows.map(function(x){
+          var h=max?Math.max(2,Math.round(x.total/max*100)):2;
+          return '<div style="flex:1;min-width:4px;height:'+h+'px;background:#18a058;opacity:.75;border-radius:2px 2px 0 0" title="'+esc(x.date)+'：'+esc(fmtBytes(x.total))+'"></div>';
+        }).join('');
+        el.querySelector('#bh-t-rows').innerHTML=rows.slice().reverse().map(function(x){
+          return '<tr><td>'+esc(x.date)+'</td><td>'+fmtBytes(x.u)+'</td><td>'+fmtBytes(x.d)+'</td><td>'+fmtBytes(x.total)+'</td></tr>';
+        }).join('')||'<tr><td colspan="4" class="bh-empty">暂无按日记录（日汇总自上线当天开始累计）</td></tr>';
+      }).catch(function(){
+        el.querySelector('#bh-t-cycle').textContent='加载失败';
+        el.querySelector('#bh-t-rows').innerHTML='<tr><td colspan="4" class="bh-empty">加载失败，请刷新重试</td></tr>';
+      });
+    }
+    load();
     return el;
   }
   function copyText(text,btn){
@@ -1438,7 +1503,7 @@
     if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
     activePage=page; pendingPage=null;
     if(container&&container.parentNode)container.parentNode.removeChild(container);
-    container=page==='recharge'?buildRecharge():(page==='balance'?buildBalance():(page==='plan'?buildStore():buildAiPage(page)));
+    container=page==='recharge'?buildRecharge():(page==='balance'?buildBalance():(page==='traffic'?buildTraffic():(page==='plan'?buildStore():buildAiPage(page))));
     if(!mount()){activePage=null;return false;}
     applyActive();
     document.title=PAGES[page].label+' - '+((window.settings&&window.settings.title)||originalTitle);
