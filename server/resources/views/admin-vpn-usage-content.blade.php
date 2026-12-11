@@ -77,8 +77,11 @@
     <div class="note muted" data-role="node-message"></div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>节点</th><th>类型</th><th>状态</th><th>在线用户</th><th>区间流量</th><th>今日</th><th>近 7 日</th><th>近 30 日</th><th>累计</th></tr></thead>
-        <tbody data-role="node-rows"><tr><td colspan="9" class="empty">加载中</td></tr></tbody>
+        <thead><tr><th>节点</th><th>类型</th><th>状态</th><th>在线用户</th><th>区间流量</th><th>今日</th><th>近 7 日</th><th>近 30 日</th><th>累计</th><th>客户端上报（区间）</th><th>来源</th></tr></thead>
+        <tbody data-role="node-rows"><tr><td colspan="11" class="empty">加载中</td></tr></tbody>
+      </table>
+    </div>
+    <div class="muted" style="font-size:13px;margin-top:8px">“区间流量 / 今日 / 近 7 日 / 近 30 日 / 累计”列是节点侧上报（只有自建节点有，如大阪-01）；“客户端上报”列是客户端（v0.1.18 起）上报的用户×节点×日汇总。上游订阅节点没有节点侧通道，客户端未上报时该列显示“暂无上报数据”，不把全站流量摊派到节点上。</div>
       </table>
     </div>
     <div class="toolbar">
@@ -225,10 +228,12 @@
         el('node-page').textContent = (r.current_page || 1) + ' / ' + nodePages;
         el('node-rows').innerHTML = rows.map(function (row) {
           var badge = row.is_online ? '<span class="badge good">在线</span>' : '<span class="badge bad">离线</span>';
+          var sourceLabel = { node: '节点上报', client: '客户端上报', both: '节点+客户端', none: '暂无数据' }[row.source || 'none'] || '暂无数据';
+          var clientCell = (row.client_range_total > 0) ? fmtBytes(row.client_range_total) : '<span class="muted">暂无上报数据</span>';
           return '<tr><td>' + esc(row.name) + '<div class="muted">' + esc(row.host) + ':' + esc(row.port) + '</div></td>'
             + '<td>' + esc(row.type || '-') + '</td><td>' + badge + '</td><td>' + row.online_users + '</td>'
-            + '<td>' + fmtBytes(row.range_total) + '</td><td>' + fmtBytes(row.today) + '</td><td>' + fmtBytes(row.last7d) + '</td><td>' + fmtBytes(row.last30d) + '</td><td>' + fmtBytes(row.cumulative) + '</td></tr>';
-        }).join('') || '<tr><td colspan="9" class="empty">暂无节点</td></tr>';
+            + '<td>' + fmtBytes(row.range_total) + '</td><td>' + fmtBytes(row.today) + '</td><td>' + fmtBytes(row.last7d) + '</td><td>' + fmtBytes(row.last30d) + '</td><td>' + fmtBytes(row.cumulative) + '</td><td>' + clientCell + '</td><td>' + esc(sourceLabel) + '</td></tr>';
+        }).join('') || '<tr><td colspan="11" class="empty">暂无节点</td></tr>';
       });
     }
     function loadUsers() {

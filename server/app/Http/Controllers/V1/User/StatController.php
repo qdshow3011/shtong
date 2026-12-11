@@ -5,7 +5,9 @@ namespace App\Http\Controllers\V1\User;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\TrafficLogResource;
 use App\Models\StatUser;
+use App\Services\ServerService;
 use App\Services\StatisticalService;
+use App\Services\UserServerTrafficService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -68,6 +70,48 @@ class StatController extends Controller
             'plan' => $user->plan ? $user->plan->name : null,
             'expired_at' => $user->expired_at ? (int) $user->expired_at : null,
             'daily' => $daily,
+        ]);
+    }
+
+    /**
+     * 本人按节点用量（个人中心“我的流量”页按节点分摊、客户端账号页用量统计）。
+     * 只返回登录用户自己的数据，且只列该用户可见的节点。
+     * 口径：客户端上报的 v2_stat_user_server（用户×节点×日）；节点侧上报的
+     * v2_stat_server 是全站汇总、无法分到个人，故不在此出现。
+     * 旧版客户端没有上报时，对应节点 total 为 0 且 has_data=false，前端据实
+     * 显示“该节点暂无上报数据”，绝不把全站流量摊派到各节点上。
+     */
+    public function vpnUsageByNode(Request $request)
+    {
+        $request->validate(['range' => 'nullable|in:today,7d,30d,all']);
+        $range = $request->input('range', '7d');
+        $from = match ($range) {
+            'today' => strtotime('today'),
+            '7d' => time() - 7 * 86400,
+            '30d' => time() - 30 * 86400,
+            default => 0,
+        };
+        $user = $request->user();
+        $totals = UserServerTrafficService::userTotalsByServer((int) $user->id, $from);
+        $servers = ServerService::getAvailableServers($user);
+        $list = collect($servers)->map(function ($server) use ($totals) {
+            $t = $totals[(int) $server['id']] ?? ['u' => 0, 'd' => 0, 'total' => 0];
+            return [
+                'id' => (int) $server['id'],
+                'name' => $server['name'],
+                'type' => $server['type'],
+                'upload' => (int) $t['u'],
+                'download' => (int) $t['d'],
+                'total' => (int) $t['total'],
+                // 该节点在区间内是否有任何客户端上报数据
+                'has_data' => ((int) $t['total']) > 0,
+            ];
+        })->sortByDesc('total')->values();
+        return $this->success([
+            'range' => $range,
+            'total' => (int) $list->sum('total'),
+            'reported_nodes' => (int) $list->where('has_data', true)->count(),
+            'nodes' => $list,
         ]);
     }
 }

@@ -43,6 +43,9 @@ class ResetLog extends Command
     {
         StatUser::where('record_at', '<', strtotime('-2 month', time()))->delete();
         StatServer::where('record_at', '<', strtotime('-2 month', time()))->delete();
+        // 客户端上报的“用户×节点×日”汇总与设备高水位：与上面同一保留期。
+        \App\Models\StatUserServer::where('record_at', '<', strtotime('-2 month', time()))->delete();
+        \App\Models\StatUserServerDevice::where('record_at', '<', strtotime('-2 month', time()))->delete();
         AdminAuditLog::where('created_at', '<', strtotime('-3 month', time()))->delete();
     }
 }

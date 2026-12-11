@@ -714,7 +714,8 @@
   // 口径：节点流量上报写入的日汇总（v2_stat_user，record_at 为当日 0 点，
   // u/d 为该日上下行字节数）；本周期已用取账号当前 u/d，套餐总量取
   // transfer_enable（0/空 = 不限量）。日汇总自上线当天开始累计，历史分日
-  // 不回补。现有数据没有“用户×节点”的分摊矩阵，故本页不提供按节点分摊。
+  // 不回补。按节点分摊来自客户端上报的 v2_stat_user_server（用户×节点×日，
+  // v0.1.18 起），未上报的节点显示“暂无上报数据”，不摊派。
   function fmtBytes(b){
     b=Number(b)||0;
     if(b>=1073741824)return (b/1073741824).toFixed(2)+' GB';
@@ -738,11 +739,16 @@
       +'<div><p class="bh-label">剩余</p><div id="bh-t-remain" style="font-size:16px;font-weight:600">…</div></div>'
       +'<div><p class="bh-label">套餐</p><div id="bh-t-plan" style="font-size:16px;font-weight:600">…</div></div>'
       +'<div><p class="bh-label">到期时间</p><div id="bh-t-expire" style="font-size:16px;font-weight:600">…</div></div></div>'
-      +'<p class="bh-label" style="margin:16px 0 0">口径：节点流量上报的日汇总（每日 0 点起算），与 AI 的 token 用量无关。按节点分摊暂无数据支撑：现有记录只区分“用户×日”和“节点×日”，没有“用户×节点”的分摊矩阵，故本页只展示本人按日用量。</p></div>'
+      +'<p class="bh-label" style="margin:16px 0 0">口径：节点流量上报的日汇总（每日 0 点起算），与 AI 的 token 用量无关。按节点分摊来自客户端上报（v0.1.18 起，见下方“按节点用量”）：只有自建节点才有节点侧上报，上游订阅节点只能由客户端上报；旧版客户端未上报的节点显示“暂无上报数据”，不把全站流量摊派到节点上。</p></div>'
       +'<div class="bh-card"><h3 class="bh-card-title">近 30 日按日用量</h3><div id="bh-t-bars" style="display:flex;align-items:flex-end;gap:3px;height:120px"></div>'
       +'<div class="bh-table-wrap" style="margin-top:16px"><table class="bh-table">'
       +'<thead><tr><th>日期</th><th>上行</th><th>下行</th><th>合计</th></tr></thead>'
-      +'<tbody id="bh-t-rows"><tr><td colspan="4" class="bh-empty">加载中…</td></tr></tbody></table></div></div></div>';
+      +'<tbody id="bh-t-rows"><tr><td colspan="4" class="bh-empty">加载中…</td></tr></tbody></table></div></div>'
+      +'<div class="bh-card"><h3 class="bh-card-title">按节点用量（客户端上报，近 30 日）</h3>'
+      +'<p class="bh-label" style="margin:0 0 12px">需要 v0.1.18 及以上客户端才会上报；升级前或未产生流量的节点显示“暂无上报数据”。</p>'
+      +'<div class="bh-table-wrap"><table class="bh-table">'
+      +'<thead><tr><th>节点</th><th>上行</th><th>下行</th><th>合计</th></tr></thead>'
+      +'<tbody id="bh-t-node-rows"><tr><td colspan="4" class="bh-empty">加载中…</td></tr></tbody></table></div></div></div>';
     el.querySelector('#bh-t-buy').onclick=function(){activate('plan',true);};
     el.querySelector('#bh-t-refresh').onclick=function(){if(token())load();};
     if(!token()){el.querySelector('#bh-t-cycle').textContent='请先登录';return el;}
@@ -765,6 +771,15 @@
         el.querySelector('#bh-t-rows').innerHTML=rows.slice().reverse().map(function(x){
           return '<tr><td>'+esc(x.date)+'</td><td>'+fmtBytes(x.u)+'</td><td>'+fmtBytes(x.d)+'</td><td>'+fmtBytes(x.total)+'</td></tr>';
         }).join('')||'<tr><td colspan="4" class="bh-empty">暂无按日记录（日汇总自上线当天开始累计）</td></tr>';
+        api('/api/v1/user/stat/vpnUsageByNode?range=30d').then(function(r2){
+          var d2=(r2&&r2.data)||{}, nodes=d2.nodes||[];
+          el.querySelector('#bh-t-node-rows').innerHTML=nodes.map(function(n){
+            var total=n.has_data?fmtBytes(n.total):'暂无上报数据';
+            return '<tr><td>'+esc(n.name)+'</td><td>'+(n.has_data?fmtBytes(n.upload):'-')+'</td><td>'+(n.has_data?fmtBytes(n.download):'-')+'</td><td>'+total+'</td></tr>';
+          }).join('')||'<tr><td colspan="4" class="bh-empty">暂无可见节点</td></tr>';
+        }).catch(function(){
+          el.querySelector('#bh-t-node-rows').innerHTML='<tr><td colspan="4" class="bh-empty">按节点用量加载失败，请刷新重试</td></tr>';
+        });
       }).catch(function(){
         el.querySelector('#bh-t-cycle').textContent='加载失败';
         el.querySelector('#bh-t-rows').innerHTML='<tr><td colspan="4" class="bh-empty">加载失败，请刷新重试</td></tr>';

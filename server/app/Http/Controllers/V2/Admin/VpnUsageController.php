@@ -7,6 +7,7 @@ use App\Models\Server;
 use App\Models\StatServer;
 use App\Models\StatUser;
 use App\Models\User;
+use App\Services\UserServerTrafficService;
 use Illuminate\Http\Request;
 
 /**
@@ -17,6 +18,11 @@ use Illuminate\Http\Request;
  * record_at 为当日 0 点，u/d 为该日上下行字节数）；用户本周期已用取
  * v2_user.u/d，套餐总量取 transfer_enable（0/空 = 不限量）。
  * 与 AI 的 token 用量（v2_ai_usage）完全无关，不在此处出现。
+ * 按节点页另并一列客户端上报（v2_stat_user_server，用户×节点×日）：
+ * 只有自建节点（大阪-01）有节点侧上报，其余上游订阅节点没有任何节点侧
+ * 通道，分摊只能来自客户端上报；两列绝不相加进总览口径，避免大阪-01
+ * 被两边重复计算。客户端未上报的节点 client_* 为 0 且 source 标 none，
+ * 前端据实显示“暂无上报数据”，不摊派。
  */
 class VpnUsageController extends Controller
 {
@@ -92,13 +98,31 @@ class VpnUsageController extends Controller
         $d7Sums = $byDay($now - 7 * 86400);
         $d30Sums = $byDay($now - 30 * 86400);
 
+        // 客户端上报（用户×节点×日）：与节点侧上报分开列，不相加。
+        $clientByDay = function (int $start) {
+            return collect(UserServerTrafficService::totalsByServer($start))
+                ->map(fn ($t) => $t['total'])->all();
+        };
+        $clientSums = $clientByDay($from);
+        $clientToday = $clientByDay($todayStart);
+        $clientD7 = $clientByDay($now - 7 * 86400);
+        $clientD30 = $clientByDay($now - 30 * 86400);
+
         $query = Server::query();
         if ($request->input('search')) {
             $query->where('name', 'like', '%' . $request->input('search') . '%');
         }
         $pageSize = (int) $request->input('pageSize', 20);
         $pageNum = max(1, (int) $request->input('page', 1));
-        $all = $query->orderBy('id')->get()->map(function ($server) use ($sums, $todaySums, $d7Sums, $d30Sums) {
+        $all = $query->orderBy('id')->get()->map(function ($server) use ($sums, $todaySums, $d7Sums, $d30Sums, $clientSums, $clientToday, $clientD7, $clientD30) {
+            $nodeTotal = (int) ($sums[$server->id] ?? 0);
+            $clientTotal = (int) ($clientSums[$server->id] ?? 0);
+            $source = match (true) {
+                $nodeTotal > 0 && $clientTotal > 0 => 'both',
+                $nodeTotal > 0 => 'node',
+                $clientTotal > 0 => 'client',
+                default => 'none',
+            };
             return [
                 'id' => $server->id,
                 'name' => $server->name,
@@ -109,13 +133,22 @@ class VpnUsageController extends Controller
                 'is_online' => (int) $server->is_online,
                 'online_users' => (int) $server->online,
                 'online_connections' => (int) $server->online_conn,
-                'range_total' => (int) ($sums[$server->id] ?? 0),
+                'range_total' => $nodeTotal,
                 'today' => (int) ($todaySums[$server->id] ?? 0),
                 'last7d' => (int) ($d7Sums[$server->id] ?? 0),
                 'last30d' => (int) ($d30Sums[$server->id] ?? 0),
                 'cumulative' => (int) (($server->u ?? 0) + ($server->d ?? 0)),
+                // 客户端上报列（区间内用户×节点×日汇总；未上报为 0）
+                'client_range_total' => $clientTotal,
+                'client_today' => (int) ($clientToday[$server->id] ?? 0),
+                'client_last7d' => (int) ($clientD7[$server->id] ?? 0),
+                'client_last30d' => (int) ($clientD30[$server->id] ?? 0),
+                // 数据来源：node=仅节点侧上报，client=仅客户端上报，both=两者都有，none=均无
+                'source' => $source,
+                // 排序用两者之和（仅用于排序，总览口径不含此数）
+                'combined_range_total' => $nodeTotal + $clientTotal,
             ];
-        })->sortByDesc('range_total')->values();
+        })->sortByDesc('combined_range_total')->values();
         $total = $all->count();
         $list = $all->slice(($pageNum - 1) * $pageSize, $pageSize)->values();
         return ['data' => $list, 'total' => $total, 'current_page' => $pageNum, 'last_page' => max(1, (int) ceil($total / $pageSize))];
@@ -206,9 +239,9 @@ class VpnUsageController extends Controller
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
             if ($type === 'node') {
-                fputcsv($out, ['节点ID', '节点', '类型', '主机', '端口', '倍率', '是否在线', '在线用户数', '区间流量(字节)', '今日流量(字节)', '近7日流量(字节)', '近30日流量(字节)', '累计流量(字节)']);
+                fputcsv($out, ['节点ID', '节点', '类型', '主机', '端口', '倍率', '是否在线', '在线用户数', '区间流量(字节)', '今日流量(字节)', '近7日流量(字节)', '近30日流量(字节)', '累计流量(字节)', '客户端上报区间流量(字节)', '客户端上报今日流量(字节)', '数据来源']);
                 foreach ($rows as $r) {
-                    fputcsv($out, [$r['id'], $r['name'], $r['type'], $r['host'], $r['port'], $r['rate'], $r['is_online'], $r['online_users'], $r['range_total'], $r['today'], $r['last7d'], $r['last30d'], $r['cumulative']]);
+                    fputcsv($out, [$r['id'], $r['name'], $r['type'], $r['host'], $r['port'], $r['rate'], $r['is_online'], $r['online_users'], $r['range_total'], $r['today'], $r['last7d'], $r['last30d'], $r['cumulative'], $r['client_range_total'] ?? 0, $r['client_today'] ?? 0, $r['source'] ?? 'none']);
                 }
             } else {
                 fputcsv($out, ['用户ID', '邮箱', '套餐', '区间流量(字节)', '本周期已用(字节)', '套餐总量(字节)', '剩余(字节)', '到期时间']);
