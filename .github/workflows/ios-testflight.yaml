@@ -159,10 +159,18 @@ jobs:
         working-directory: client/ios
         run: pod install
 
+      - name: Diagnose Flutter xcconfig chain (temporary)
+        working-directory: client
+        run: |
+          echo '--- Generated.xcconfig ---'
+          cat ios/Flutter/Generated.xcconfig || echo 'MISSING Generated.xcconfig'
+          echo '--- Runner target build settings (Release) ---'
+          xcodebuild -showBuildSettings -project ios/Runner.xcodeproj -target Runner -configuration Release -sdk iphoneos 2>&1 | grep -E 'FLUTTER_ROOT|FLUTTER_BUILD_DIR|FLUTTER_BUILD_NAME|FLUTTER_BUILD_NUMBER|PRODUCT_BUNDLE_IDENTIFIER' || echo 'NO FLUTTER SETTINGS RESOLVED'
+
       - name: Build unsigned IPA (no signing secrets)
         if: env.HAS_SIGNING != 'true'
         working-directory: client
-        run: flutter build ipa --no-codesign
+        run: flutter build ipa --no-codesign --verbose
 
       - name: Upload unsigned IPA artifact (not installable)
         if: env.HAS_SIGNING != 'true'
