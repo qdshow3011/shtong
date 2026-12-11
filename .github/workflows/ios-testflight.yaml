@@ -171,14 +171,14 @@ jobs:
       - name: Build unsigned IPA (no signing secrets)
         if: env.HAS_SIGNING != 'true'
         working-directory: client
-        run: flutter build ipa --no-codesign --verbose
+        run: flutter build ipa --no-codesign
 
-      - name: Upload unsigned IPA artifact (not installable)
+      - name: Upload unsigned archive (not installable)
         if: env.HAS_SIGNING != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: besthubs-ios-UNSIGNED-not-installable
-          path: ./client/build/ios/ipa/*.ipa
+          name: besthubs-ios-UNSIGNED-archive-not-installable
+          path: ./client/build/ios/archive/*.xcarchive
           if-no-files-found: error
           retention-days: 14
 
