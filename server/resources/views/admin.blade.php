@@ -91,14 +91,15 @@
     @include('admin-balance-content', ['secure_path' => $secure_path, 'embedded' => true, 'markup_only' => true])
   </template>
   @include('admin-balance-content', ['secure_path' => $secure_path, 'embedded' => true, 'script_only' => true])
-  <template id="shtong-ai-template">
-    @include('admin-ai-content', ['secure_path' => $secure_path, 'embedded' => true, 'markup_only' => true])
+  <template id="shtong-ai-manage-template">
+    @include('admin-ai-manage-content', ['secure_path' => $secure_path, 'embedded' => true, 'markup_only' => true])
   </template>
-  @include('admin-ai-content', ['secure_path' => $secure_path, 'embedded' => true, 'script_only' => true])
+  @include('admin-ai-manage-content', ['secure_path' => $secure_path, 'embedded' => true, 'script_only' => true])
   <template id="shtong-latency-template">
     @include('admin-latency-content', ['secure_path' => $secure_path, 'embedded' => true, 'markup_only' => true])
   </template>
   @include('admin-latency-content', ['secure_path' => $secure_path, 'embedded' => true, 'script_only' => true])
+  @include('admin-manage-latency')
   <script>
     // “上游订阅导入”入口与嵌入：管理前端为编译资产、无源码，故在壳页面以 DOM 注入方式
     // 把入口挂到左侧“节点管理”子菜单（克隆同级项保持样式/缩进/hover 一致，以
@@ -563,72 +564,173 @@
   </script>
 
   <script>
-    // “AI系统配置”入口与嵌入：挂到左侧“订阅管理”子菜单（克隆“订单管理”同级项，
-    // 以 /finance/order 链接定位、插在“余额管理”之后），点击后渲染进框架右侧内容区 main#content，
-    // 左侧菜单与顶部栏保留。URL 使用 #/finance/ai（pushState）；
-    // 刷新时先落到 #/finance/order 待框架挂载后再嵌入。点其他菜单离开并恢复。
+    // “AI管理”一级分组与嵌入：管理前端为编译资产、无源码，故在壳页面以 DOM 注入方式
+    // 在左侧“节点管理”分组之后新增一级分组“AI管理”（克隆节点管理分组保持样式/缩进/
+    // hover 一致，展开/收起由本脚本自行控制），其下 8 个子菜单各对应一个 AI 管理区块，
+    // 点击后拦截跳转，把管理界面渲染进框架右侧内容区 main#content 的 LayoutBody 位置，
+    // 左侧菜单与顶部栏（LayoutHeader）保留。URL 使用 #/ai/<section>（pushState，
+    // 不触发 SPA 未知路由的 404 页）；前进/后退由 popstate 处理，刷新时先落到
+    // #/server/manage 待框架挂载后再嵌入。点其他菜单离开并恢复 SPA 内容。
+    // 原“订阅管理”下的“AI系统配置”入口已移除，改为本分组下的子菜单，避免双入口。
     (function () {
-      var LABEL = 'AI系统配置';
-      var HASH = '#/finance/ai';
+      var LABEL = 'AI管理';
+      var FALLBACK_HASH = '#/server/manage';
+      var SECTIONS = [
+        { key: 'channels', label: 'AI渠道管理' },
+        { key: 'models', label: 'AI模型目录' },
+        { key: 'keys', label: 'AI虚拟密钥' },
+        { key: 'quotas', label: 'AI用户额度' },
+        { key: 'logs', label: 'AI消费日志' },
+        { key: 'stats', label: 'AI统计' },
+        { key: 'redeem', label: 'AI兑换码' },
+        { key: 'config', label: 'AI系统配置' },
+      ];
       var embedActive = false;
-      var pendingEmbed = false;
+      var activeSection = null;
+      var pendingSection = null;
       var container = null;
+      var groupExpanded = false;
       var originalTitle = document.title;
-      if (window.location.hash === HASH) {
-        pendingEmbed = true;
-        try { window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/finance/order'); } catch (e) {}
+
+      function hashFor(key) { return '#/ai/' + key; }
+      function sectionFromHash() {
+        var h = window.location.hash || '';
+        for (var i = 0; i < SECTIONS.length; i++) {
+          if (h === hashFor(SECTIONS[i].key)) return SECTIONS[i].key;
+        }
+        return null;
       }
+      function labelFor(key) {
+        for (var i = 0; i < SECTIONS.length; i++) {
+          if (SECTIONS[i].key === key) return SECTIONS[i].label;
+        }
+        return LABEL;
+      }
+
+      // 刷新/直达 AI hash 时 SPA 会渲染框架外 404 页；先改落节点管理页，
+      // 待框架挂载后由 MutationObserver 嵌入并恢复 AI hash。
+      if (sectionFromHash()) {
+        pendingSection = sectionFromHash();
+        groupExpanded = true;
+        try { window.history.replaceState(null, '', window.location.pathname + window.location.search + FALLBACK_HASH); } catch (e) {}
+      }
+
       function standaloneUrl() {
         var securePath = (window.settings && window.settings.secure_path) || '';
         return '/' + String(securePath).replace(/^\/+|\/+$/g, '') + '/ai-management';
       }
-      function normalizeAnchor(anchor) {
-        anchor.setAttribute('href', HASH);
-        anchor.removeAttribute('aria-current');
-        anchor.setAttribute('data-shtong-ai-menu', '1');
-        var classes = (anchor.getAttribute('class') || '').split(/\s+/).filter(Boolean).filter(function (name) {
+
+      function findNodeGroupRoot() {
+        var anchors = document.querySelectorAll('a[href*="/server/manage"]');
+        for (var i = 0; i < anchors.length; i++) {
+          var anchor = anchors[i];
+          if (!anchor.closest('aside')) continue;
+          var node = anchor;
+          while (node && node.parentNode) {
+            var parent = node.parentNode;
+            if (parent && parent.tagName === 'NAV') return node;
+            node = parent;
+          }
+        }
+        return null;
+      }
+
+      function applyGroupState(group) {
+        if (!group) return;
+        var state = groupExpanded ? 'open' : 'closed';
+        group.setAttribute('data-state', state);
+        var trigger = group.querySelector('[data-shtong-ai-group-toggle]');
+        if (trigger) {
+          trigger.setAttribute('data-state', state);
+          trigger.setAttribute('aria-expanded', groupExpanded ? 'true' : 'false');
+        }
+        var list = group.querySelector('ul');
+        if (list) {
+          list.setAttribute('data-state', state);
+          list.removeAttribute('hidden');
+          list.style.display = groupExpanded ? '' : 'none';
+        }
+      }
+
+      // 编译版侧栏的菜单标题是裸文本节点（Ylt 直接返回翻译字符串，未包 <span>）：
+      // 链接子节点为 [div.mr-2 图标, 文本标题, div.ml-2 徽标?]，组按钮子节点为
+      // [div.mr-2 图标, 文本标题, div.ml-2 徽标?, span.ml-auto 箭头]。旧代码只找 <span>
+      // 改标题，结果组标题永远改不掉（只找到 ml-auto 箭头，被过滤），子菜单则把新
+      // 文字追加在原文字后面（样板取自分组第一子项“服务器管理”，遂成“服务器管理AI…”）。
+      // 故直接替换第一个非空文本节点；找不到时才追加。
+      function setLabelText(el, label) {
+        var nodes = el.childNodes;
+        for (var i = 0; i < nodes.length; i++) {
+          if (nodes[i].nodeType === 3 && nodes[i].nodeValue && nodes[i].nodeValue.trim() !== '') {
+            nodes[i].nodeValue = label;
+            return true;
+          }
+        }
+        el.appendChild(document.createTextNode(label));
+        return false;
+      }
+
+      function normalizeSubLink(link, section) {
+        link.setAttribute('href', hashFor(section.key));
+        link.removeAttribute('aria-current');
+        link.setAttribute('data-shtong-ai-manage-menu', '1');
+        link.setAttribute('data-ai-section', section.key);
+        var classes = (link.getAttribute('class') || '').split(/\s+/).filter(Boolean).filter(function (name) {
           return ['bg-secondary', 'text-secondary-foreground', 'shadow-sm', 'hover:bg-secondary/80'].indexOf(name) === -1;
         });
         ['hover:bg-accent', 'hover:text-accent-foreground'].forEach(function (name) {
           if (classes.indexOf(name) === -1) classes.push(name);
         });
-        anchor.setAttribute('class', classes.join(' '));
-        var icon = null;
-        var span = null;
-        Array.prototype.slice.call(anchor.childNodes).forEach(function (node) {
-          if (node.nodeType === 1 && !icon && (node.tagName === 'DIV' || node.tagName.toLowerCase() === 'svg')) { icon = node; return; }
-          if (node.nodeType === 1 && node.tagName === 'SPAN' && !span) { span = node; return; }
-          anchor.removeChild(node);
-        });
-        if (span) { span.textContent = LABEL; anchor.appendChild(span); }
-        else { anchor.appendChild(document.createTextNode(LABEL)); }
+        link.setAttribute('class', classes.join(' '));
+        setLabelText(link, section.label);
       }
-      function insertAfter(reference, node) { reference.parentNode.insertBefore(node, reference.nextSibling); }
+
+      function buildGroup(nodeRoot) {
+        var group = nodeRoot.cloneNode(true);
+        group.setAttribute('data-shtong-ai-group', '1');
+        group.removeAttribute('id');
+        var trigger = group.querySelector('button');
+        if (trigger) {
+          trigger.setAttribute('data-shtong-ai-group-toggle', '1');
+          setLabelText(trigger, LABEL);
+        }
+        var list = group.querySelector('ul');
+        if (list) {
+          var sampleLi = list.querySelector('li');
+          list.innerHTML = '';
+          if (sampleLi) {
+            SECTIONS.forEach(function (section) {
+              var li = sampleLi.cloneNode(true);
+              var link = li.querySelector('a');
+              if (!link) return;
+              normalizeSubLink(link, section);
+              list.appendChild(li);
+            });
+          }
+        }
+        applyGroupState(group);
+        return group;
+      }
+
       function ensureMenuItem() {
         try {
-          document.querySelectorAll('a[href*="/finance/order"]').forEach(function (anchor) {
-            if (anchor.hasAttribute('data-shtong-ai-menu')) return;
-            var item = anchor.closest('li');
-            if (item && item.parentNode && anchor.closest('aside')) {
-              if (item.parentNode.querySelector('[data-shtong-ai-menu]')) return;
-              var clone = item.cloneNode(true);
-              var link = clone.querySelector('a');
-              if (!link) return;
-              normalizeAnchor(link);
-              var balanceItem = item.parentNode.querySelector('[data-shtong-balance-menu]');
-              insertAfter(balanceItem ? balanceItem.closest('li') : item, clone);
-              return;
-            }
-            var menu = anchor.closest('[role="menu"]');
-            if (menu) {
-              if (menu.querySelector('[data-shtong-ai-menu]')) return;
-              var menuItem = anchor.cloneNode(true);
-              normalizeAnchor(menuItem);
-              insertAfter(anchor, menuItem);
-            }
-          });
-        } catch (e) {}
+          var collapsed = !!document.querySelector('div[data-collapsed="true"]');
+          var existing = document.querySelector('[data-shtong-ai-group]');
+          if (existing) {
+            existing.style.display = collapsed ? 'none' : '';
+            applyGroupState(existing);
+            return;
+          }
+          if (collapsed) return; // 折叠侧栏（仅图标模式）不插入分组
+          var nodeRoot = findNodeGroupRoot();
+          if (!nodeRoot || !nodeRoot.parentNode) return;
+          var group = buildGroup(nodeRoot);
+          nodeRoot.parentNode.insertBefore(group, nodeRoot.nextSibling);
+        } catch (e) {
+          // 菜单结构变化时静默跳过，不影响后台本身
+        }
       }
+
       function findLayout() {
         var main = document.getElementById('content');
         if (!main) return null;
@@ -645,9 +747,11 @@
         if (!body) return null;
         return { main: main, layout: layout, header: header, body: body };
       }
+
       function applyActiveMenu() {
-        document.querySelectorAll('[data-shtong-ai-menu]').forEach(function (anchor) {
-          if (embedActive) {
+        document.querySelectorAll('[data-shtong-ai-manage-menu]').forEach(function (anchor) {
+          var isActive = embedActive && anchor.getAttribute('data-ai-section') === activeSection;
+          if (isActive) {
             if (!anchor.classList.contains('bg-secondary')) anchor.classList.add('bg-secondary');
             if (anchor.getAttribute('aria-current') !== 'page') anchor.setAttribute('aria-current', 'page');
           } else {
@@ -655,29 +759,40 @@
             if (anchor.hasAttribute('aria-current')) anchor.removeAttribute('aria-current');
           }
         });
+        var trigger = document.querySelector('[data-shtong-ai-group-toggle]');
+        if (trigger) {
+          if (embedActive) {
+            if (!trigger.classList.contains('bg-secondary')) trigger.classList.add('bg-secondary');
+          } else {
+            if (trigger.classList.contains('bg-secondary')) trigger.classList.remove('bg-secondary');
+          }
+        }
         if (embedActive) {
-          document.querySelectorAll('aside a[href^="#/"]:not([data-shtong-ai-menu])').forEach(function (anchor) {
+          document.querySelectorAll('aside a[href^="#/"]:not([data-shtong-ai-manage-menu])').forEach(function (anchor) {
             if (anchor.classList.contains('bg-secondary')) anchor.classList.remove('bg-secondary');
           });
         }
       }
-      function mount() {
+
+      function mount(section) {
         var parts = findLayout();
         if (!parts) return false;
-        if (!parts.body.hasAttribute('data-shtong-ai-hidden')) {
-          parts.body.setAttribute('data-shtong-ai-hidden', parts.body.style.display || '');
+        if (!parts.body.hasAttribute('data-shtong-ai-manage-hidden')) {
+          parts.body.setAttribute('data-shtong-ai-manage-hidden', parts.body.style.display || '');
           parts.body.style.display = 'none';
         }
         if (!container) {
-          var template = document.getElementById('shtong-ai-template');
+          var template = document.getElementById('shtong-ai-manage-template');
           if (!template || !template.content) return false;
           container = document.createElement('div');
-          container.setAttribute('data-shtong-ai-embed', '1');
+          container.setAttribute('data-shtong-ai-manage-embed', '1');
           container.className = 'flex-1 overflow-y-auto bg-background px-4 py-6 md:px-8';
           container.style.minHeight = '0';
           container.appendChild(template.content.cloneNode(true));
           var root = container.querySelector('.ai-admin');
-          if (root && window.__shtongAiInit) window.__shtongAiInit(root);
+          if (root && window.__shtongAiManageInit) window.__shtongAiManageInit(root, section);
+        } else if (window.__shtongAiManageShow) {
+          window.__shtongAiManageShow(section);
         }
         if (container.parentNode !== parts.layout) {
           if (parts.header && parts.header.nextSibling) parts.layout.insertBefore(container, parts.header.nextSibling);
@@ -685,64 +800,104 @@
         }
         return true;
       }
-      function activate(push) {
+
+      function activate(section, push) {
         if (!findLayout()) return false;
         embedActive = true;
-        pendingEmbed = false;
-        if (!mount()) { embedActive = false; return false; }
+        activeSection = section;
+        pendingSection = null;
+        groupExpanded = true;
+        if (!mount(section)) { embedActive = false; return false; }
+        var group = document.querySelector('[data-shtong-ai-group]');
+        applyGroupState(group);
         applyActiveMenu();
-        document.title = LABEL + ' - ' + ((window.settings && window.settings.title) || originalTitle);
-        if (push && window.location.hash !== HASH) {
-          try { window.history.pushState(null, '', window.location.pathname + window.location.search + HASH); } catch (e) {}
+        document.title = labelFor(section) + ' - ' + ((window.settings && window.settings.title) || originalTitle);
+        if (push && window.location.hash !== hashFor(section)) {
+          try { window.history.pushState(null, '', window.location.pathname + window.location.search + hashFor(section)); } catch (e) {}
         }
         return true;
       }
+
       function deactivate() {
         if (!embedActive && !container) return;
         embedActive = false;
+        activeSection = null;
         if (container && container.parentNode) container.parentNode.removeChild(container);
-        container = null;
-        document.querySelectorAll('[data-shtong-ai-hidden]').forEach(function (el) {
-          el.style.display = el.getAttribute('data-shtong-ai-hidden') || '';
-          el.removeAttribute('data-shtong-ai-hidden');
+        container = null; // 丢弃 DOM，不残留
+        document.querySelectorAll('[data-shtong-ai-manage-hidden]').forEach(function (el) {
+          el.style.display = el.getAttribute('data-shtong-ai-manage-hidden') || '';
+          el.removeAttribute('data-shtong-ai-manage-hidden');
         });
         document.title = originalTitle;
         applyActiveMenu();
       }
+
       function closeMobileDrawer() {
         var toggle = document.querySelector('button[aria-controls="sidebar-menu"][aria-expanded="true"]');
         if (toggle && window.innerWidth < 768) toggle.click();
       }
+
       document.addEventListener('click', function (event) {
-        var anchor = event.target && event.target.closest ? event.target.closest('a') : null;
-        if (!anchor) return;
-        if (anchor.hasAttribute('data-shtong-ai-menu')) {
+        var target = event.target && event.target.closest ? event.target.closest('[data-shtong-ai-group-toggle]') : null;
+        if (target) {
           event.preventDefault();
           event.stopPropagation();
-          var inDropdown = !!anchor.closest('[role="menu"]');
-          if (!activate(true)) { window.location.href = standaloneUrl(); return; }
+          groupExpanded = !groupExpanded;
+          applyGroupState(document.querySelector('[data-shtong-ai-group]'));
+          return;
+        }
+        var anchor = event.target && event.target.closest ? event.target.closest('a') : null;
+        if (!anchor) return;
+        if (anchor.hasAttribute('data-shtong-ai-manage-menu')) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!activate(anchor.getAttribute('data-ai-section'), true)) {
+            window.location.href = standaloneUrl(); // 框架未挂载时兜底独立页
+            return;
+          }
           closeMobileDrawer();
-          if (inDropdown) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
           return;
         }
         if (embedActive && anchor.closest('aside') && (anchor.getAttribute('href') || '').indexOf('#/') === 0) {
-          deactivate();
+          deactivate(); // 点其他菜单：恢复 SPA 内容，随后由 SPA 正常导航
         }
       }, true);
+
       window.addEventListener('popstate', function (event) {
-        if (window.location.hash === HASH) {
-          if (findLayout()) { event.stopImmediatePropagation(); activate(false); }
-          else { pendingEmbed = true; window.location.hash = '#/finance/order'; }
-        } else { deactivate(); }
+        var section = sectionFromHash();
+        if (section) {
+          if (findLayout()) {
+            event.stopImmediatePropagation(); // 阻止 SPA 把未知路由渲染成框架外 404
+            activate(section, false);
+          } else {
+            pendingSection = section;
+            groupExpanded = true;
+            window.location.hash = FALLBACK_HASH;
+          }
+        } else {
+          deactivate();
+        }
       });
+
       window.addEventListener('hashchange', function (event) {
-        if (window.location.hash === HASH) {
-          if (findLayout()) { event.stopImmediatePropagation(); activate(false); }
-          else if (!pendingEmbed) { pendingEmbed = true; window.location.hash = '#/finance/order'; }
+        var section = sectionFromHash();
+        if (section) {
+          if (findLayout()) {
+            event.stopImmediatePropagation();
+            activate(section, false);
+          } else if (!pendingSection) {
+            pendingSection = section;
+            groupExpanded = true;
+            window.location.hash = FALLBACK_HASH;
+          }
         } else if (window.location.hash.indexOf('#/sign-in') === 0) {
-          pendingEmbed = false; deactivate();
-        } else { deactivate(); }
+          pendingSection = null;
+          deactivate();
+        } else {
+          deactivate();
+        }
       });
+
       var scheduled = false;
       function schedule() {
         if (scheduled) return;
@@ -750,12 +905,28 @@
         requestAnimationFrame(function () {
           scheduled = false;
           ensureMenuItem();
-          if (pendingEmbed) {
-            if (window.location.hash.indexOf('#/sign-in') === 0) { pendingEmbed = false; }
-            else if (document.querySelector('aside') && findLayout()) { activate(true); }
-          } else if (embedActive) { mount(); applyActiveMenu(); }
+          if (pendingSection) {
+            if (window.location.hash.indexOf('#/sign-in') === 0) {
+              pendingSection = null;
+            } else if (document.querySelector('aside') && findLayout()) {
+              activate(pendingSection, true);
+            }
+          } else if (embedActive) {
+            // 顶部子菜单切换后，内容区异步加载（innerHTML）会触发 MutationObserver
+            // 走到这里；若仍用左侧菜单的旧 activeSection 补挂，会把顶部切换打回旧页。
+            // 故先按容器中当前可见的 section 同步 activeSection，再补挂。
+            var vis = container && container.querySelector('[data-ai-section]:not([hidden])');
+            if (vis) activeSection = vis.getAttribute('data-ai-section');
+            mount(activeSection); // SPA 重渲染后补挂同一容器，不重复挂载
+            applyActiveMenu();
+            document.title = labelFor(activeSection) + ' - ' + ((window.settings && window.settings.title) || originalTitle);
+            if (window.location.hash !== hashFor(activeSection)) {
+              try { window.history.replaceState(null, '', window.location.pathname + window.location.search + hashFor(activeSection)); } catch (e) {}
+            }
+          }
         });
       }
+
       ensureMenuItem();
       document.addEventListener('DOMContentLoaded', schedule);
       if (window.MutationObserver) {
@@ -763,6 +934,7 @@
       }
     })();
   </script>
+  @include('admin-order-delete')
 
   <script>
     // “节点延迟”入口与嵌入：挂到左侧“节点管理”子菜单（克隆“节点管理”同级项，

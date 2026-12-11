@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ServerSave;
 use App\Models\Server;
 use App\Models\ServerGroup;
+use App\Models\ServerLatencyLatest;
 use App\Services\ServerLatencyService;
 use App\Services\ServerService;
 use Illuminate\Http\Request;
@@ -17,9 +18,17 @@ class ManageController extends Controller
 {
     public function getNodes(Request $request)
     {
-        $servers = ServerService::getAllServers()->map(function ($item) {
+        // 延迟数据一次查出按节点归并，避免逐节点查询；无上报记录的节点标为 never。
+        $latency = ServerLatencyLatest::all()->keyBy('server_id');
+        $servers = ServerService::getAllServers()->map(function ($item) use ($latency) {
             $item['groups'] = ServerGroup::whereIn('id', $item['group_ids'] ?? [])->get(['name', 'id']);
             $item['parent'] = $item->parent;
+            $row = $latency->get($item['id']);
+            $item['latency_delay_ms'] = $row?->delay_ms;
+            $item['latency_status'] = $row ? $row->status : 'never';
+            $item['latency_tested_at'] = $row?->tested_at;
+            $item['latency_consecutive_failures'] = (int) ($row?->consecutive_failures ?? 0);
+            $item['latency_auto_removed_at'] = $row?->auto_removed_at;
             return $item;
         });
         return $this->success($servers);
