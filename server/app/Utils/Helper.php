@@ -237,6 +237,19 @@ class Helper
         return Arr::random($fingerprints);
     }
 
+    // REALITY 必须走 uTLS：mihomo/sing-box 要求客户端配置带指纹，否则握手直接
+    // 报错（REALITY is based on uTLS, please set a client-fingerprint）。
+    // 面板里 utls 默认是关闭的，不能拿 enabled 当“是否下发指纹”的开关——
+    // 只要是 Reality 节点就必须下发，未填则默认 chrome。
+    public static function getRealityFingerprint($utls = null)
+    {
+        $fingerprint = data_get($utls, 'fingerprint', 'chrome') ?: 'chrome';
+        if ($fingerprint === 'random') {
+            return self::getTlsFingerprint(['enabled' => true, 'fingerprint' => 'random']) ?? 'chrome';
+        }
+        return $fingerprint;
+    }
+
     public static function normalizeEchSettings($ech = null): ?array
     {
         if (!is_array($ech) && !is_object($ech)) {

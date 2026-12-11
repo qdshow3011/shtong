@@ -442,15 +442,42 @@ void main() {
       expect(partial.commissionTotal, 0);
     });
 
-    test('traffic log parses record and counters', () {
-      final log = XboardTrafficLog.fromJson({
-        'record_at': 1700000000,
-        'u': 10,
-        'd': 20,
+    test('vpn usage parses counters, quota and daily rows', () {
+      final usage = XboardVpnUsage.fromJson({
+        'today': 3000,
+        'month': 90000,
+        'cycle_used': 3000,
+        'quota': 214748364800,
+        'remaining': 214748361800,
+        'plan': 'Pro',
+        'expired_at': 1799481431,
+        'daily': [
+          {'date': '2026-12-11', 'u': 1000, 'd': 2000},
+          'junk',
+        ],
       });
-      expect(log.recordAt, 1700000000);
-      expect(log.upload, 10);
-      expect(log.download, 20);
+      expect(usage.today, 3000);
+      expect(usage.cycleUsed, 3000);
+      expect(usage.quota, 214748364800);
+      expect(usage.remaining, 214748361800);
+      expect(usage.unlimited, isFalse);
+      expect(usage.usedFraction, closeTo(3000 / 214748364800, 1e-12));
+      expect(usage.daily.single.total, 3000);
+      expect(usage.daily.single.date, '2026-12-11');
+    });
+
+    test('vpn usage treats a missing quota as unlimited', () {
+      final usage = XboardVpnUsage.fromJson({
+        'cycle_used': 500,
+        'quota': 0,
+        'remaining': null,
+      });
+      expect(usage.unlimited, isTrue);
+      expect(usage.usedFraction, isNull);
+      final unlimited = XboardVpnUsage.fromJson({'cycle_used': 500});
+      expect(unlimited.quota, isNull);
+      expect(unlimited.unlimited, isTrue);
+      expect(unlimited.usedFraction, isNull);
     });
   });
 

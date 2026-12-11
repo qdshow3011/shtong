@@ -295,6 +295,12 @@ class SetupAction extends _$SetupAction {
 
   Future<bool> _stop(_RunRequest request) async {
     (Object, StackTrace)? unanswered;
+    // One last traffic report while the Core still answers. Best effort:
+    // a slow panel must not hold up the stop.
+    await ref
+        .read(commonActionProvider.notifier)
+        .flushTrafficReport()
+        .timeout(const Duration(seconds: 10), onTimeout: () {});
     try {
       await _setCoreRunning(request);
     } catch (error, stackTrace) {

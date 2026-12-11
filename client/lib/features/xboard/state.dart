@@ -1,6 +1,9 @@
+import 'package:collection/collection.dart';
 import 'package:shtong/common/common.dart';
+import 'package:shtong/enum/enum.dart';
 import 'package:shtong/features/quick_connect/logic.dart';
-import 'package:shtong/providers/action.dart';
+import 'package:shtong/models/models.dart';
+import 'package:shtong/providers/providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'api_client.dart';
@@ -22,7 +25,10 @@ class XboardState {
     this.paymentMethods = const [],
     this.tickets = const [],
     this.invite,
-    this.trafficLogs = const [],
+    this.vpnUsage,
+    this.vpnUsageError,
+    this.vpnUsageByNode,
+    this.vpnUsageByNodeError,
     this.appConfig,
     this.bootstrap,
     this.announcements = const [],
@@ -48,7 +54,10 @@ class XboardState {
   final List<XboardPaymentMethod> paymentMethods;
   final List<XboardTicket> tickets;
   final XboardInviteInfo? invite;
-  final List<XboardTrafficLog> trafficLogs;
+  final XboardVpnUsage? vpnUsage;
+  final String? vpnUsageError;
+  final XboardVpnUsageByNode? vpnUsageByNode;
+  final String? vpnUsageByNodeError;
   final XboardAppConfig? appConfig;
   final XboardBootstrap? bootstrap;
   final List<XboardAnnouncement> announcements;
@@ -74,7 +83,12 @@ class XboardState {
     List<XboardPaymentMethod>? paymentMethods,
     List<XboardTicket>? tickets,
     XboardInviteInfo? invite,
-    List<XboardTrafficLog>? trafficLogs,
+    XboardVpnUsage? vpnUsage,
+    String? vpnUsageError,
+    bool clearVpnUsageError = false,
+    XboardVpnUsageByNode? vpnUsageByNode,
+    String? vpnUsageByNodeError,
+    bool clearVpnUsageByNodeError = false,
     XboardAppConfig? appConfig,
     XboardBootstrap? bootstrap,
     List<XboardAnnouncement>? announcements,
@@ -102,7 +116,14 @@ class XboardState {
       paymentMethods: paymentMethods ?? this.paymentMethods,
       tickets: tickets ?? this.tickets,
       invite: invite ?? this.invite,
-      trafficLogs: trafficLogs ?? this.trafficLogs,
+      vpnUsage: vpnUsage ?? this.vpnUsage,
+      vpnUsageError: clearVpnUsageError
+          ? null
+          : (vpnUsageError ?? this.vpnUsageError),
+      vpnUsageByNode: vpnUsageByNode ?? this.vpnUsageByNode,
+      vpnUsageByNodeError: clearVpnUsageByNodeError
+          ? null
+          : (vpnUsageByNodeError ?? this.vpnUsageByNodeError),
       appConfig: appConfig ?? this.appConfig,
       bootstrap: bootstrap ?? this.bootstrap,
       announcements: announcements ?? this.announcements,
@@ -281,9 +302,35 @@ class Xboard extends _$Xboard {
     state = state.copyWith(invite: invite);
   }
 
-  Future<void> refreshTrafficLogs() async {
-    final logs = await _guarded(() => _api().trafficLog());
-    state = state.copyWith(trafficLogs: logs);
+  /// Loads own VPN usage. A failure is kept as a plain reason string
+  /// for the account page instead of failing the whole account sync.
+  Future<void> refreshVpnUsage() async {
+    try {
+      final usage = await _guarded(() => _api().vpnUsage());
+      state = state.copyWith(vpnUsage: usage, clearVpnUsageError: true);
+    } catch (error) {
+      state = state.copyWith(vpnUsageError: _vpnUsageErrorText(error));
+    }
+    await refreshVpnUsageByNode();
+  }
+
+  /// Loads the per-node split; fails independently of the totals above.
+  Future<void> refreshVpnUsageByNode() async {
+    try {
+      final byNode = await _guarded(() => _api().vpnUsageByNode());
+      state = state.copyWith(
+        vpnUsageByNode: byNode,
+        clearVpnUsageByNodeError: true,
+      );
+    } catch (error) {
+      state = state.copyWith(vpnUsageByNodeError: _vpnUsageErrorText(error));
+    }
+  }
+
+  String _vpnUsageErrorText(Object error) {
+    if (error is XboardException) return error.message;
+    return networkErrorMessage(error, currentAppLocalizations) ??
+        error.toString();
   }
 
   Future<void> refreshAppConfig() async {
@@ -345,6 +392,7 @@ class Xboard extends _$Xboard {
       await refreshDevices();
       await refreshAiOverview().catchError((Object _) {});
       await refreshBalance().catchError((Object _) {});
+      await refreshVpnUsage();
       state = state.copyWith(clearSyncError: true, lastSyncAt: DateTime.now());
       final subscribe = state.subscribe;
       final health = subscriptionHealth(
@@ -590,18 +638,73 @@ class Xboard extends _$Xboard {
 
   /// Imports or updates the URL profile for the panel subscription in
   /// place, so repeat syncs never duplicate the profile or navigate away.
-  Future<void> importSubscription() async {
+  Future<Profile?> importSubscription() async {
     final subscribe = state.subscribe;
     if (subscribe == null || subscribe.subscribeUrl.isEmpty) {
       throw const XboardException('No subscription to import');
     }
-    await retrying(
+    return retrying(
       () => ref
           .read(profilesActionProvider.notifier)
           .upsertProfileFromLink(
             subscribe.subscribeUrl,
             label: subscribe.plan?.name,
+            makeCurrent: true,
           ),
+    );
+  }
+
+  /// Forces a full config sync and reports what actually landed.
+  Future<({int nodes, int groups, DateTime syncedAt, bool applied})>
+  syncConfigNow() async {
+    await syncAccount();
+    final l10n = currentAppLocalizations;
+    final health = subscriptionHealth(
+      authed: state.authed,
+      subscribe: state.subscribe,
+      bootstrap: state.bootstrap,
+      deviceCount: state.devices.isEmpty ? null : state.devices.length,
+      syncFailed: state.syncError != null,
+    );
+    if (health != SubscriptionHealth.ok) {
+      throw XboardException(switch (health) {
+        SubscriptionHealth.expired => l10n.subscriptionExpired,
+        SubscriptionHealth.trafficExhausted =>
+          l10n.subscriptionTrafficExhausted,
+        SubscriptionHealth.deviceLimitReached => l10n.subscriptionDeviceLimit,
+        SubscriptionHealth.noPlan => l10n.accountSummaryNoPlan,
+        SubscriptionHealth.syncFailed => l10n.syncFailedRetry,
+        SubscriptionHealth.ok ||
+        SubscriptionHealth.signedOut => l10n.syncFailedRetry,
+      });
+    }
+    final subscribeUrl = state.subscribe?.subscribeUrl ?? '';
+    final profile = ref
+        .read(profilesProvider)
+        .firstWhereOrNull(
+          (item) =>
+              item.type == ProfileType.url &&
+              sameSubscribeUrl(item.url, subscribeUrl),
+        );
+    if (profile == null) {
+      throw const XboardException('No subscription profile');
+    }
+    await ref.read(profilesActionProvider.notifier).updateProfile(profile);
+    var nodes = state.servers.length;
+    var groups = 0;
+    try {
+      final file = await profile.file;
+      final counts = configCountsOf(
+        loadPlainYaml(await file.readAsString()) as Map? ?? const {},
+      );
+      nodes = counts.proxies;
+      groups = counts.groups;
+    } catch (_) {}
+    return (
+      nodes: nodes,
+      groups: groups,
+      syncedAt: DateTime.now(),
+      applied: ref.read(currentProfileIdProvider) == profile.id,
     );
   }
 }

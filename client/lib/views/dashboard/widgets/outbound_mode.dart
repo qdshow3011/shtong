@@ -69,9 +69,16 @@ Future<void> _importSubscription(BuildContext context, WidgetRef ref) async {
   final l10n = context.appLocalizations;
   await globalState.safeRun(
     () async {
-      final notifier = ref.read(xboardProvider.notifier);
-      await notifier.syncAccount();
-      dialogs.showBanner(currentAppLocalizations.xboardImported);
+      final summary = await ref.read(xboardProvider.notifier).syncConfigNow();
+      dialogs.showBanner(
+        summary.applied
+            ? l10n.configSyncDone(
+                summary.syncedAt.show,
+                summary.nodes,
+                summary.groups,
+              )
+            : l10n.configSyncOtherProfile,
+      );
     },
     silence: false,
     title: l10n.quickImportOrUpdate,

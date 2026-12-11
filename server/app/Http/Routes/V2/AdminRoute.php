@@ -13,6 +13,7 @@ use App\Http\Controllers\V2\Admin\Server\UpstreamSubscriptionController;
 use App\Http\Controllers\V2\Admin\OrderController;
 use App\Http\Controllers\V2\Admin\UserController;
 use App\Http\Controllers\V2\Admin\StatController;
+use App\Http\Controllers\V2\Admin\VpnUsageController;
 use App\Http\Controllers\V2\Admin\NoticeController;
 use App\Http\Controllers\V2\Admin\TicketController;
 use App\Http\Controllers\V2\Admin\CouponController;
@@ -52,6 +53,8 @@ class AdminRoute
             ], function ($router) {
                 $router->get('/list', [LatencyController::class, 'list']);
                 $router->post('/restore', [LatencyController::class, 'restore']);
+                $router->post('/test', [LatencyController::class, 'test']);
+                $router->get('/history', [LatencyController::class, 'history']);
             });
 
             // AI 大模型
@@ -198,6 +201,13 @@ class AdminRoute
                 $router->get('/getRanking', [StatController::class, 'getRanking']);
                 $router->get('/getStatRecord', [StatController::class, 'getStatRecord']);
                 $router->get('/getTrafficRank', [StatController::class, 'getTrafficRank']);
+                // VPN 用量统计（管理后台“用量统计”页；与 AI 用量无关；单独
+                // 控制器，不走 StatController——后者构造器直连 Redis）
+                $router->get('/vpnUsageOverview', [VpnUsageController::class, 'vpnUsageOverview']);
+                $router->get('/vpnUsageNodes', [VpnUsageController::class, 'vpnUsageNodes']);
+                $router->get('/vpnUsageUsers', [VpnUsageController::class, 'vpnUsageUsers']);
+                $router->get('/vpnUsageDaily', [VpnUsageController::class, 'vpnUsageDaily']);
+                $router->get('/vpnUsageExport', [VpnUsageController::class, 'vpnUsageExport']);
             });
 
             // Notice

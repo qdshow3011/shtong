@@ -4077,6 +4077,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String get xboardTrafficLog => '流量记录';
 
   @override
+  String get xboardVpnUsage => '用量统计';
+
+  @override
+  String get xboardVpnUsageCycle => '本周期已用';
+
+  @override
+  String get xboardVpnUsageDaily => '近30日按天用量';
+
+  @override
+  String get xboardVpnUsageLoadFailed => '用量统计加载失败';
+
+  @override
+  String get xboardVpnUsageMonth => '本月已用';
+
+  @override
+  String get xboardVpnUsageByNode => '按节点（近30日）';
+
+  @override
+  String get xboardVpnUsageNoNodeData => '暂无节点上报数据';
+
+  @override
+  String get xboardVpnUsageRemaining => '剩余流量';
+
+  @override
+  String get xboardVpnUsageToday => '今日已用';
+
+  @override
+  String get xboardVpnUsageUnlimited => '不限量';
+
+  @override
   String get xboardDeviceLimit => '设备数限制';
 
   @override
@@ -4586,6 +4616,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncFailedRetry => '同步失败，请检查网络后重试。';
+
+  @override
+  String configSyncDone(String time, int nodes, int groups) {
+    return '已同步 $time：$nodes 个节点、$groups 个策略组';
+  }
+
+  @override
+  String get configSyncOtherProfile => '订阅已更新，但当前使用的是其他配置，请在配置页切换为面板订阅';
 
   @override
   String get syncingAccount => '正在同步账号与订阅…';

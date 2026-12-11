@@ -7608,6 +7608,66 @@ abstract class AppLocalizations {
   /// **'Traffic log'**
   String get xboardTrafficLog;
 
+  /// No description provided for @xboardVpnUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN usage'**
+  String get xboardVpnUsage;
+
+  /// No description provided for @xboardVpnUsageCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Used this cycle'**
+  String get xboardVpnUsageCycle;
+
+  /// No description provided for @xboardVpnUsageDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily usage, last 30 days'**
+  String get xboardVpnUsageDaily;
+
+  /// No description provided for @xboardVpnUsageLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load usage stats'**
+  String get xboardVpnUsageLoadFailed;
+
+  /// No description provided for @xboardVpnUsageMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Used this month'**
+  String get xboardVpnUsageMonth;
+
+  /// No description provided for @xboardVpnUsageByNode.
+  ///
+  /// In en, this message translates to:
+  /// **'By node, last 30 days'**
+  String get xboardVpnUsageByNode;
+
+  /// No description provided for @xboardVpnUsageNoNodeData.
+  ///
+  /// In en, this message translates to:
+  /// **'No node reported usage yet'**
+  String get xboardVpnUsageNoNodeData;
+
+  /// No description provided for @xboardVpnUsageRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining'**
+  String get xboardVpnUsageRemaining;
+
+  /// No description provided for @xboardVpnUsageToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Used today'**
+  String get xboardVpnUsageToday;
+
+  /// No description provided for @xboardVpnUsageUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get xboardVpnUsageUnlimited;
+
   /// No description provided for @xboardDeviceLimit.
   ///
   /// In en, this message translates to:
@@ -8597,6 +8657,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sync failed. Check your network and retry.'**
   String get syncFailedRetry;
+
+  /// No description provided for @configSyncDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced at {time}: {nodes} nodes, {groups} proxy groups'**
+  String configSyncDone(String time, int nodes, int groups);
+
+  /// No description provided for @configSyncOtherProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription updated, but another profile is in use. Switch to the panel subscription on the profiles page.'**
+  String get configSyncOtherProfile;
 
   /// No description provided for @syncingAccount.
   ///

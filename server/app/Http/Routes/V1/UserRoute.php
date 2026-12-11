@@ -8,6 +8,7 @@ use App\Http\Controllers\V1\User\GiftCardController;
 use App\Http\Controllers\V1\User\InviteController;
 use App\Http\Controllers\V1\User\KnowledgeController;
 use App\Http\Controllers\V1\User\LatencyController;
+use App\Http\Controllers\V1\User\TrafficReportController;
 use App\Http\Controllers\V1\User\NoticeController;
 use App\Http\Controllers\V1\User\OrderController;
 use App\Http\Controllers\V1\User\PlanController;
@@ -73,6 +74,9 @@ class UserRoute
             $router->get('/server/fetch', [ServerController::class, 'fetch']);
             $router->post('/servers/report-latency', [LatencyController::class, 'report'])
                 ->middleware('throttle:30,1');
+            // 客户端流量上报（用户×节点×日累计值；与延迟上报同一鉴权与节流）
+            $router->post('/servers/report-traffic', [TrafficReportController::class, 'report'])
+                ->middleware('throttle:30,1');
             // Client bootstrap / devices / subscription reset
             $router->get('/client/bootstrap', [ClientController::class, 'bootstrap'])
                 ->middleware('throttle:60,1');
@@ -102,6 +106,10 @@ class UserRoute
             $router->get('/knowledge/getCategory', [KnowledgeController::class, 'getCategory']);
             // Stat
             $router->get('/stat/getTrafficLog', [StatController::class, 'getTrafficLog']);
+            // VPN 用量统计（个人中心“我的流量”页；只返回登录用户自己的数据）
+            $router->get('/stat/vpnUsage', [StatController::class, 'vpnUsage']);
+            // 本人按节点用量（客户端上报口径；旧版客户端未上报的节点 has_data=false）
+            $router->get('/stat/vpnUsageByNode', [StatController::class, 'vpnUsageByNode']);
             // AI 大模型
             $router->get('/ai/overview', [AiController::class, 'overview']);
             $router->post('/ai/keys', [AiController::class, 'createKey']);

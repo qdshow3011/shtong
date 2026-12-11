@@ -6,6 +6,13 @@ class CommonAction extends _$CommonAction {
   bool _isUpdatingTraffic = false;
   CancelToken? _updateCancelToken;
 
+  /// Per-node traffic reported to the panel; totals survive restarts.
+  final _trafficAccumulator = TrafficAccumulator();
+  var _trafficLoaded = false;
+  var _trafficFlushing = false;
+  DateTime? _trafficLastSnapshot;
+  DateTime? _trafficLastFlush;
+
   @override
   void build() {}
 
@@ -73,9 +80,129 @@ class CommonAction extends _$CommonAction {
       if (totalTraffic != null) {
         ref.read(totalTrafficProvider.notifier).value = totalTraffic;
       }
+      unawaited(_trafficTick());
     } finally {
       _isUpdatingTraffic = false;
     }
+  }
+
+  /// One report step on the runtime ticker: snapshot every 30s at most,
+  /// send every 5 minutes at most; silent unless the panel applies.
+  Future<void> _trafficTick() async {
+    final now = DateTime.now();
+    final lastSnapshot = _trafficLastSnapshot;
+    if (lastSnapshot != null &&
+        now.difference(lastSnapshot) < const Duration(seconds: 30)) {
+      return;
+    }
+    await _trafficSnapshot(now);
+    final lastFlush = _trafficLastFlush;
+    if (lastFlush != null &&
+        now.difference(lastFlush) < const Duration(minutes: 5)) {
+      return;
+    }
+    await _trafficFlush();
+  }
+
+  /// Sends the accumulated totals now; used when the VPN stops.
+  Future<void> flushTrafficReport() async {
+    await _trafficSnapshot(DateTime.now());
+    await _trafficFlush();
+  }
+
+  /// Folds the Core's open connections into the persisted accumulator.
+  Future<void> _trafficSnapshot(DateTime now) async {
+    _trafficLastSnapshot = now;
+    try {
+      await _trafficLoad();
+      final connections = await _core.getConnectionsWith(
+        (connections) => connections,
+      );
+      _trafficAccumulator.observe(connections, now);
+      _trafficAccumulator.prune(now);
+      await Preferences().saveXboardTrafficTotals(_trafficAccumulator.encode());
+    } catch (error) {
+      commonPrint.log(
+        'Traffic report snapshot failed: $error',
+        logLevel: coreFailureLogLevel(error),
+      );
+    }
+  }
+
+  Future<void> _trafficLoad() async {
+    if (_trafficLoaded) return;
+    _trafficLoaded = true;
+    final saved = await Preferences().getXboardTrafficTotals();
+    if (saved == null || saved.isEmpty) return;
+    try {
+      _trafficAccumulator.merge(TrafficAccumulator.decode(saved));
+    } catch (error) {
+      commonPrint.log(
+        'Traffic report totals unreadable, starting fresh: $error',
+        logLevel: coreFailureLogLevel(error),
+      );
+    }
+  }
+
+  Future<void> _trafficFlush() async {
+    if (_trafficFlushing || _trafficAccumulator.isEmpty) return;
+    _trafficFlushing = true;
+    try {
+      await _trafficLoad();
+      final panel = await _resolveTrafficPanel();
+      if (panel == null) return;
+      final client = ref.read(latencyReportClientFactoryProvider)(
+        baseUrl: panel.baseUrl,
+        authData: panel.authData,
+      );
+      final servers = await client.serverFetch();
+      final entries = mapTrafficReports(
+        accumulator: _trafficAccumulator,
+        servers: servers.nodes,
+      );
+      _trafficLastFlush = DateTime.now();
+      if (entries.isEmpty) return;
+      await client.reportTraffic(deviceKey: panel.deviceKey, entries: entries);
+    } catch (error) {
+      commonPrint.log(
+        'Traffic report failed: $error',
+        logLevel: coreFailureLogLevel(error),
+      );
+    } finally {
+      _trafficFlushing = false;
+    }
+  }
+
+  /// Same guards as the latency report: a URL profile carrying the token.
+  Future<({String baseUrl, String? authData, String token, String deviceKey})?>
+  _resolveTrafficPanel() async {
+    final profile = ref.read(currentProfileProvider);
+    final url = profile?.url ?? '';
+    if (profile?.type != ProfileType.url || url.isEmpty) return null;
+    final preferences = Preferences();
+    final token = await preferences.getXboardSubscribeToken();
+    final authData = await preferences.getXboardAuthData();
+    if (token == null ||
+        token.isEmpty ||
+        authData == null ||
+        authData.isEmpty) {
+      return null;
+    }
+    if (!url.contains(token)) return null;
+    final baseUrl = await preferences.getXboardBaseUrl();
+    var deviceKey = await preferences.getXboardDeviceId();
+    if (deviceKey == null || deviceKey.isEmpty) {
+      deviceKey = uuidV4;
+      await preferences.saveXboardDeviceId(deviceKey);
+    }
+    return (
+      baseUrl: baseUrl == null || baseUrl.isEmpty
+          ? defaultPanelBaseUrl
+          : baseUrl,
+      authData: authData,
+      token: token,
+      deviceKey: deviceKey,
+    );
   }
 
   Future<Traffic?> _readTraffic(Future<Traffic> Function() request) async {

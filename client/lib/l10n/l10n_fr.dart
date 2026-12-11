@@ -4379,6 +4379,36 @@ class AppLocalizationsFr extends AppLocalizations {
   String get xboardTrafficLog => 'Traffic log';
 
   @override
+  String get xboardVpnUsage => 'VPN usage';
+
+  @override
+  String get xboardVpnUsageCycle => 'Used this cycle';
+
+  @override
+  String get xboardVpnUsageDaily => 'Daily usage, last 30 days';
+
+  @override
+  String get xboardVpnUsageLoadFailed => 'Failed to load usage stats';
+
+  @override
+  String get xboardVpnUsageMonth => 'Used this month';
+
+  @override
+  String get xboardVpnUsageByNode => 'By node, last 30 days';
+
+  @override
+  String get xboardVpnUsageNoNodeData => 'No node reported usage yet';
+
+  @override
+  String get xboardVpnUsageRemaining => 'Remaining';
+
+  @override
+  String get xboardVpnUsageToday => 'Used today';
+
+  @override
+  String get xboardVpnUsageUnlimited => 'Unlimited';
+
+  @override
   String get xboardDeviceLimit => 'Device limit';
 
   @override
@@ -4910,6 +4940,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncFailedRetry => 'Sync failed. Check your network and retry.';
+
+  @override
+  String configSyncDone(String time, int nodes, int groups) {
+    return 'Synced at $time: $nodes nodes, $groups proxy groups';
+  }
+
+  @override
+  String get configSyncOtherProfile =>
+      'Subscription updated, but another profile is in use. Switch to the panel subscription on the profiles page.';
 
   @override
   String get syncingAccount => 'Syncing account and subscription…';

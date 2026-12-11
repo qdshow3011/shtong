@@ -26,6 +26,7 @@ class ManageController extends Controller
             $row = $latency->get($item['id']);
             $item['latency_delay_ms'] = $row?->delay_ms;
             $item['latency_status'] = $row ? $row->status : 'never';
+            $item['latency_source'] = $row?->source;
             $item['latency_tested_at'] = $row?->tested_at;
             $item['latency_consecutive_failures'] = (int) ($row?->consecutive_failures ?? 0);
             $item['latency_auto_removed_at'] = $row?->auto_removed_at;

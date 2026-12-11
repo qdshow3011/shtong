@@ -23,6 +23,61 @@ bool sameSubscribeUrl(String a, String b) {
   return tokenA != null && tokenA == token(uriB);
 }
 
+bool sameHost(String a, String b) {
+  final hostA = Uri.tryParse(a)?.host;
+  final hostB = Uri.tryParse(b)?.host;
+  return hostA != null && hostA.isNotEmpty && hostA == hostB;
+}
+
+/// Whether a fresh panel subscription may replace the current profile.
+bool shouldAdoptSubscriptionProfile({
+  required Profile? current,
+  required String subscribeUrl,
+}) {
+  if (current == null) return true;
+  if (current.type != ProfileType.url) return false;
+  return sameHost(current.url, subscribeUrl);
+}
+
+/// Proxy-group names in a downloaded subscription document.
+Set<String> proxyGroupNamesOf(Object? yaml) {
+  if (yaml is! Map) return const {};
+  final groups = yaml['proxy-groups'];
+  if (groups is! List) return const {};
+  return {
+    for (final group in groups)
+      if (group is Map && group['name'] is String) group['name'] as String,
+  };
+}
+
+/// Drops selections for groups the new subscription no longer carries.
+({Map<String, String> selectedMap, String? currentGroupName})
+pruneStaleSelections({
+  required Map<String, String> selectedMap,
+  required String? currentGroupName,
+  required Set<String> groupNames,
+}) {
+  return (
+    selectedMap: {
+      for (final entry in selectedMap.entries)
+        if (groupNames.contains(entry.key)) entry.key: entry.value,
+    },
+    currentGroupName:
+        currentGroupName != null && groupNames.contains(currentGroupName)
+        ? currentGroupName
+        : null,
+  );
+}
+
+Future<Set<String>?> _downloadedGroupNames(Profile profile) async {
+  try {
+    final file = await profile.file;
+    return proxyGroupNamesOf(loadPlainYaml(await file.readAsString()));
+  } catch (_) {
+    return null;
+  }
+}
+
 @Riverpod(keepAlive: true)
 class ProfilesAction extends _$ProfilesAction {
   CoreController get _core => ref.read(coreHandlerProvider);
@@ -194,10 +249,23 @@ class ProfilesAction extends _$ProfilesAction {
         await clearEffect(profile.id);
         return;
       }
+      final groupNames = await _downloadedGroupNames(updated);
+      final pruned = groupNames == null
+          ? (
+              selectedMap: latest.selectedMap,
+              currentGroupName: latest.currentGroupName,
+            )
+          : pruneStaleSelections(
+              selectedMap: latest.selectedMap,
+              currentGroupName: latest.currentGroupName,
+              groupNames: groupNames,
+            );
       final newProfile = latest.copyWith(
         label: latest.label.takeFirstValid([updated.label]),
         subscriptionInfo: updated.subscriptionInfo,
         lastUpdateDate: updated.lastUpdateDate,
+        selectedMap: pruned.selectedMap,
+        currentGroupName: pruned.currentGroupName,
       );
       ref.read(profilesProvider.notifier).put(newProfile);
       if (profile.id == ref.read(currentProfileIdProvider)) {
@@ -421,6 +489,7 @@ class ProfilesAction extends _$ProfilesAction {
     String link, {
     String? label,
     String? previousLink,
+    bool makeCurrent = false,
   }) async {
     final existing = ref
         .read(profilesProvider)
@@ -450,6 +519,22 @@ class ProfilesAction extends _$ProfilesAction {
       _download,
     );
     putProfile(profile);
+    if (makeCurrent) {
+      final currentId = ref.read(currentProfileIdProvider);
+      final current = currentId == null
+          ? null
+          : ref.read(profilesProvider).getProfile(currentId);
+      if (profile.id != currentId &&
+          shouldAdoptSubscriptionProfile(
+            current: current,
+            subscribeUrl: link,
+          )) {
+        ref.read(currentProfileIdProvider.notifier).value = profile.id;
+        ref
+            .read(setupActionProvider.notifier)
+            .applyProfileDebounce(force: true, silence: true);
+      }
+    }
     return profile;
   }
 

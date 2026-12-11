@@ -13,6 +13,9 @@
   .shtong-mg-lat-bar label { font-size: 13px; font-weight: 600; }
   .shtong-mg-lat-bar select { border: 1px solid hsl(var(--input, 214.3 31.8% 91.4%)); border-radius: var(--radius, 0.5rem); padding: 7px 10px; font: inherit; font-size: 14px; background: hsl(var(--background, 0 0% 100%)); color: inherit; }
   .shtong-mg-lat-bar .muted { color: hsl(var(--muted-foreground, 215.4 16.3% 46.9%)); font-size: 13px; }
+  .shtong-mg-lat-testbtn { border: 1px solid hsl(var(--input, 214.3 31.8% 91.4%)); border-radius: var(--radius, 0.5rem); background: hsl(var(--background, 0 0% 100%)); color: inherit; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; margin-left: 6px; white-space: nowrap; }
+  .shtong-mg-lat-testbtn:disabled { opacity: .5; cursor: default; }
+  .shtong-mg-lat-msg { color: hsl(var(--muted-foreground, 215.4 16.3% 46.9%)); font-size: 13px; }
 </style>
 <script>
   (function () {
@@ -24,13 +27,105 @@
     var fetching = false;
 
     function securePath() { return (window.settings && window.settings.secure_path) || ''; }
-    function token() { return localStorage.getItem('XBOARD_ACCESS_TOKEN') || sessionStorage.getItem('XBOARD_ACCESS_TOKEN') || ''; }
+    function token() {
+      // 根因（2026-12-11 节点测试 403）：管理端 SPA 登录后 token 存在
+      // localStorage，键是 pinia 持久化前缀 + 键名全大写化后的
+      // XBOARD_ACCESS_TOKEN，但值是 JSON {"value":"Bearer <hash>",...}。
+      // 旧写法把整串 JSON 当 Authorization 发，Sanctum 认不出 → 每次
+      // 403 {"message":"Unauthorized"}。这里轮询全部可能键名与两种
+      // storage，解析出 .value 并保证带 "Bearer " 前缀；过期条目跳过；
+      // 兼容明文 token（与 AI/余额/订单脚本同一逻辑）。
+      var keys = ['Xboard_access_token', 'XBOARD_ACCESS_TOKEN', 'xboard_access_token', 'access_token'];
+      var stores = [sessionStorage, localStorage];
+      for (var i = 0; i < stores.length; i++) {
+        for (var j = 0; j < keys.length; j++) {
+          try {
+            var raw = stores[i].getItem(keys[j]);
+            if (!raw) continue;
+            try {
+              var parsed = JSON.parse(raw);
+              if (parsed && parsed.expire) {
+                var exp = Number(parsed.expire);
+                if (exp) { if (exp < 1e12) exp *= 1000; if (exp <= Date.now()) continue; }
+              }
+              var value = parsed && (parsed.value || parsed.auth_data || parsed.token);
+              if (value) return withBearer(value);
+              if (typeof parsed === 'string' && parsed) return withBearer(parsed);
+            } catch (e) {
+              return withBearer(raw);
+            }
+          } catch (e) {}
+        }
+      }
+      return '';
+    }
+    function withBearer(val) {
+      val = (val || '').trim();
+      if (val && val.indexOf('Bearer ') !== 0) val = 'Bearer ' + val;
+      return val;
+    }
     function isManagePage() {
       var h = window.location.hash || '';
       return h === MANAGE_HASH || h.indexOf(MANAGE_HASH + '?') === 0;
     }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>\"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]; }); }
     function statusLabel(s) { return { ok: '正常', timeout: '超时', failed: '失败', never: '未测试' }[s] || s; }
+    function sourceLabel(s) { return { manual: '手动测试', client: '客户端上报' }[s] || '-'; }
+    var testingIds = {};
+
+    function showMessage(text) {
+      var el = document.getElementById('shtong-mg-lat-message');
+      if (el) el.textContent = text;
+    }
+
+    // 单个节点手动测试：服务端 TCP 建连 + TLS 握手（按协议），10 秒上限。
+    // 测试中按钮置灰防重复点；结果落库后即时刷新本行延迟/状态/最后测试。
+    function testNode(id, btn) {
+      if (testingIds[id]) return;
+      testingIds[id] = true;
+      btn.disabled = true;
+      btn.textContent = '测试中…';
+      showMessage('正在测试节点 ' + id + '（服务端连通性测试，10 秒内出结果）…');
+      var httpStatus = 0;
+      fetch('/api/v2/' + securePath() + '/server/latency/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': token() },
+        body: JSON.stringify({ server_id: id })
+      })
+        .then(function (r) { httpStatus = r.status; return r.json().catch(function () { return {}; }); })
+        .then(function (r) {
+          if (r && r.status === 'success' && r.data) {
+            var d = r.data;
+            var outcome = d.status === 'ok'
+              ? '正常（' + d.delay_ms + ' ms）'
+              : ({ timeout: '超时', failed: '失败' }[d.status] || d.status);
+            showMessage('节点 ' + id + ' 测试完成：' + outcome + ' · ' + (d.detail || ''));
+            dataLoadedAt = 0;
+            fetchData();
+          } else if (httpStatus === 401 || httpStatus === 403) {
+            showMessage('登录已过期，请重新登录管理后台后再测试（HTTP ' + httpStatus + '）');
+          } else {
+            showMessage('节点 ' + id + ' 测试失败：' + ((r && r.message) || '未知错误'));
+          }
+        })
+        .catch(function () { showMessage('节点 ' + id + ' 测试失败：网络错误，请重试'); })
+        .finally(function () {
+          delete testingIds[id];
+          btn.disabled = false;
+          btn.textContent = '测试';
+        });
+    }
+
+    function ensureTestButton(tr, id) {
+      var opsTd = tr.querySelector('td:last-child');
+      if (!opsTd || opsTd.querySelector('[data-shtong-test-btn]')) return;
+      var btn = document.createElement('button');
+      btn.setAttribute('data-shtong-test-btn', '1');
+      btn.className = 'shtong-mg-lat-testbtn';
+      btn.textContent = '测试';
+      btn.addEventListener('click', function () { testNode(id, btn); });
+      opsTd.appendChild(btn);
+    }
     function rowStatus(d) {
       if (d && d.auto_removed_at) return 'auto_removed';
       return (d && d.status) || 'never';
@@ -49,6 +144,7 @@
             map[s.id] = {
               delay_ms: s.latency_delay_ms == null ? null : s.latency_delay_ms,
               status: s.latency_status || 'never',
+              source: s.latency_source || null,
               tested_at: s.latency_tested_at || null,
               consecutive_failures: s.latency_consecutive_failures || 0,
               auto_removed_at: s.latency_auto_removed_at || null
@@ -92,6 +188,7 @@
       var d = dataById[id];
       setCell(tr, 'delay_ms', d && d.delay_ms != null ? esc(d.delay_ms) + ' ms' : '-');
       setCell(tr, 'status', statusBadge(d));
+      setCell(tr, 'source', esc(sourceLabel(d && d.source)));
       setCell(tr, 'tested_at', d && d.tested_at ? esc(fmtTime(d.tested_at)) : '-');
       setCell(tr, 'consecutive_failures', d ? esc(d.consecutive_failures || 0) : '0');
       tr.setAttribute('data-shtong-lat-status', rowStatus(d));
@@ -109,7 +206,7 @@
         return;
       }
       var refTh = theadTr.querySelector('th:last-child');
-      ['延迟', '状态', '最后测试', '连续失败'].forEach(function (label) {
+      ['延迟', '状态', '来源', '最后测试', '连续失败'].forEach(function (label) {
         var th = document.createElement('th');
         th.setAttribute('data-shtong-lat', '1');
         th.className = 'shtong-mg-lat-th';
@@ -121,7 +218,11 @@
 
     function augmentRows(table) {
       table.querySelectorAll('tbody tr').forEach(function (tr) {
-        if (tr.hasAttribute('data-shtong-lat')) { updateRow(tr); return; }
+        if (tr.hasAttribute('data-shtong-lat')) {
+          updateRow(tr);
+          ensureTestButton(tr, Number(tr.getAttribute('data-shtong-lat-id')));
+          return;
+        }
         var cells = tr.querySelectorAll('td');
         if (cells.length < 10) return;
         var id = parseInt((cells[1].textContent || '').trim(), 10);
@@ -129,13 +230,14 @@
         tr.setAttribute('data-shtong-lat', '1');
         tr.setAttribute('data-shtong-lat-id', String(id));
         var refTd = tr.querySelector('td:last-child');
-        ['delay_ms', 'status', 'tested_at', 'consecutive_failures'].forEach(function (field) {
+        ['delay_ms', 'status', 'source', 'tested_at', 'consecutive_failures'].forEach(function (field) {
           var td = document.createElement('td');
           td.setAttribute('data-shtong-lat-col', field);
           td.className = 'shtong-mg-lat-td';
           tr.insertBefore(td, refTd);
         });
         updateRow(tr);
+        ensureTestButton(tr, id);
       });
       applyFilter();
     }
@@ -178,7 +280,8 @@
         + '<option value="never">未测试</option>'
         + '<option value="auto_removed">已自动摘组</option>'
         + '</select>'
-        + '<span class="muted" id="shtong-mg-lat-summary"></span>';
+        + '<span class="muted" id="shtong-mg-lat-summary"></span>'
+        + '<span class="shtong-mg-lat-msg" id="shtong-mg-lat-message"></span>';
       bar.querySelector('[data-role="status-filter"]').value = currentFilter;
       bar.querySelector('[data-role="status-filter"]').addEventListener('change', function (e) {
         currentFilter = e.target.value;

@@ -146,6 +146,18 @@ class Preferences {
     await preferences?.setString('xboardDeviceId', deviceId);
   }
 
+  /// Cumulative per-node, per-day traffic totals, as encoded by
+  /// [TrafficAccumulator]. Bytes only, no credentials.
+  Future<String?> getXboardTrafficTotals() async {
+    final preferences = await _store.value;
+    return preferences?.getString('xboardTrafficTotals');
+  }
+
+  Future<void> saveXboardTrafficTotals(String encoded) async {
+    final preferences = await _store.value;
+    await preferences?.setString('xboardTrafficTotals', encoded);
+  }
+
   Future<void> clearXboardAuth() async {
     final preferences = await _store.value;
     await preferences?.remove('xboardEmail');

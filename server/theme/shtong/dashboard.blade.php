@@ -44,6 +44,7 @@
   var PAGES={
     recharge:{label:'我的充值',path:'/recharge'},
     balance:{label:'我的余额',path:'/balance'},
+    traffic:{label:'我的流量',path:'/traffic-usage'},
     plan:{label:'购买订阅',path:'/plan'},
     'ai-overview':{label:'AI总览',path:'/ai'},
     'ai-models':{label:'模型选择',path:'/ai/models'},
@@ -61,9 +62,31 @@
     }
     return null;
   }
+  // 注入页的规范地址：/dashboard#/ai、/dashboard#/recharge……
+  // （原生 SPA 是 hash 路由，子路由都在 /dashboard#/xxx 下；裸路径 /ai、
+  // /recharge 等只是旧兼容写法，打开后同样归一到 hash 形态。）
+  function pageUrl(page){ return '/dashboard#'+PAGES[page].path; }
+  // 从 hash 解析注入页：#/ai/models、#/recharge?trade_status=... 都要认
+  // （hash 的 ? 之后是回跳参数，先剥掉再匹配）
+  function matchPageFromHash(hash){
+    var h=(hash||'').replace(/^#/,'').split('?')[0];
+    var keys=Object.keys(PAGES).sort(function(a,b){return PAGES[b].path.length-PAGES[a].path.length;});
+    for(var i=0;i<keys.length;i++){
+      var k=keys[i],path=PAGES[k].path;
+      if(h===path||h.indexOf(path+'/')===0)return k;
+    }
+    return null;
+  }
+  // 当前地址对应的注入页：hash 优先（/dashboard#/ai），其次旧裸路径（/ai）
+  function currentPage(){
+    var hp=matchPageFromHash(window.location.hash);
+    if(hp)return hp;
+    return matchPage(window.location.pathname);
+  }
   var ICONS={
     recharge:'<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
     balance:'<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5A6 6 0 1 1 9 15"/><path d="M9 6.5v5M7.2 8h3.6"/></svg>',
+    traffic:'<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/></svg>',
   };
   var activePage=null, pendingPage=null, container=null, pollTimer=null;
   // ---- 统一到账同步（我的充值 / 我的余额 / 商店 / AI总览共用同一套逻辑，不再各页各写一套） ----
@@ -122,10 +145,16 @@
     tick();
   }
   function stopArrivalPoll(){ if(pollTimer){clearInterval(pollTimer);pollTimer=null;} }
-  // 付款回跳参数（KEpay 回跳带 trade_status/out_trade_no）：落地即确认到账并明确提示
+  // 付款回跳参数（KEpay 回跳带 trade_status/out_trade_no）：落地即确认到账并明确提示。
+  // 回跳地址是 /dashboard#/recharge?... 形态时参数在 hash 里，location.search 为空，
+  // 故 search 与 hash 查询串都要解析（先解析 search，取不到再解析 hash 的 ? 之后部分）。
   var returnInfo=null;
   try{
     var qs=new URLSearchParams(window.location.search);
+    if(!qs.get('trade_status')&&!qs.get('out_trade_no')){
+      var hq=(window.location.hash||'').split('?')[1]||'';
+      if(hq)qs=new URLSearchParams(hq);
+    }
     if(qs.get('trade_status')||qs.get('out_trade_no')){
       returnInfo={status:qs.get('trade_status')||'',tradeNo:qs.get('out_trade_no')||''};
     }
@@ -133,11 +162,21 @@
   var originalTitle=document.title;
   (function(){
     var hash=window.location.hash||'';
-    // hash 路由优先：地址如 /balance#/dashboard，hash 说的是原生页面，
-    // 不能按路径挂载注入页（否则刷新后看到的页与 hash 不符）
-    if(hash.indexOf('#/')===0)return;
+    // hash 优先：地址是 /dashboard#/ai、/dashboard#/recharge 等注入页形态时，
+    // SPA 本身不认 #/ai 这类路由（会重定向到 /404），先按 hash 记下待挂载页，
+    // 再把地址归一到 /dashboard，等 SPA 以仪表盘正常启动后由 schedule() 挂载注入页、
+    // 用 pushState 写回 /dashboard#/xxx（pushState 不触发路由，地址保持规范形态）。
+    var hp=matchPageFromHash(hash);
+    if(hp){
+      pendingPage=hp;
+      try{window.history.replaceState(null,'','/dashboard');}catch(e){}
+      return;
+    }
+    if(hash.indexOf('#/')===0)return; // 原生 hash 路由（#/order、#/knowledge…），交给 SPA
     var hit=matchPage(window.location.pathname);
     if(hit){
+      // 旧裸路径（/ai、/recharge、/balance、/plan）兼容：同样归一后挂载，
+      // 地址最终也是 /dashboard#/xxx，不再保留裸路径
       pendingPage=hit;
       try{window.history.replaceState(null,'','/dashboard');}catch(e){}
       return;
@@ -409,7 +448,7 @@
         if(!item.parentNode)return;
         if(item.parentNode.querySelector('[data-bh-menu="item"]'))return;
         var anchor=item;
-        ['recharge','balance'].forEach(function(k){
+        ['recharge','balance','traffic'].forEach(function(k){
           var menuItem=cloneItem(item,PAGES[k].label,ICONS[k],'item',k);
           if(!menuItem)return;
           anchor.parentNode.insertBefore(menuItem,anchor.nextSibling);
@@ -432,13 +471,16 @@
     }
   }
   function contentArea(){
+    // 真实主题的右下内容区是 section.cus-scroll-y（路由视图所在，顶部栏
+    // <header> 与它同属 <article> 的兄弟节点）。旧写法先找 .n-layout-content，
+    // 该选择器在此主题里根本不存在，于是回退到 sider 的兄弟 <article>（整个
+    // 右侧：顶部栏 + 内容区），mount() 便把顶部栏也 display:none 藏掉，
+    // 注入页也落到了 article 下而非内容区内——与“我的订单”页不一致。
+    // 修正：内容区只认路由视图容器，顶部栏不再被碰。
+    var sec=document.querySelector('section.cus-scroll-y');
+    if(sec)return sec;
     var area=document.querySelector('.n-layout-content');
     if(area)return area;
-    var sider=document.querySelector('.n-layout-sider');
-    if(sider&&sider.parentNode){
-      var sibs=Array.prototype.slice.call(sider.parentNode.children).filter(function(c){return c!==sider;});
-      if(sibs.length)return sibs[sibs.length-1];
-    }
     return document.querySelector('main');
   }
   function notice(el,msg){
@@ -668,6 +710,84 @@
     startArrivalPoll(function(){ notice(el,'充值成功，余额已更新。'); load(); });
     return el;
   }
+  // ---- 我的流量：本账号的 VPN 用量（与 AI 的 token 用量无关） ----
+  // 口径：节点流量上报写入的日汇总（v2_stat_user，record_at 为当日 0 点，
+  // u/d 为该日上下行字节数）；本周期已用取账号当前 u/d，套餐总量取
+  // transfer_enable（0/空 = 不限量）。日汇总自上线当天开始累计，历史分日
+  // 不回补。按节点分摊来自客户端上报的 v2_stat_user_server（用户×节点×日，
+  // v0.1.18 起），未上报的节点显示“暂无上报数据”，不摊派。
+  function fmtBytes(b){
+    b=Number(b)||0;
+    if(b>=1073741824)return (b/1073741824).toFixed(2)+' GB';
+    if(b>=1048576)return (b/1048576).toFixed(2)+' MB';
+    if(b>=1024)return (b/1024).toFixed(2)+' KB';
+    return b+' B';
+  }
+  function buildTraffic(){
+    var el=document.createElement('div');
+    el.setAttribute('data-bh-embed','traffic');
+    el.className='bh-page';
+    el.innerHTML=styleBlock(primaryColor())
+      +'<div class="bh-wrap"><h2 class="bh-title">我的流量</h2>'
+      +'<div class="bh-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">'
+      +'<div><p class="bh-label">本周期已用</p><div id="bh-t-cycle" style="font-size:28px;font-weight:600;line-height:1.2">…</div></div>'
+      +'<span><button id="bh-t-refresh" class="bh-btn" style="min-width:80px;margin-right:8px">刷新</button><button id="bh-t-buy" class="bh-btn" style="min-width:96px">去购买订阅</button></span></div>'
+      +'<div style="display:flex;gap:32px;flex-wrap:wrap;margin-top:16px">'
+      +'<div><p class="bh-label">今日已用</p><div id="bh-t-today" style="font-size:16px;font-weight:600">…</div></div>'
+      +'<div><p class="bh-label">本月已用</p><div id="bh-t-month" style="font-size:16px;font-weight:600">…</div></div>'
+      +'<div><p class="bh-label">套餐总量</p><div id="bh-t-quota" style="font-size:16px;font-weight:600">…</div></div>'
+      +'<div><p class="bh-label">剩余</p><div id="bh-t-remain" style="font-size:16px;font-weight:600">…</div></div>'
+      +'<div><p class="bh-label">套餐</p><div id="bh-t-plan" style="font-size:16px;font-weight:600">…</div></div>'
+      +'<div><p class="bh-label">到期时间</p><div id="bh-t-expire" style="font-size:16px;font-weight:600">…</div></div></div>'
+      +'<p class="bh-label" style="margin:16px 0 0">口径：节点流量上报的日汇总（每日 0 点起算），与 AI 的 token 用量无关。按节点分摊来自客户端上报（v0.1.18 起，见下方“按节点用量”）：只有自建节点才有节点侧上报，上游订阅节点只能由客户端上报；旧版客户端未上报的节点显示“暂无上报数据”，不把全站流量摊派到节点上。</p></div>'
+      +'<div class="bh-card"><h3 class="bh-card-title">近 30 日按日用量</h3><div id="bh-t-bars" style="display:flex;align-items:flex-end;gap:3px;height:120px"></div>'
+      +'<div class="bh-table-wrap" style="margin-top:16px"><table class="bh-table">'
+      +'<thead><tr><th>日期</th><th>上行</th><th>下行</th><th>合计</th></tr></thead>'
+      +'<tbody id="bh-t-rows"><tr><td colspan="4" class="bh-empty">加载中…</td></tr></tbody></table></div></div>'
+      +'<div class="bh-card"><h3 class="bh-card-title">按节点用量（客户端上报，近 30 日）</h3>'
+      +'<p class="bh-label" style="margin:0 0 12px">需要 v0.1.18 及以上客户端才会上报；升级前或未产生流量的节点显示“暂无上报数据”。</p>'
+      +'<div class="bh-table-wrap"><table class="bh-table">'
+      +'<thead><tr><th>节点</th><th>上行</th><th>下行</th><th>合计</th></tr></thead>'
+      +'<tbody id="bh-t-node-rows"><tr><td colspan="4" class="bh-empty">加载中…</td></tr></tbody></table></div></div></div>';
+    el.querySelector('#bh-t-buy').onclick=function(){activate('plan',true);};
+    el.querySelector('#bh-t-refresh').onclick=function(){if(token())load();};
+    if(!token()){el.querySelector('#bh-t-cycle').textContent='请先登录';return el;}
+    function load(){
+      api('/api/v1/user/stat/vpnUsage').then(function(r){
+        var d=(r&&r.data)||{};
+        el.querySelector('#bh-t-cycle').textContent=fmtBytes(d.cycle_used);
+        el.querySelector('#bh-t-today').textContent=fmtBytes(d.today);
+        el.querySelector('#bh-t-month').textContent=fmtBytes(d.month);
+        el.querySelector('#bh-t-quota').textContent=(d.quota===null||d.quota===undefined)?'不限量':fmtBytes(d.quota);
+        el.querySelector('#bh-t-remain').textContent=(d.remaining===null||d.remaining===undefined)?'-':fmtBytes(d.remaining);
+        el.querySelector('#bh-t-plan').textContent=d.plan||'-';
+        el.querySelector('#bh-t-expire').textContent=d.expired_at?fmtTime(d.expired_at):'-';
+        var rows=d.daily||[],max=0;
+        rows.forEach(function(x){if(x.total>max)max=x.total;});
+        el.querySelector('#bh-t-bars').innerHTML=rows.map(function(x){
+          var h=max?Math.max(2,Math.round(x.total/max*100)):2;
+          return '<div style="flex:1;min-width:4px;height:'+h+'px;background:#18a058;opacity:.75;border-radius:2px 2px 0 0" title="'+esc(x.date)+'：'+esc(fmtBytes(x.total))+'"></div>';
+        }).join('');
+        el.querySelector('#bh-t-rows').innerHTML=rows.slice().reverse().map(function(x){
+          return '<tr><td>'+esc(x.date)+'</td><td>'+fmtBytes(x.u)+'</td><td>'+fmtBytes(x.d)+'</td><td>'+fmtBytes(x.total)+'</td></tr>';
+        }).join('')||'<tr><td colspan="4" class="bh-empty">暂无按日记录（日汇总自上线当天开始累计）</td></tr>';
+        api('/api/v1/user/stat/vpnUsageByNode?range=30d').then(function(r2){
+          var d2=(r2&&r2.data)||{}, nodes=d2.nodes||[];
+          el.querySelector('#bh-t-node-rows').innerHTML=nodes.map(function(n){
+            var total=n.has_data?fmtBytes(n.total):'暂无上报数据';
+            return '<tr><td>'+esc(n.name)+'</td><td>'+(n.has_data?fmtBytes(n.upload):'-')+'</td><td>'+(n.has_data?fmtBytes(n.download):'-')+'</td><td>'+total+'</td></tr>';
+          }).join('')||'<tr><td colspan="4" class="bh-empty">暂无可见节点</td></tr>';
+        }).catch(function(){
+          el.querySelector('#bh-t-node-rows').innerHTML='<tr><td colspan="4" class="bh-empty">按节点用量加载失败，请刷新重试</td></tr>';
+        });
+      }).catch(function(){
+        el.querySelector('#bh-t-cycle').textContent='加载失败';
+        el.querySelector('#bh-t-rows').innerHTML='<tr><td colspan="4" class="bh-empty">加载失败，请刷新重试</td></tr>';
+      });
+    }
+    load();
+    return el;
+  }
   function copyText(text,btn){
     function done(){if(btn){var old=btn.textContent;btn.textContent='已复制';setTimeout(function(){btn.textContent=old;},1500);}}
     if(navigator.clipboard&&navigator.clipboard.writeText){
@@ -831,7 +951,7 @@
   }
   function aiBindGoPlan(el){
     el.querySelectorAll('[data-ai-goplan]').forEach(function(b){
-      b.onclick=function(){window.location.assign('/plan');};
+      b.onclick=function(){window.location.assign('/dashboard#/plan');};
     });
   }
   function aiPageShell(title,inner){
@@ -1121,7 +1241,7 @@
     }
   }
 
-  // ---- 小型商店：购买订阅（/plan） ----
+  // ---- 小型商店：购买订阅（/dashboard#/plan） ----
   // 全部可购商品来自 /api/v1/user/plan/fetch（后端 show+sell 且容量充足）；
   // 购买先用余额支付，余额不足自动引导充值补差额，充值成功后自动回商店继续完成购买。
   var STORE_PERIODS=[
@@ -1398,12 +1518,15 @@
     if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
     activePage=page; pendingPage=null;
     if(container&&container.parentNode)container.parentNode.removeChild(container);
-    container=page==='recharge'?buildRecharge():(page==='balance'?buildBalance():(page==='plan'?buildStore():buildAiPage(page)));
+    container=page==='recharge'?buildRecharge():(page==='balance'?buildBalance():(page==='traffic'?buildTraffic():(page==='plan'?buildStore():buildAiPage(page))));
     if(!mount()){activePage=null;return false;}
     applyActive();
     document.title=PAGES[page].label+' - '+((window.settings&&window.settings.title)||originalTitle);
-    if(push&&window.location.pathname!==PAGES[page].path){
-      try{window.history.pushState(null,'',PAGES[page].path);}catch(e){}
+    if(push){
+      var u=pageUrl(page);
+      if(window.location.pathname+window.location.hash!==u){
+        try{window.history.pushState(null,'',u);}catch(e){}
+      }
     }
     return true;
   }
@@ -1421,10 +1544,9 @@
     applyActive();
   }
   // 链接归一：SPA 是 hash 路由（base "/#"），RouterLink 的 href 是裸 "#/xxx"，
-  // router.push 也是相对 pushState("#/xxx")。当前在注入页干净路径（/balance、
-  // /recharge、/plan、/ai…）时直接点原生导航，会拼成 /balance#/dashboard 这类
-  // “子路径+hash”错地址。原生导航生效前先把路径归一到 /dashboard，SPA 再
-  // push 就得到规范的 /dashboard#/xxx；刷新/前进后退也不会再错挂注入页。
+  // router.push 也是相对 pushState("#/xxx")。注入页地址已统一为 /dashboard#/xxx
+  // 形态，pathname 恒为 /dashboard，原生导航相对 push 不会再拼错；此处保留
+  // 归一作为旧地址（/balance#/dashboard 等）进入时的兜底。
   function normalizePathForRouter(){
     try{
       if(window.location.pathname!=='/dashboard'){
@@ -1444,12 +1566,14 @@
       window.location.assign('/dashboard'+anchor.getAttribute('href'));
       return;
     }
-    // 头像下拉“个人中心/登出”也是 router.push，同样先归一路径；其他下拉
+    // 头像下拉“个人中心/登出”也是 router.push：先卸掉注入页再归一路径，
+    // 否则注入页仍盖着 SPA 内容、地址栏也可能被 schedule() 纠回；其他下拉
     // （如语言切换）不导航，不动地址栏
     var dropOpt=t.closest('.n-dropdown-option');
     if(dropOpt){
       var dt=(dropOpt.textContent||'');
       if(dt.indexOf('个人中心')>-1||dt.indexOf('登出')>-1||dt.indexOf('退出')>-1){
+        if(activePage)deactivate();
         normalizePathForRouter();
       }
       return;
@@ -1465,11 +1589,11 @@
       }
       return;
     }
-    // 原生菜单：购买订阅走注入商店（与直接打开 /plan 一致），不要进原生套餐页
+    // 原生菜单：购买订阅走注入商店（与直接打开 /dashboard#/plan 一致），不要进原生套餐页
     var label=(content.textContent||'').trim();
     if(label.indexOf('购买订阅')>-1||label==='Plan'){
       event.preventDefault(); event.stopPropagation();
-      if(!activate('plan',true))window.location.assign('/plan');
+      if(!activate('plan',true))window.location.assign('/dashboard#/plan');
       var mask2=document.querySelector('.n-drawer-mask');
       if(mask2&&window.innerWidth<1024)mask2.click();
       return;
@@ -1480,16 +1604,14 @@
   window.addEventListener('pageshow',function(event){
     if(event.persisted){
       // 浏览器前进/后退缓存恢复时脚本不重跑，必须重新拉取最新数据；
-      // hash 路由优先：hash 说的是原生页面，不挂注入页
-      if((window.location.hash||'').indexOf('#/')===0){deactivate();return;}
-      var page=activePage||matchPage(window.location.pathname);
-      if(page)activate(page,false);
+      // 按当前地址（hash 优先）决定挂注入页还是原生页
+      var page=currentPage();
+      if(page)activate(page,false); else deactivate();
     }
   });
   window.addEventListener('popstate',function(){
-    // hash 路由优先：如 /balance#/dashboard 回退，前进后退只看 hash，不按路径挂注入页
-    if((window.location.hash||'').indexOf('#/')===0){deactivate();return;}
-    var page=matchPage(window.location.pathname);
+    // 前进/后退只看当前地址：hash 是注入页就挂注入页，是原生路由就卸掉注入页
+    var page=currentPage();
     if(page)activate(page,false); else deactivate();
   });
   var scheduled=false;
@@ -1500,7 +1622,17 @@
       scheduled=false;
       setSidebarTitle();
       ensureMenu();
-      if(!pendingPage&&!activePage&&matchPage(window.location.pathname)==='plan'){
+      // 注入页激活期间地址栏必须保持 /dashboard#/xxx：SPA 不认 #/ai 这类
+      // 路由，前进/后退到注入页时它会把 hash 重定向到 /404；发现被改写
+      // 就地用 replaceState 纠回（不触发路由、不产生新历史记录）。
+      // 原生导航已在点击处理里先 deactivate()，不会与这里冲突。
+      if(activePage){
+        var u=pageUrl(activePage);
+        if(window.location.pathname+window.location.hash!==u){
+          try{window.history.replaceState(null,'',u);}catch(e){}
+        }
+      }
+      if(!pendingPage&&!activePage&&currentPage()==='plan'){
         pendingPage='plan';
       }
       if(pendingPage){

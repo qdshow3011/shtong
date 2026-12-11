@@ -282,5 +282,10 @@ rules:
   - IP-CIDR6,2001:b28:f23d::/48,$app_name,no-resolve
   - IP-CIDR6,2001:b28:f23f::/48,$app_name,no-resolve
   # Fallback
-  - GEOIP,CN,DIRECT
+  # 国内直连按域名判定（GEOSITE，无需 DNS 解析），不再依赖解析出的 IP
+  # 归属来判断；GEOIP 只对 IP 字面量地址生效（no-resolve），域名请求
+  # 不会再因国内 DNS 返回 CN IP/CDN 节点 IP 而被误判为直连，未命中
+  # 的域名一律走代理（MATCH）。
+  - GEOSITE,CN,DIRECT
+  - GEOIP,CN,DIRECT,no-resolve
   - MATCH,$app_name
