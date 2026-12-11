@@ -1150,6 +1150,47 @@
       }
     })();
   </script>
+  <script>
+    // 管理后台左上角标题改为“BestHubs管理后台”：只改侧边栏 header 里的
+    // span.font-medium（编译版 SPA 用 window.settings.title 渲染，登录页是单独的
+    // h1、document.title 与 window.settings.title 均不动）。
+    // 标题是裸文本节点：直接替换第一个非空文本节点；React 重渲染可能还原，
+    // 由 MutationObserver + rAF 调度重新纠正（与个人中心标题改法一致）。
+    (function () {
+      var TARGET = 'BestHubs管理后台';
+      var SOURCE = 'BestHubs';
+      function setAdminTitle() {
+        try {
+          var spans = document.querySelectorAll('aside span.font-medium');
+          for (var i = 0; i < spans.length; i++) {
+            var el = spans[i];
+            // 只认侧边栏（内含 #sidebar-menu 菜单）的标题 span，且只改仍为 BestHubs 者
+            var aside = el.closest ? el.closest('aside') : null;
+            if (!aside || !aside.querySelector('#sidebar-menu')) continue;
+            if (el.textContent.trim() !== SOURCE) continue;
+            var replaced = false;
+            for (var j = 0; j < el.childNodes.length; j++) {
+              var n = el.childNodes[j];
+              if (n.nodeType === 3 && n.textContent.trim()) { n.textContent = TARGET; replaced = true; break; }
+            }
+            if (!replaced) el.textContent = TARGET;
+          }
+        } catch (e) {}
+      }
+      var scheduled = false;
+      function schedule() {
+        if (scheduled) return;
+        scheduled = true;
+        var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 0); };
+        raf(function () { scheduled = false; setAdminTitle(); });
+      }
+      setAdminTitle();
+      document.addEventListener('DOMContentLoaded', schedule);
+      if (window.MutationObserver) {
+        new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+      }
+    })();
+  </script>
 </body>
 
 </html>
