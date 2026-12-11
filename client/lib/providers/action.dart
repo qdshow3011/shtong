@@ -14,6 +14,7 @@ import 'package:shtong/database/database.dart';
 import 'package:shtong/enum/enum.dart';
 import 'package:shtong/features/xboard/api_client.dart';
 import 'package:shtong/features/xboard/latency_report.dart';
+import 'package:shtong/features/xboard/traffic_report.dart';
 import 'package:shtong/models/models.dart';
 import 'package:shtong/plugins/app.dart';
 import 'package:shtong/plugins/service.dart';

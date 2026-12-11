@@ -61,15 +61,7 @@ List<LatencyReportEntry> mapLatencyResults({
   required List<LatencyTestResult> results,
   required List<XboardNode> servers,
 }) {
-  final ordered = List.of(servers)..sort((a, b) => a.sort.compareTo(b.sort));
-  final seen = <String, int>{};
-  final idsByName = <String, int>{};
-  for (final server in ordered) {
-    final name = server.name;
-    final count = (seen[name] ?? 0) + 1;
-    seen[name] = count;
-    idsByName[count == 1 ? name : '$name #$count'] = server.id;
-  }
+  final idsByName = serverIdsByName(servers);
   final entries = <LatencyReportEntry>[];
   for (final result in results) {
     final serverId = idsByName[result.proxyName];
@@ -85,4 +77,20 @@ List<LatencyReportEntry> mapLatencyResults({
     );
   }
   return entries;
+}
+
+/// Subscription node name to panel server id, with the panel's dedup:
+/// servers in sort order, the first keeps its name, later ones take
+/// ' #2', ' #3'. Shared by the latency and traffic reports.
+Map<String, int> serverIdsByName(List<XboardNode> servers) {
+  final ordered = List.of(servers)..sort((a, b) => a.sort.compareTo(b.sort));
+  final seen = <String, int>{};
+  final idsByName = <String, int>{};
+  for (final server in ordered) {
+    final name = server.name;
+    final count = (seen[name] ?? 0) + 1;
+    seen[name] = count;
+    idsByName[count == 1 ? name : '$name #$count'] = server.id;
+  }
+  return idsByName;
 }

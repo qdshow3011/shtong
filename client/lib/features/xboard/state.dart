@@ -27,6 +27,8 @@ class XboardState {
     this.invite,
     this.vpnUsage,
     this.vpnUsageError,
+    this.vpnUsageByNode,
+    this.vpnUsageByNodeError,
     this.appConfig,
     this.bootstrap,
     this.announcements = const [],
@@ -54,6 +56,8 @@ class XboardState {
   final XboardInviteInfo? invite;
   final XboardVpnUsage? vpnUsage;
   final String? vpnUsageError;
+  final XboardVpnUsageByNode? vpnUsageByNode;
+  final String? vpnUsageByNodeError;
   final XboardAppConfig? appConfig;
   final XboardBootstrap? bootstrap;
   final List<XboardAnnouncement> announcements;
@@ -82,6 +86,9 @@ class XboardState {
     XboardVpnUsage? vpnUsage,
     String? vpnUsageError,
     bool clearVpnUsageError = false,
+    XboardVpnUsageByNode? vpnUsageByNode,
+    String? vpnUsageByNodeError,
+    bool clearVpnUsageByNodeError = false,
     XboardAppConfig? appConfig,
     XboardBootstrap? bootstrap,
     List<XboardAnnouncement>? announcements,
@@ -113,6 +120,10 @@ class XboardState {
       vpnUsageError: clearVpnUsageError
           ? null
           : (vpnUsageError ?? this.vpnUsageError),
+      vpnUsageByNode: vpnUsageByNode ?? this.vpnUsageByNode,
+      vpnUsageByNodeError: clearVpnUsageByNodeError
+          ? null
+          : (vpnUsageByNodeError ?? this.vpnUsageByNodeError),
       appConfig: appConfig ?? this.appConfig,
       bootstrap: bootstrap ?? this.bootstrap,
       announcements: announcements ?? this.announcements,
@@ -299,6 +310,20 @@ class Xboard extends _$Xboard {
       state = state.copyWith(vpnUsage: usage, clearVpnUsageError: true);
     } catch (error) {
       state = state.copyWith(vpnUsageError: _vpnUsageErrorText(error));
+    }
+    await refreshVpnUsageByNode();
+  }
+
+  /// Loads the per-node split; fails independently of the totals above.
+  Future<void> refreshVpnUsageByNode() async {
+    try {
+      final byNode = await _guarded(() => _api().vpnUsageByNode());
+      state = state.copyWith(
+        vpnUsageByNode: byNode,
+        clearVpnUsageByNodeError: true,
+      );
+    } catch (error) {
+      state = state.copyWith(vpnUsageByNodeError: _vpnUsageErrorText(error));
     }
   }
 

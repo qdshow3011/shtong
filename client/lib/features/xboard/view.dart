@@ -156,69 +156,83 @@ class _XboardAccountView extends ConsumerWidget {
         generateSection(
           title: appLocalizations.xboardVpnUsage,
           items: [
-            if (state.vpnUsage case final usage?)
-              ...[
-                DecorationListItem(
-                  leading: const GlyphIcon(AppGlyphs.status),
-                  title: Text(appLocalizations.xboardVpnUsageCycle),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        usage.unlimited
-                            ? '${formatBytes(usage.cycleUsed)} (${appLocalizations.xboardVpnUsageUnlimited})'
-                            : '${formatBytes(usage.cycleUsed)} / ${formatBytes(usage.quota!)}',
-                      ),
-                      if (usage.usedFraction case final fraction?)
-                        ...[
-                          const SizedBox(height: 4),
-                          LinearProgressIndicator(
-                            minHeight: 4,
-                            value: fraction,
-                            backgroundColor:
-                                context.colorScheme.primary.opacity15,
-                          ),
-                        ],
-                    ],
-                  ),
-                ),
-                DecorationListItem(
-                  title: Text(appLocalizations.xboardVpnUsageToday),
-                  trailing: Text(formatBytes(usage.today)),
-                ),
-                DecorationListItem(
-                  title: Text(appLocalizations.xboardVpnUsageMonth),
-                  trailing: Text(formatBytes(usage.month)),
-                ),
-                DecorationListItem(
-                  title: Text(appLocalizations.xboardVpnUsageRemaining),
-                  trailing: Text(
-                    usage.unlimited
-                        ? appLocalizations.xboardVpnUsageUnlimited
-                        : formatBytes(usage.remaining ?? 0),
-                  ),
-                ),
-                DecorationListItem(
-                  title: Text(appLocalizations.xboardVpnUsageDaily),
-                  subtitle: Text(appLocalizations.xboardVpnUsageNoSplit),
-                ),
-                for (final day in usage.daily.reversed)
-                  DecorationListItem(
-                    title: Text(day.date),
-                    trailing: Text(
-                      '↑ ${formatBytes(day.upload)}  ↓ ${formatBytes(day.download)}',
+            if (state.vpnUsage case final usage?) ...[
+              DecorationListItem(
+                leading: const GlyphIcon(AppGlyphs.status),
+                title: Text(appLocalizations.xboardVpnUsageCycle),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      usage.unlimited
+                          ? '${formatBytes(usage.cycleUsed)} (${appLocalizations.xboardVpnUsageUnlimited})'
+                          : '${formatBytes(usage.cycleUsed)} / ${formatBytes(usage.quota!)}',
                     ),
+                    if (usage.usedFraction case final fraction?) ...[
+                      const SizedBox(height: 4),
+                      LinearProgressIndicator(
+                        minHeight: 4,
+                        value: fraction,
+                        backgroundColor: context.colorScheme.primary.opacity15,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              DecorationListItem(
+                title: Text(appLocalizations.xboardVpnUsageToday),
+                trailing: Text(formatBytes(usage.today)),
+              ),
+              DecorationListItem(
+                title: Text(appLocalizations.xboardVpnUsageMonth),
+                trailing: Text(formatBytes(usage.month)),
+              ),
+              DecorationListItem(
+                title: Text(appLocalizations.xboardVpnUsageRemaining),
+                trailing: Text(
+                  usage.unlimited
+                      ? appLocalizations.xboardVpnUsageUnlimited
+                      : formatBytes(usage.remaining ?? 0),
+                ),
+              ),
+              DecorationListItem(
+                title: Text(appLocalizations.xboardVpnUsageDaily),
+              ),
+              for (final day in usage.daily.reversed)
+                DecorationListItem(
+                  title: Text(day.date),
+                  trailing: Text(
+                    '↑ ${formatBytes(day.upload)}  ↓ ${formatBytes(day.download)}',
                   ),
-              ]
-            else if (state.vpnUsageError != null)
+                ),
+            ] else if (state.vpnUsageError != null)
               DecorationListItem(
                 leading: const GlyphIcon(AppGlyphs.warning),
                 title: Text(appLocalizations.xboardVpnUsageLoadFailed),
                 subtitle: Text(state.vpnUsageError!),
               )
             else
+              DecorationListItem(title: Text(appLocalizations.loading)),
+            if (state.vpnUsageByNode case final byNode?) ...[
               DecorationListItem(
-                title: Text(appLocalizations.loading),
+                title: Text(appLocalizations.xboardVpnUsageByNode),
+              ),
+              for (final node in byNode.nodes.where((item) => item.hasData))
+                DecorationListItem(
+                  title: Text(node.name),
+                  trailing: Text(
+                    '↑ ${formatBytes(node.upload)}  ↓ ${formatBytes(node.download)}',
+                  ),
+                ),
+              if (byNode.reportedNodes == 0)
+                DecorationListItem(
+                  title: Text(appLocalizations.xboardVpnUsageNoNodeData),
+                ),
+            ] else if (state.vpnUsageByNodeError != null)
+              DecorationListItem(
+                leading: const GlyphIcon(AppGlyphs.warning),
+                title: Text(appLocalizations.xboardVpnUsageLoadFailed),
+                subtitle: Text(state.vpnUsageByNodeError!),
               ),
             DecorationListItem(
               leading: const GlyphIcon(AppGlyphs.refresh),

@@ -4,6 +4,7 @@ import 'package:shtong/models/profile.dart';
 
 import 'latency_report.dart';
 import 'models.dart';
+import 'traffic_report.dart';
 
 typedef LatencyReportClientFactory =
     XboardApiClient Function({required String baseUrl, String? authData});
@@ -350,9 +351,7 @@ class XboardApiClient {
   /// Own VPN usage. Same endpoint and numbers as the personal center's
   /// traffic page, so the client and the web page cannot disagree.
   Future<XboardVpnUsage> vpnUsage() async {
-    return XboardVpnUsage.fromJson(
-      await _get('/api/v1/user/stat/vpnUsage'),
-    );
+    return XboardVpnUsage.fromJson(await _get('/api/v1/user/stat/vpnUsage'));
   }
 
   Future<String> orderSave(
@@ -563,11 +562,28 @@ class XboardApiClient {
     return XboardAiUsageSummary.fromJson(await _get('/api/v1/user/ai/usage'));
   }
 
+  Future<XboardVpnUsageByNode> vpnUsageByNode({String range = '30d'}) async {
+    return XboardVpnUsageByNode.fromJson(
+      await _get('/api/v1/user/stat/vpnUsageByNode', {'range': range}),
+    );
+  }
+
   Future<Map<String, Object?>> reportLatency(
     List<LatencyReportEntry> entries,
   ) async {
     return _post('/api/v1/user/servers/report-latency', {
       'results': [for (final entry in entries) entry.toJson()],
+    });
+  }
+
+  /// Reports this device's cumulative per-node, per-day traffic.
+  Future<Map<String, Object?>> reportTraffic({
+    required String deviceKey,
+    required List<TrafficReportEntry> entries,
+  }) async {
+    return _post('/api/v1/user/servers/report-traffic', {
+      'device_key': deviceKey,
+      'reports': [for (final entry in entries) entry.toJson()],
     });
   }
 

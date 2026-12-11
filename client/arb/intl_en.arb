@@ -1440,7 +1440,8 @@
   "xboardVpnUsageDaily": "Daily usage, last 30 days",
   "xboardVpnUsageLoadFailed": "Failed to load usage stats",
   "xboardVpnUsageMonth": "Used this month",
-  "xboardVpnUsageNoSplit": "Per-node breakdown is unavailable: the panel records usage per user per day and per node per day, but not per user per node.",
+  "xboardVpnUsageByNode": "By node, last 30 days",
+  "xboardVpnUsageNoNodeData": "No node reported usage yet",
   "xboardVpnUsageRemaining": "Remaining",
   "xboardVpnUsageToday": "Used today",
   "xboardVpnUsageUnlimited": "Unlimited",
@@ -1680,6 +1681,21 @@
   "nodesEmptyNoNodes": "Your plan is active, but the panel has no nodes right now. Refresh later or contact support.",
   "syncNow": "Sync now",
   "syncFailedRetry": "Sync failed. Check your network and retry.",
+  "configSyncDone": "Synced at {time}: {nodes} nodes, {groups} proxy groups",
+  "@configSyncDone": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "nodes": {
+        "type": "int"
+      },
+      "groups": {
+        "type": "int"
+      }
+    }
+  },
+  "configSyncOtherProfile": "Subscription updated, but another profile is in use. Switch to the panel subscription on the profiles page.",
   "syncingAccount": "Syncing account and subscription…",
   "subscriptionExpired": "Your plan has expired. Renew to keep using it.",
   "subscriptionTrafficExhausted": "Traffic is used up. Renew or reset traffic to continue.",

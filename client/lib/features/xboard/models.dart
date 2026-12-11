@@ -723,11 +723,7 @@ class XboardInviteInfo {
 }
 
 class XboardVpnUsageDay {
-  const XboardVpnUsageDay({
-    this.date = '',
-    this.upload = 0,
-    this.download = 0,
-  });
+  const XboardVpnUsageDay({this.date = '', this.upload = 0, this.download = 0});
 
   factory XboardVpnUsageDay.fromJson(Map<String, Object?> json) {
     return XboardVpnUsageDay(
@@ -746,8 +742,7 @@ class XboardVpnUsageDay {
 
 /// Own VPN usage from `GET /api/v1/user/stat/vpnUsage`, the same endpoint
 /// the personal center's traffic page reads. `quota`/`remaining` are null
-/// when the plan is unlimited. The panel records usage per user per day
-/// and per node per day, so there is no per-node split for one user.
+/// when the plan is unlimited. The per-node split is [XboardVpnUsageByNode].
 class XboardVpnUsage {
   const XboardVpnUsage({
     this.today = 0,
@@ -801,6 +796,68 @@ class XboardVpnUsage {
     if (quota == null || quota <= 0) return null;
     return (cycleUsed / quota).clamp(0.0, 1.0).toDouble();
   }
+}
+
+/// One node's share of own VPN usage; `hasData` false means no report covered it.
+class XboardVpnUsageNode {
+  const XboardVpnUsageNode({
+    this.id = 0,
+    this.name = '',
+    this.type = '',
+    this.upload = 0,
+    this.download = 0,
+    this.total = 0,
+    this.hasData = false,
+  });
+
+  factory XboardVpnUsageNode.fromJson(Map<String, Object?> json) {
+    return XboardVpnUsageNode(
+      id: xboardAsInt(json['id']),
+      name: xboardAsString(json['name']),
+      type: xboardAsString(json['type']),
+      upload: xboardAsInt(json['upload']),
+      download: xboardAsInt(json['download']),
+      total: xboardAsInt(json['total']),
+      hasData: xboardAsBool(json['has_data']),
+    );
+  }
+
+  final int id;
+  final String name;
+  final String type;
+  final int upload;
+  final int download;
+  final int total;
+  final bool hasData;
+}
+
+class XboardVpnUsageByNode {
+  const XboardVpnUsageByNode({
+    this.range = '',
+    this.total = 0,
+    this.reportedNodes = 0,
+    this.nodes = const [],
+  });
+
+  factory XboardVpnUsageByNode.fromJson(Map<String, Object?> json) {
+    final nodes = json['nodes'];
+    return XboardVpnUsageByNode(
+      range: xboardAsString(json['range']),
+      total: xboardAsInt(json['total']),
+      reportedNodes: xboardAsInt(json['reported_nodes']),
+      nodes: [
+        if (nodes is List)
+          for (final item in nodes)
+            if (xboardAsMap(item) case final map?)
+              XboardVpnUsageNode.fromJson(map),
+      ],
+    );
+  }
+
+  final String range;
+  final int total;
+  final int reportedNodes;
+  final List<XboardVpnUsageNode> nodes;
 }
 
 class XboardAppConfig {
