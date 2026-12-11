@@ -25,7 +25,8 @@ class XboardState {
     this.paymentMethods = const [],
     this.tickets = const [],
     this.invite,
-    this.trafficLogs = const [],
+    this.vpnUsage,
+    this.vpnUsageError,
     this.appConfig,
     this.bootstrap,
     this.announcements = const [],
@@ -51,7 +52,8 @@ class XboardState {
   final List<XboardPaymentMethod> paymentMethods;
   final List<XboardTicket> tickets;
   final XboardInviteInfo? invite;
-  final List<XboardTrafficLog> trafficLogs;
+  final XboardVpnUsage? vpnUsage;
+  final String? vpnUsageError;
   final XboardAppConfig? appConfig;
   final XboardBootstrap? bootstrap;
   final List<XboardAnnouncement> announcements;
@@ -77,7 +79,9 @@ class XboardState {
     List<XboardPaymentMethod>? paymentMethods,
     List<XboardTicket>? tickets,
     XboardInviteInfo? invite,
-    List<XboardTrafficLog>? trafficLogs,
+    XboardVpnUsage? vpnUsage,
+    String? vpnUsageError,
+    bool clearVpnUsageError = false,
     XboardAppConfig? appConfig,
     XboardBootstrap? bootstrap,
     List<XboardAnnouncement>? announcements,
@@ -105,7 +109,10 @@ class XboardState {
       paymentMethods: paymentMethods ?? this.paymentMethods,
       tickets: tickets ?? this.tickets,
       invite: invite ?? this.invite,
-      trafficLogs: trafficLogs ?? this.trafficLogs,
+      vpnUsage: vpnUsage ?? this.vpnUsage,
+      vpnUsageError: clearVpnUsageError
+          ? null
+          : (vpnUsageError ?? this.vpnUsageError),
       appConfig: appConfig ?? this.appConfig,
       bootstrap: bootstrap ?? this.bootstrap,
       announcements: announcements ?? this.announcements,
@@ -284,9 +291,21 @@ class Xboard extends _$Xboard {
     state = state.copyWith(invite: invite);
   }
 
-  Future<void> refreshTrafficLogs() async {
-    final logs = await _guarded(() => _api().trafficLog());
-    state = state.copyWith(trafficLogs: logs);
+  /// Loads own VPN usage. A failure is kept as a plain reason string
+  /// for the account page instead of failing the whole account sync.
+  Future<void> refreshVpnUsage() async {
+    try {
+      final usage = await _guarded(() => _api().vpnUsage());
+      state = state.copyWith(vpnUsage: usage, clearVpnUsageError: true);
+    } catch (error) {
+      state = state.copyWith(vpnUsageError: _vpnUsageErrorText(error));
+    }
+  }
+
+  String _vpnUsageErrorText(Object error) {
+    if (error is XboardException) return error.message;
+    return networkErrorMessage(error, currentAppLocalizations) ??
+        error.toString();
   }
 
   Future<void> refreshAppConfig() async {
@@ -348,6 +367,7 @@ class Xboard extends _$Xboard {
       await refreshDevices();
       await refreshAiOverview().catchError((Object _) {});
       await refreshBalance().catchError((Object _) {});
+      await refreshVpnUsage();
       state = state.copyWith(clearSyncError: true, lastSyncAt: DateTime.now());
       final subscribe = state.subscribe;
       final health = subscriptionHealth(

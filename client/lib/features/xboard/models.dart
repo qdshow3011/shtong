@@ -715,24 +715,85 @@ class XboardInviteInfo {
   final int commissionAvailable;
 }
 
-class XboardTrafficLog {
-  const XboardTrafficLog({
-    this.recordAt = 0,
+class XboardVpnUsageDay {
+  const XboardVpnUsageDay({
+    this.date = '',
     this.upload = 0,
     this.download = 0,
   });
 
-  factory XboardTrafficLog.fromJson(Map<String, Object?> json) {
-    return XboardTrafficLog(
-      recordAt: xboardAsInt(json['record_at']),
+  factory XboardVpnUsageDay.fromJson(Map<String, Object?> json) {
+    return XboardVpnUsageDay(
+      date: xboardAsString(json['date']),
       upload: xboardAsInt(json['u']),
       download: xboardAsInt(json['d']),
     );
   }
 
-  final int recordAt;
+  final String date;
   final int upload;
   final int download;
+
+  int get total => upload + download;
+}
+
+/// Own VPN usage from `GET /api/v1/user/stat/vpnUsage`, the same endpoint
+/// the personal center's traffic page reads. `quota`/`remaining` are null
+/// when the plan is unlimited. The panel records usage per user per day
+/// and per node per day, so there is no per-node split for one user.
+class XboardVpnUsage {
+  const XboardVpnUsage({
+    this.today = 0,
+    this.month = 0,
+    this.last7d = 0,
+    this.last30d = 0,
+    this.cycleUsed = 0,
+    this.quota,
+    this.remaining,
+    this.plan = '',
+    this.expiredAt = 0,
+    this.daily = const [],
+  });
+
+  factory XboardVpnUsage.fromJson(Map<String, Object?> json) {
+    final daily = json['daily'];
+    return XboardVpnUsage(
+      today: xboardAsInt(json['today']),
+      month: xboardAsInt(json['month']),
+      last7d: xboardAsInt(json['last7d']),
+      last30d: xboardAsInt(json['last30d']),
+      cycleUsed: xboardAsInt(json['cycle_used']),
+      quota: xboardAsNullableInt(json['quota']),
+      remaining: xboardAsNullableInt(json['remaining']),
+      plan: xboardAsString(json['plan']),
+      expiredAt: xboardAsEpochSeconds(json['expired_at']),
+      daily: [
+        if (daily is List)
+          for (final item in daily)
+            if (xboardAsMap(item) case final map?)
+              XboardVpnUsageDay.fromJson(map),
+      ],
+    );
+  }
+
+  final int today;
+  final int month;
+  final int last7d;
+  final int last30d;
+  final int cycleUsed;
+  final int? quota;
+  final int? remaining;
+  final String plan;
+  final int expiredAt;
+  final List<XboardVpnUsageDay> daily;
+
+  bool get unlimited => quota == null || quota == 0;
+
+  double? get usedFraction {
+    final quota = this.quota;
+    if (quota == null || quota <= 0) return null;
+    return (cycleUsed / quota).clamp(0.0, 1.0).toDouble();
+  }
 }
 
 class XboardAppConfig {

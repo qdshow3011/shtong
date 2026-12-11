@@ -345,26 +345,33 @@ void main() {
       expect(notModified.nodes, isEmpty);
     });
 
-    test('traffic log accepts value and items wrappers', () async {
-      final valued = _client({
-        '/api/v1/user/stat/getTrafficLog': _ok([
-          {'record_at': 1700000000, 'u': 10, 'd': 20},
-          'junk',
-        ]),
-      });
-      expect((await valued.client.trafficLog()).single.upload, 10);
-      final itemed = _client({
-        '/api/v1/user/stat/getTrafficLog': _ok({
-          'items': [
-            {'record_at': 1700000000, 'u': 1, 'd': 2},
+    test('vpn usage parses the personal-center endpoint', () async {
+      final (:adapter, :client) = _client({
+        '/api/v1/user/stat/vpnUsage': _ok({
+          'today': 3000,
+          'month': 90000,
+          'last7d': 21000,
+          'last30d': 90000,
+          'cycle_used': 3000,
+          'quota': 214748364800,
+          'remaining': 214748361800,
+          'plan': 'Pro',
+          'expired_at': 1799481431,
+          'daily': [
+            {'date': '2026-12-11', 'u': 1000, 'd': 2000, 'total': 3000},
           ],
         }),
       });
-      expect((await itemed.client.trafficLog()).single.download, 2);
-      final empty = _client({
-        '/api/v1/user/stat/getTrafficLog': _ok({'other': 1}),
-      });
-      expect(await empty.client.trafficLog(), isEmpty);
+      final usage = await client.vpnUsage();
+      expect(usage.today, 3000);
+      expect(usage.cycleUsed, 3000);
+      expect(usage.quota, 214748364800);
+      expect(usage.unlimited, isFalse);
+      expect(usage.daily.single.total, 3000);
+      expect(
+        adapter.requests.single.uri.path,
+        '/api/v1/user/stat/vpnUsage',
+      );
     });
   });
 

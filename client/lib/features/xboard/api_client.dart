@@ -347,23 +347,12 @@ class XboardApiClient {
     );
   }
 
-  Future<List<XboardTrafficLog>> trafficLog() async {
-    final data = await _get('/api/v1/user/stat/getTrafficLog');
-    final value = data['value'];
-    if (value is List) {
-      return [
-        for (final item in value)
-          if (item is Map<String, Object?>) XboardTrafficLog.fromJson(item),
-      ];
-    }
-    final items = data['items'];
-    if (items is List) {
-      return [
-        for (final item in items)
-          if (item is Map<String, Object?>) XboardTrafficLog.fromJson(item),
-      ];
-    }
-    return const [];
+  /// Own VPN usage. Same endpoint and numbers as the personal center's
+  /// traffic page, so the client and the web page cannot disagree.
+  Future<XboardVpnUsage> vpnUsage() async {
+    return XboardVpnUsage.fromJson(
+      await _get('/api/v1/user/stat/vpnUsage'),
+    );
   }
 
   Future<String> orderSave(

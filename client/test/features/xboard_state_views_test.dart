@@ -71,7 +71,8 @@ void main() {
         paymentMethods: const [XboardPaymentMethod(id: 1)],
         tickets: const [XboardTicket(id: 4)],
         invite: const XboardInviteInfo(invitedCount: 3),
-        trafficLogs: const [XboardTrafficLog(upload: 10)],
+        vpnUsage: const XboardVpnUsage(today: 3000, cycleUsed: 3000),
+        vpnUsageError: 'boom',
         appConfig: const XboardAppConfig(appName: 'Panel'),
         bootstrap: const XboardBootstrap(planName: 'Pro'),
         announcements: const [XboardAnnouncement(id: 7)],
@@ -93,7 +94,10 @@ void main() {
       expect(next.paymentMethods.single.id, 1);
       expect(next.tickets.single.id, 4);
       expect(next.invite?.invitedCount, 3);
-      expect(next.trafficLogs.single.upload, 10);
+      expect(next.vpnUsage?.today, 3000);
+      expect(next.vpnUsageError, 'boom');
+      expect(next.copyWith(clearVpnUsageError: true).vpnUsageError, isNull);
+      expect(next.copyWith(vpnUsageError: 'again').vpnUsageError, 'again');
       expect(next.appConfig?.appName, 'Panel');
       expect(next.bootstrap?.planName, 'Pro');
       expect(next.announcements.single.id, 7);
