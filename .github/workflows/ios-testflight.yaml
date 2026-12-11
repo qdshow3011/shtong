@@ -171,7 +171,7 @@ jobs:
       - name: Build unsigned IPA (no signing secrets)
         if: env.HAS_SIGNING != 'true'
         working-directory: client
-        run: flutter build ipa --no-codesign
+        run: flutter build ipa --no-codesign --verbose
 
       - name: Upload unsigned IPA artifact (not installable)
         if: env.HAS_SIGNING != 'true'
