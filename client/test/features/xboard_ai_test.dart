@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:shtong/features/xboard/ai_view.dart';
@@ -9,6 +8,7 @@ import 'package:shtong/features/xboard/plans_view.dart';
 import 'package:shtong/features/xboard/state.dart';
 import 'package:shtong/providers/action.dart';
 import 'package:shtong/state.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,6 +70,8 @@ Map<String, Object?> _overviewJson({bool entitlement = true}) {
         'capabilities': ['tools', 'vision'],
         'price_tier': 'standard',
         'aliases': ['besthubs/balanced'],
+        'prompt_price': '0.00000015',
+        'completion_price': '0.0000006',
       },
       {
         'id': 'openai/embed-x',
@@ -140,6 +142,13 @@ void main() {
       expect(overview.entitlement?.remainingCents, 8666);
       expect(overview.chatModels.single.id, 'openai/gpt-x');
       expect(overview.chatModels.single.matches('balanced'), isTrue);
+      expect(overview.chatModels.single.promptPrice, 0.00000015);
+      expect(overview.chatModels.single.completionPrice, 0.0000006);
+      final embedding = overview.models.singleWhere(
+        (model) => model.id == 'openai/embed-x',
+      );
+      expect(embedding.promptPrice, isNull);
+      expect(embedding.completionPrice, isNull);
       expect(overview.keys.single.keyPrefix, 'bh-sk-abcd');
       expect(overview.usageSummary.monthCostCents, 1234);
       expect(overview.usageSummary.byModel.single.label, 'openai/gpt-x');
@@ -386,6 +395,52 @@ void main() {
       expect(find.text('复制一份现成的配置，粘贴到常用软件就能连上。'), findsOneWidget);
       expect(find.text('Cherry Studio'), findsOneWidget);
       expect(find.text('Cursor'), findsWidgets);
+    });
+
+    testWidgets('tapping a model opens its note and copies it', (tester) async {
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await pumpAi(
+        tester,
+        XboardState(
+          authed: true,
+          initialized: true,
+          aiOverview: XboardAiOverview.fromJson(_overviewJson()),
+        ),
+      );
+      await tester.tap(find.text('GPT X'));
+      // The note is selectable text, whose blinking caret keeps scheduling
+      // frames, so pump a bounded window instead of pumpAndSettle here.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.textContaining('目录排名: 1 / 1'), findsOneWidget);
+      expect(find.textContaining('输入 \$0.15 / 百万 tokens'), findsOneWidget);
+      expect(find.textContaining('输出 \$0.60 / 百万 tokens'), findsOneWidget);
+      expect(find.textContaining('OpenRouter 上游价'), findsOneWidget);
+      expect(find.text('复制备注'), findsOneWidget);
+      await tester.tap(find.text('复制备注'));
+      await tester.pump();
+      expect(copied, hasLength(1));
+      expect(copied.single, contains('GPT X (openai/gpt-x)'));
+      expect(copied.single, contains('目录排名: 1 / 1'));
+      await tester.tap(find.text('关闭'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.textContaining('目录排名: 1 / 1'), findsNothing);
     });
   });
 

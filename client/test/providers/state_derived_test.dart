@@ -372,6 +372,7 @@ void main() {
       PageLabel.dashboard,
       PageLabel.proxies,
       PageLabel.ai,
+      PageLabel.userCenter,
       PageLabel.tools,
     ]);
     expect(

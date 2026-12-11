@@ -79,7 +79,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return generateSection(
       title: context.appLocalizations.settings,
       items: [
-        const _XboardItem(),
         const _FeatureHubItem(),
         const _GeneralItem(),
         const _LocaleItem(),
@@ -225,19 +224,6 @@ class _GeneralItem extends StatelessWidget {
       leading: const GlyphIcon(AppGlyphs.settings),
       title: Text(context.appLocalizations.general),
       widget: const GeneralView(),
-    );
-  }
-}
-
-class _XboardItem extends StatelessWidget {
-  const _XboardItem();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListItem.open(
-      leading: const GlyphIcon(AppGlyphs.account),
-      title: Text(context.appLocalizations.xboardAccount),
-      widget: const XboardView(),
     );
   }
 }

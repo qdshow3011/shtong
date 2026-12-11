@@ -44,7 +44,7 @@ class _XboardViewState extends ConsumerState<XboardView> {
     final state = ref.watch(xboardProvider);
     final appLocalizations = context.appLocalizations;
     return Scaffold(
-      title: appLocalizations.xboard,
+      title: appLocalizations.navUserCenter,
       body: NullStatusSwitcher(
         isLoading: !state.initialized,
         child: state.authed

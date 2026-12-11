@@ -558,6 +558,7 @@ enum PageLabel {
   profiles,
   tools,
   ai,
+  userCenter,
   account,
   logs,
   requests,

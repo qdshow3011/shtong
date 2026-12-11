@@ -4954,6 +4954,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get navSelectModel => '厳選AIアプリ';
 
   @override
+  String get navLinkVpnShort => 'One-tap';
+
+  @override
+  String get navSelectModelShort => 'AI Apps';
+
+  @override
+  String get navUserCenter => 'User Center';
+
+  @override
   String get navSystemSettings => 'システム設定';
 
   @override
@@ -4976,6 +4985,63 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get aiTabOneClickDesc =>
       'Copy a ready-made config and paste it into your favorite app to connect.';
+
+  @override
+  String get aiModelDetailCopy => 'Copy note';
+
+  @override
+  String get aiModelDetailUsage => 'How to use';
+
+  @override
+  String get aiModelDetailPrice => 'Pricing';
+
+  @override
+  String get aiModelDetailRank => 'Directory rank';
+
+  @override
+  String get aiModelDetailContext => 'Context length';
+
+  @override
+  String get aiModelDetailCapabilities => 'Capabilities';
+
+  @override
+  String get aiModelDetailInput => 'Input';
+
+  @override
+  String get aiModelDetailOutput => 'Output';
+
+  @override
+  String get aiModelDetailPerMillion => 'per million tokens';
+
+  @override
+  String get aiModelDetailUpstreamPrice => 'OpenRouter upstream price';
+
+  @override
+  String get aiModelDetailNoPrice => 'Unpriced';
+
+  @override
+  String get aiModelDetailFree => 'Free';
+
+  @override
+  String get aiModelDetailUseChat =>
+      'Select this model on this page to chat with it directly';
+
+  @override
+  String get aiModelDetailUseApps =>
+      'Other apps: choose OpenAI Compatible and fill in the Base URL, a new app key and the model ID';
+
+  @override
+  String get aiModelDetailUseOneClick =>
+      'Pick a template on the One-click tab to copy a ready-made config';
+
+  @override
+  String get aiModelDetailProvider => 'Provider';
+
+  @override
+  String get aiModelDetailModel => 'Model';
+
+  @override
+  String get aiModelDetailTier => 'Price tier';
 
   @override
   String get aiOneClickDesc =>

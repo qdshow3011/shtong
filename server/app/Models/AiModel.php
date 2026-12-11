@@ -33,6 +33,8 @@ class AiModel extends Model
             'capabilities' => $capabilities,
             'aliases' => $aliases,
             'price_tier' => $promptPrice <= 0 ? 'free' : ($promptPrice < 0.000001 ? 'economy' : ($promptPrice < 0.000005 ? 'standard' : 'flagship')),
+            'prompt_price' => $this->prompt_price,
+            'completion_price' => $this->completion_price,
             'endpoints' => $this->endpoints ?? [],
         ];
     }

@@ -342,7 +342,9 @@ class AiBackendTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.entitlement.quota_cents', 3000)
             ->assertJsonPath('data.entitlement.available_cents', 3000)
-            ->assertJsonPath('data.ai_base_url', config('ai.base_url'));
+            ->assertJsonPath('data.ai_base_url', config('ai.base_url'))
+            ->assertJsonPath('data.models.0.prompt_price', '0.00000015')
+            ->assertJsonPath('data.models.0.completion_price', '0.0000006');
 
         Http::fake([
             'openrouter.ai/*' => Http::response([
