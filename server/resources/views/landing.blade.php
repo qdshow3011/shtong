@@ -42,7 +42,7 @@ footer{padding:42px 0;background:#07142e;color:#a9bedd}.foot{display:flex;justif
 
 <main>
 <div class="hero"><div class="wrap">
-<span class="eyebrow">BestHubs v0.1.16 现已发布</span>
+<span class="eyebrow">BestHubs v0.1.17 现已发布</span>
 <h1>一键连接<br><em>畅行全球网络</em></h1>
 <p class="lead">智能分流、全局代理、手动选择，三种模式一键切换。登录账号即可同步套餐与节点，Windows、macOS、Android、Linux 全平台覆盖。</p>
 <div class="hero-actions">
@@ -55,7 +55,7 @@ footer{padding:42px 0;background:#07142e;color:#a9bedd}.foot{display:flex;justif
 <div class="stat"><b>4 大平台</b><span>Windows / macOS / Android / Linux</span></div>
 <div class="stat"><b>3 种模式</b><span>智能分流 / 全局代理 / 手动选择</span></div>
 <div class="stat"><b>一键同步</b><span>账号、套餐与节点自动同步</span></div>
-<div class="stat"><b>v0.1.16</b><span>最新发行版本</span></div>
+<div class="stat"><b>v0.1.17</b><span>最新发行版本</span></div>
 </div>
 </div></div>
 
@@ -71,29 +71,29 @@ footer{padding:42px 0;background:#07142e;color:#a9bedd}.foot{display:flex;justif
 </div></div></section>
 
 <section class="download" id="download"><div class="wrap">
-<div class="section-head"><div class="kicker">DOWNLOAD</div><h2>下载 BestHubs v0.1.16</h2><p>选择你的系统和架构直接下载。全部发行文件与校验和见 <a href="https://github.com/qdshow3011/shtong/releases/tag/v0.1.16" style="color:#2563eb;font-weight:750">GitHub Release</a>。</p></div>
+<div class="section-head"><div class="kicker">DOWNLOAD</div><h2>下载 BestHubs v0.1.17</h2><p>选择你的系统和架构直接下载。全部发行文件与校验和见 <a href="https://github.com/qdshow3011/shtong/releases/tag/v0.1.17" style="color:#2563eb;font-weight:750">GitHub Release</a>。</p></div>
 <div class="platforms">
 <div class="platform"><h3>Windows</h3><p>安装版或免安装便携版</p>
-<a class="dl" href="/downloads/v0.1.16/shtong-0.1.16-windows-amd64-setup.exe">64 位安装版<small>x64 · setup.exe</small></a>
-<a class="dl" href="/downloads/v0.1.16/shtong-0.1.16-windows-amd64-portable.zip">64 位便携版<small>x64 · portable.zip</small></a>
-<a class="dl" href="/downloads/v0.1.16/shtong-0.1.16-windows-arm64-setup.exe">ARM64 安装版<small>setup.exe</small></a>
-<a class="dl" href="/downloads/v0.1.16/shtong-0.1.16-windows-arm64-portable.zip">ARM64 便携版<small>portable.zip</small></a></div>
+<a class="dl" href="/downloads/v0.1.17/shtong-0.1.17-windows-amd64-setup.exe">64 位安装版<small>x64 · setup.exe</small></a>
+<a class="dl" href="/downloads/v0.1.17/shtong-0.1.17-windows-amd64-portable.zip">64 位便携版<small>x64 · portable.zip</small></a>
+<a class="dl" href="/downloads/v0.1.17/shtong-0.1.17-windows-arm64-setup.exe">ARM64 安装版<small>setup.exe</small></a>
+<a class="dl" href="/downloads/v0.1.17/shtong-0.1.17-windows-arm64-portable.zip">ARM64 便携版<small>portable.zip</small></a></div>
 <div class="platform"><h3>macOS</h3><p>Apple 芯片与 Intel</p>
-<a class="dl" href="/downloads/v0.1.16/shtong-0.1.16-macos-arm64.dmg">Apple 芯片版<small>arm64 · DMG</small></a>
-<a class="dl" href="/downloads/v0.1.16/shtong-0.1.16-macos-amd64.dmg">Intel 版<small>amd64 · DMG</small></a></div>
+<a class="dl" href="/downloads/v0.1.17/shtong-0.1.17-macos-arm64.dmg">Apple 芯片版<small>arm64 · DMG</small></a>
+<a class="dl" href="/downloads/v0.1.17/shtong-0.1.17-macos-amd64.dmg">Intel 版<small>amd64 · DMG</small></a></div>
 <div class="platform"><h3>Android</h3><p>APK 侧载安装</p>
-<a class="dl" href="/downloads/v0.1.16/shtong-0.1.16-android-arm64.apk">主流手机版<small>arm64 · APK（推荐）</small></a>
-<a class="dl" href="/downloads/v0.1.16/shtong-0.1.16-android-armv7.apk">32 位版<small>armv7 · APK</small></a>
-<a class="dl" href="/downloads/v0.1.16/shtong-0.1.16-android-amd64.apk">x86_64 版<small>amd64 · APK</small></a></div>
+<a class="dl" href="/downloads/v0.1.17/shtong-0.1.17-android-arm64.apk">主流手机版<small>arm64 · APK（推荐）</small></a>
+<a class="dl" href="/downloads/v0.1.17/shtong-0.1.17-android-armv7.apk">32 位版<small>armv7 · APK</small></a>
+<a class="dl" href="/downloads/v0.1.17/shtong-0.1.17-android-amd64.apk">x86_64 版<small>amd64 · APK</small></a></div>
 <div class="platform"><h3>Linux</h3><p>AppImage / deb / rpm</p>
-<a class="dl" href="/downloads/v0.1.16/shtong-0.1.16-linux-amd64.AppImage">x64 AppImage<small>amd64</small></a>
-<a class="dl" href="/downloads/v0.1.16/shtong-0.1.16-linux-amd64.deb">x64 deb<small>Debian / Ubuntu</small></a>
-<a class="dl" href="/downloads/v0.1.16/shtong-0.1.16-linux-amd64.rpm">x64 rpm<small>Fedora / RHEL</small></a>
-<a class="dl" href="/downloads/v0.1.16/shtong-0.1.16-linux-arm64.AppImage">ARM64 AppImage<small>arm64</small></a>
-<a class="dl" href="/downloads/v0.1.16/shtong-0.1.16-linux-arm64.deb">ARM64 deb<small>Debian / Ubuntu</small></a>
-<a class="dl" href="/downloads/v0.1.16/shtong-0.1.16-linux-arm64.rpm">ARM64 rpm<small>Fedora / RHEL</small></a></div>
+<a class="dl" href="/downloads/v0.1.17/shtong-0.1.17-linux-amd64.AppImage">x64 AppImage<small>amd64</small></a>
+<a class="dl" href="/downloads/v0.1.17/shtong-0.1.17-linux-amd64.deb">x64 deb<small>Debian / Ubuntu</small></a>
+<a class="dl" href="/downloads/v0.1.17/shtong-0.1.17-linux-amd64.rpm">x64 rpm<small>Fedora / RHEL</small></a>
+<a class="dl" href="/downloads/v0.1.17/shtong-0.1.17-linux-arm64.AppImage">ARM64 AppImage<small>arm64</small></a>
+<a class="dl" href="/downloads/v0.1.17/shtong-0.1.17-linux-arm64.deb">ARM64 deb<small>Debian / Ubuntu</small></a>
+<a class="dl" href="/downloads/v0.1.17/shtong-0.1.17-linux-arm64.rpm">ARM64 rpm<small>Fedora / RHEL</small></a></div>
 </div>
-<p style="color:#64748b">文件校验：<a href="/downloads/v0.1.16/shtong-0.1.16-SHA256SUMS" style="color:#2563eb;font-weight:700">SHA256SUMS</a>。iOS 版暂未发行。</p>
+<p style="color:#64748b">文件校验：<a href="/downloads/v0.1.17/shtong-0.1.17-SHA256SUMS" style="color:#2563eb;font-weight:700">SHA256SUMS</a>。iOS 版暂未发行。</p>
 </div></section>
 
 <section id="guide"><div class="wrap">
