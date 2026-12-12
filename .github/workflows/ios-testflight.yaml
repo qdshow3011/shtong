@@ -306,12 +306,20 @@ jobs:
                 -authenticationKeyPath "$ASC_KEY_PATH"
                 -authenticationKeyID "$ASC_KEY_ID"
                 -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          # Archive UNSIGNED: automatic signing at archive time wants an
+          # iOS App Development profile, which Apple cannot generate for
+          # a team with no registered devices (CI has none) and the
+          # archive fails with "Your team has no devices". Signing
+          # happens at export instead: exportArchive with
+          # signingStyle=automatic + the ASC API key uses cloud-managed
+          # distribution certificate/profile, which need no devices.
           xcodebuild archive \
             -workspace client/ios/Runner.xcworkspace \
             -scheme Runner \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/BestHubs.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
             "${auth[@]}"
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/BestHubs.xcarchive" \
