@@ -3,6 +3,11 @@ import 'dart:async';
 import 'package:shtong/common/common.dart';
 import 'package:shtong/enum/enum.dart';
 import 'package:shtong/features/form/form.dart';
+import 'package:shtong/features/quick_connect/scenario.dart';
+import 'package:shtong/features/quick_connect/scene_model.dart';
+import 'package:shtong/features/quick_connect/scene_verify.dart';
+import 'package:shtong/features/quick_connect/state.dart';
+import 'package:shtong/models/models.dart';
 import 'package:shtong/providers/providers.dart';
 import 'package:shtong/state.dart';
 import 'package:shtong/ui/icons/icons.dart';
@@ -27,14 +32,18 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
   late final TextEditingController _chatController;
   late final TextEditingController _keyNameController;
   late final TextEditingController _subquotaController;
+  late final TextEditingController _keyExpiryController;
   final _messages = <XboardAiChatMessage>[];
+  final _allowedModelIds = <String>{};
   var _tab = 0;
   String? _selectedModelId;
   String? _loadError;
   String? _chatError;
+  String? _keyTestResult;
   XboardAiCreatedKey? _createdKey;
   var _sending = false;
   var _creating = false;
+  var _testingKey = false;
 
   @override
   void initState() {
@@ -43,6 +52,7 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
     _chatController = TextEditingController();
     _keyNameController = TextEditingController();
     _subquotaController = TextEditingController();
+    _keyExpiryController = TextEditingController();
     unawaited(_init());
   }
 
@@ -52,6 +62,7 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
     _chatController.dispose();
     _keyNameController.dispose();
     _subquotaController.dispose();
+    _keyExpiryController.dispose();
     super.dispose();
   }
 
@@ -78,6 +89,12 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
   String? _modelId(XboardAiOverview overview) {
     final models = overview.chatModels;
     if (models.isEmpty) return null;
+    final scenePick = ref.read(sceneModelPickProvider);
+    if (scenePick != null) {
+      for (final model in models) {
+        if (model.id == scenePick.modelId) return model.id;
+      }
+    }
     for (final model in models) {
       if (model.id == _selectedModelId) return model.id;
     }
@@ -88,6 +105,10 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
     final text = _chatController.text.trim();
     final model = _modelId(overview);
     if (text.isEmpty || model == null || _sending) return;
+    if (overview.entitlement != null &&
+        overview.entitlement!.remainingCents <= 0) {
+      return;
+    }
     final history = [
       ..._messages,
       XboardAiChatMessage(role: 'user', content: text),
@@ -95,26 +116,51 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
     setState(() {
       _messages
         ..clear()
-        ..addAll(history);
+        ..addAll(history)
+        ..add(const XboardAiChatMessage(role: 'assistant', content: ''));
       _chatController.clear();
       _chatError = null;
       _sending = true;
     });
     try {
-      final reply = await ref
+      final stream = ref
           .read(xboardProvider.notifier)
-          .aiChat(model: model, messages: history);
-      if (!mounted) return;
-      setState(() {
-        _messages.add(XboardAiChatMessage(role: 'assistant', content: reply));
-      });
+          .aiChatStream(model: model, messages: history);
+      var gotAny = false;
+      await for (final delta in stream) {
+        if (!mounted) return;
+        gotAny = true;
+        setState(() {
+          final last = _messages.last;
+          _messages[_messages.length - 1] = XboardAiChatMessage(
+            role: 'assistant',
+            content: last.content + delta,
+          );
+        });
+      }
+      if (!gotAny) {
+        final reply = await ref
+            .read(xboardProvider.notifier)
+            .aiChat(model: model, messages: history);
+        if (!mounted) return;
+        setState(() {
+          _messages[_messages.length - 1] = XboardAiChatMessage(
+            role: 'assistant',
+            content: reply,
+          );
+        });
+      }
       unawaited(_refresh());
     } catch (e) {
       if (mounted) {
-        setState(
-          () =>
-              _chatError = userFacingErrorMessage(e, context.appLocalizations),
-        );
+        setState(() {
+          if (_messages.isNotEmpty &&
+              _messages.last.role == 'assistant' &&
+              _messages.last.content.isEmpty) {
+            _messages.removeLast();
+          }
+          _chatError = userFacingErrorMessage(e, context.appLocalizations);
+        });
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -125,6 +171,7 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
     final name = _keyNameController.text.trim();
     if (name.isEmpty || _creating) return;
     final yuan = double.tryParse(_subquotaController.text.trim());
+    final days = int.tryParse(_keyExpiryController.text.trim());
     setState(() => _creating = true);
     try {
       final created = await ref
@@ -134,12 +181,22 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
             monthlySubquotaCents: yuan == null || yuan <= 0
                 ? null
                 : (yuan * 100).round(),
+            allowedModels: _allowedModelIds.toList(),
+            expiresAt: days == null || days <= 0
+                ? null
+                : DateTime.now()
+                          .add(Duration(days: days))
+                          .millisecondsSinceEpoch ~/
+                      1000,
           );
       if (!mounted) return;
       setState(() {
         _createdKey = created;
+        _keyTestResult = null;
         _keyNameController.clear();
         _subquotaController.clear();
+        _keyExpiryController.clear();
+        _allowedModelIds.clear();
       });
     } catch (e) {
       if (mounted) {
@@ -152,6 +209,40 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
       }
     } finally {
       if (mounted) setState(() => _creating = false);
+    }
+  }
+
+  /// Tests the just-created key against the panel model list: the list
+  /// answers only to a valid key, so one call proves the key and the base
+  /// URL. Only possible while the secret is still on screen.
+  Future<void> _testKey(XboardAiOverview overview) async {
+    final secret = _createdKey?.secret;
+    if (secret == null || secret.isEmpty || _testingKey) return;
+    setState(() {
+      _testingKey = true;
+      _keyTestResult = null;
+    });
+    try {
+      final ok = await ref
+          .read(xboardProvider.notifier)
+          .testAiKey(baseUrl: overview.aiBaseUrl, secret: secret);
+      if (!mounted) return;
+      setState(
+        () => _keyTestResult = ok
+            ? context.appLocalizations.aiKeyTestOk
+            : context.appLocalizations.aiKeyTestFailed,
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () => _keyTestResult = userFacingErrorMessage(
+            e,
+            context.appLocalizations,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _testingKey = false);
     }
   }
 
@@ -247,6 +338,7 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
           _tabs(context),
           ...switch (_tab) {
             0 => [
+              _sceneSection(context, overview),
               ..._modelSections(context, overview),
               _chatSection(context, overview),
             ],
@@ -429,9 +521,145 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
               title: Text(l10n.aiExpires),
               trailing: Text(entitlement.expireDate!.show),
             ),
+          if (entitlement.usedFraction >= 0.95)
+            DecorationListItem(
+              leading: const GlyphIcon(AppGlyphs.warning),
+              title: Text(l10n.aiQuotaWarning95),
+            )
+          else if (entitlement.usedFraction >= 0.8)
+            DecorationListItem(
+              leading: const GlyphIcon(AppGlyphs.warning),
+              title: Text(l10n.aiQuotaWarning80),
+            ),
+          if (entitlement.remainingCents <= 0)
+            DecorationListItem(
+              leading: const GlyphIcon(AppGlyphs.warning),
+              title: Text(l10n.aiQuotaExhausted),
+            ),
+          ListItem.open(
+            leading: const GlyphIcon(AppGlyphs.sparkle),
+            title: Text(l10n.aiBuyOverage),
+            widget: const XboardPlansView(aiOnly: true),
+          ),
         ],
       ],
     );
+  }
+
+  Widget _sceneSection(BuildContext context, XboardAiOverview overview) {
+    final l10n = context.appLocalizations;
+    final scenario = ref.watch(overseasScenarioProvider);
+    final app = ref.watch(aiAppProvider);
+    final task = ref.watch(aiTaskProvider);
+    final pick = ref.watch(sceneModelPickProvider);
+    final group = scenarioGroupFor(
+      ref.watch(groupsProvider),
+      scenario,
+      app: app,
+    );
+    final nodeName = group?.getCurrentSelectedName(
+      ref.watch(selectedMapProvider)[group.name] ?? '',
+    );
+    final verifiedAt = nodeName == null || nodeName.isEmpty
+        ? null
+        : ref.watch(sceneVerifyProvider).verifiedAtFor(nodeName);
+    final modelId = _modelId(overview);
+    String? modelName;
+    for (final model in overview.chatModels) {
+      if (model.id == modelId) modelName = model.name;
+    }
+    return generateSection(
+      title: l10n.sceneSummary,
+      items: [
+        DecorationListItem(
+          leading: const GlyphIcon(AppGlyphs.sparkle),
+          title: Text(_sceneDisplayName(scenario, app, task)),
+          subtitle: Text(
+            [
+              if (nodeName != null && nodeName.isNotEmpty)
+                '${l10n.sceneSummaryNode}：$nodeName',
+              if (modelName != null) '${l10n.sceneSummaryModel}：$modelName',
+              if (pick != null) _sceneModelReasonText(pick.reason),
+              if (verifiedAt != null)
+                l10n.sceneVerifiedAt(showHourMinute(verifiedAt)),
+            ].join(' · '),
+          ),
+        ),
+        if (pick?.manual ?? false)
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.info),
+            title: Text(l10n.sceneManualOverride),
+          ),
+        DecorationListItem(
+          leading: const GlyphIcon(AppGlyphs.refresh),
+          title: Text(l10n.sceneReapply),
+          onPressed: () => _reapplySceneModel(overview, scenario),
+        ),
+      ],
+    );
+  }
+
+  void _reapplySceneModel(
+    XboardAiOverview overview,
+    OverseasScenario scenario,
+  ) {
+    final pick = pickSceneModel(
+      models: overview.chatModels,
+      scenario: scenario,
+      app: ref.read(aiAppProvider),
+      task: ref.read(aiTaskProvider),
+      sceneModels: overview.sceneModels,
+    );
+    if (pick == null) return;
+    ref.read(sceneModelPickProvider.notifier).apply(pick);
+    setState(() {});
+  }
+
+  String _scenarioLabel(OverseasScenario scenario) {
+    final l10n = context.appLocalizations;
+    return switch (scenario) {
+      OverseasScenario.general => l10n.overseasScenarioGeneral,
+      OverseasScenario.streaming => l10n.overseasScenarioStreaming,
+      OverseasScenario.social => l10n.overseasScenarioSocial,
+      OverseasScenario.work => l10n.overseasScenarioWork,
+      OverseasScenario.ai => l10n.overseasScenarioAi,
+    };
+  }
+
+  String _sceneDisplayName(OverseasScenario scenario, AiApp app, AiTask task) {
+    if (scenario != OverseasScenario.ai) return _scenarioLabel(scenario);
+    final appLabel = switch (app) {
+      AiApp.general => context.appLocalizations.aiAppGeneral,
+      AiApp.chatgpt => 'ChatGPT',
+      AiApp.claude => 'Claude',
+      AiApp.muse => 'Muse',
+      AiApp.gemini => 'Gemini',
+    };
+    final parts = [_scenarioLabel(scenario), appLabel];
+    if (task != AiTask.none) {
+      final l10n = context.appLocalizations;
+      parts.add(switch (task) {
+        AiTask.none => l10n.aiTaskDefault,
+        AiTask.chat => l10n.aiTaskChat,
+        AiTask.coding => l10n.aiTaskCoding,
+        AiTask.translate => l10n.aiTaskTranslate,
+        AiTask.longform => l10n.aiTaskLongform,
+        AiTask.writing => l10n.aiTaskWriting,
+        AiTask.review => l10n.aiTaskReview,
+      });
+    }
+    return parts.join(' · ');
+  }
+
+  String _sceneModelReasonText(SceneModelReason reason) {
+    final l10n = context.appLocalizations;
+    return switch (reason) {
+      SceneModelReason.mapping => l10n.sceneReasonMapping,
+      SceneModelReason.task => l10n.sceneReasonTask,
+      SceneModelReason.provider => l10n.sceneReasonProvider,
+      SceneModelReason.cheapest => l10n.sceneReasonCheapest,
+      SceneModelReason.first => l10n.sceneReasonDefault,
+    };
   }
 
   List<Widget> _modelSections(BuildContext context, XboardAiOverview overview) {
@@ -478,6 +706,8 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
                 subtitle: Text(
                   [
                     model.id,
+                    if (model.aliases.isNotEmpty)
+                      '${l10n.aiModelAliases}${model.aliases.map(aliasLabel).join('、')}',
                     if (model.priceTier.isNotEmpty) model.priceTier,
                     if (model.contextLength > 0)
                       '${l10n.aiContextLength} ${model.contextLength}',
@@ -485,6 +715,9 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
                   ].join(' · '),
                 ),
                 onPressed: () {
+                  ref
+                      .read(sceneModelPickProvider.notifier)
+                      .markManual(model.id);
                   setState(() => _selectedModelId = model.id);
                   unawaited(_showModelDetail(model, overview));
                 },
@@ -504,6 +737,8 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
     final lines = <String>[
       '${l10n.aiModelDetailModel}: ${model.name} (${model.id})',
       '${l10n.aiModelDetailProvider}: ${model.provider}',
+      if (model.aliases.isNotEmpty)
+        '${l10n.aiModelAliases}${model.aliases.map(aliasLabel).join('、')}',
       '${l10n.aiModelDetailRank}: $rank / ${chatModels.length}',
       '${l10n.aiModelDetailTier}: ${model.priceTier.isEmpty ? l10n.aiModelDetailNoPrice : model.priceTier}',
       '${l10n.aiModelDetailPrice}: ${_modelPriceText(model)}',
@@ -580,8 +815,14 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
 
   Widget _chatSection(BuildContext context, XboardAiOverview overview) {
     final l10n = context.appLocalizations;
+    final quotaLeft =
+        overview.entitlement == null ||
+        overview.entitlement!.remainingCents > 0;
     final canChat =
-        overview.hasEntitlement && _modelId(overview) != null && !_sending;
+        overview.hasEntitlement &&
+        quotaLeft &&
+        _modelId(overview) != null &&
+        !_sending;
     return generateSection(
       title: l10n.aiChat,
       items: [
@@ -653,6 +894,41 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
             ],
           ),
         ),
+        FormRow(
+          title: l10n.aiKeyExpiresDays,
+          trailing: FormRowTextField(
+            controller: _keyExpiryController,
+            hintText: l10n.optional,
+            keyboardType: const TextInputType.numberWithOptions(),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
+            ],
+          ),
+        ),
+        DecorationListItem(
+          title: Text(l10n.aiKeyAllowedModels),
+          subtitle: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final model in overview.chatModels)
+                TonalButton(
+                  size: TonalButtonSize.bar,
+                  glyph: _allowedModelIds.contains(model.id)
+                      ? AppGlyphs.checkCircle
+                      : null,
+                  label: model.name,
+                  onPressed: () => setState(() {
+                    if (_allowedModelIds.contains(model.id)) {
+                      _allowedModelIds.remove(model.id);
+                    } else {
+                      _allowedModelIds.add(model.id);
+                    }
+                  }),
+                ),
+            ],
+          ),
+        ),
         DecorationListItem(
           leading: const GlyphIcon(AppGlyphs.add),
           title: Text(l10n.aiNewKey),
@@ -664,6 +940,12 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
           DecorationListItem(
             leading: const GlyphIcon(AppGlyphs.warning),
             title: Text(l10n.aiKeyCreatedOnce),
+          ),
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.status),
+            title: Text(l10n.aiKeyTest),
+            subtitle: _keyTestResult == null ? null : Text(_keyTestResult!),
+            onPressed: _testingKey ? null : () => unawaited(_testKey(overview)),
           ),
           DecorationListItem(
             title: Text(l10n.aiBaseUrl),
@@ -702,6 +984,10 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
                 '${l10n.aiUsed} ${formatCnyCents(key.usedCents)}',
                 if (key.monthlySubquotaCents != null)
                   '/ ${formatCnyCents(key.monthlySubquotaCents!)}',
+                if (key.allowedModels.isNotEmpty)
+                  '${l10n.aiKeyAllowedModelsShort}${key.allowedModels.join('、')}',
+                if (key.expiresAt > 0)
+                  '${l10n.aiExpires} ${DateTime.fromMillisecondsSinceEpoch(key.expiresAt * 1000).show}',
                 if (key.lastUsedAt > 0)
                   '${l10n.aiKeyLastUsed} ${DateTime.fromMillisecondsSinceEpoch(key.lastUsedAt * 1000).show}',
               ].join(' · '),

@@ -53,16 +53,8 @@ void main() {
       _node('美国 01', delayMs: 150),
     ];
 
-    test('ChatGPT/Claude/Muse/Gemini never pick HK, MO, CN or unknown', () {
-      for (final scenario in [
-        OverseasScenario.ai,
-        OverseasScenario.chatgpt,
-        OverseasScenario.claude,
-        OverseasScenario.muse,
-        OverseasScenario.gemini,
-      ]) {
-        expect(selectScenarioNode(nodes, scenario)?.name, '日本 01');
-      }
+    test('the AI scene never picks HK, MO, CN or unknown', () {
+      expect(selectScenarioNode(nodes, OverseasScenario.ai)?.name, '日本 01');
     });
 
     test('general scene may use Hong Kong but not mainland', () {
@@ -85,7 +77,7 @@ void main() {
           _node('香港 01'),
           _node('澳门 01'),
           _node('Mystery 01'),
-        ], OverseasScenario.chatgpt),
+        ], OverseasScenario.ai),
         isNull,
       );
     });
@@ -104,8 +96,17 @@ void main() {
       final pick = selectScenarioNode([
         _node('日本 01', delayMs: 40),
         _node('美国 01', delayMs: 300, favorite: true),
-      ], OverseasScenario.claude);
+      ], OverseasScenario.ai);
       expect(pick?.name, '美国 01');
+    });
+
+    test('a node that failed verification sinks below the rest', () {
+      final ranked = rankScenarioNodes(
+        [_node('日本 01', delayMs: 40), _node('美国 01', delayMs: 300)],
+        OverseasScenario.ai,
+        demoted: {'日本 01'},
+      );
+      expect([for (final node in ranked) node.name], ['美国 01', '日本 01']);
     });
 
     test('scene group wins, main selector is the fallback', () {
@@ -117,16 +118,31 @@ void main() {
       );
       final withScene = [group('BestHubs'), group('ChatGPT', hidden: true)];
       expect(
-        scenarioGroupFor(withScene, OverseasScenario.chatgpt)?.name,
+        scenarioGroupFor(
+          withScene,
+          OverseasScenario.ai,
+          app: AiApp.chatgpt,
+        )?.name,
         'ChatGPT',
       );
       expect(
-        scenarioGroupFor([group('BestHubs')], OverseasScenario.chatgpt)?.name,
+        scenarioGroupFor(
+          [group('BestHubs')],
+          OverseasScenario.ai,
+          app: AiApp.chatgpt,
+        )?.name,
         'BestHubs',
       );
       expect(
         scenarioGroupFor(withScene, OverseasScenario.general)?.name,
         'BestHubs',
+      );
+      expect(
+        scenarioGroupFor([
+          group('BestHubs'),
+          group('AI应用', hidden: true),
+        ], OverseasScenario.ai)?.name,
+        'AI应用',
       );
     });
 
@@ -135,7 +151,7 @@ void main() {
       expect(
         scenarioSelectionStillEligible(
           nodes: nodes,
-          scenario: OverseasScenario.gemini,
+          scenario: OverseasScenario.ai,
           selectedNodeName: '日本 01',
         ),
         isTrue,
@@ -143,7 +159,7 @@ void main() {
       expect(
         scenarioSelectionStillEligible(
           nodes: nodes,
-          scenario: OverseasScenario.gemini,
+          scenario: OverseasScenario.ai,
           selectedNodeName: '香港 01',
         ),
         isFalse,
@@ -151,23 +167,34 @@ void main() {
       expect(
         scenarioSelectionStillEligible(
           nodes: nodes,
-          scenario: OverseasScenario.gemini,
+          scenario: OverseasScenario.ai,
           selectedNodeName: '美国 01',
         ),
         isFalse,
       );
     });
 
-    test('storage key round-trips and defaults to general', () {
+    test('storage keys round-trip; legacy flat scenes migrate to AI 应用', () {
       expect(
         OverseasScenarioInfo.fromStorageKey('chatgpt'),
-        OverseasScenario.chatgpt,
+        OverseasScenario.ai,
+      );
+      expect(
+        OverseasScenarioInfo.fromStorageKey('gemini'),
+        OverseasScenario.ai,
       );
       expect(
         OverseasScenarioInfo.fromStorageKey('nope'),
         OverseasScenario.general,
       );
-      expect(OverseasScenario.claude.storageKey, 'claude');
+      expect(OverseasScenario.ai.storageKey, 'ai');
+      expect(AiAppInfo.fromStorageKey('claude'), AiApp.claude);
+      expect(AiAppInfo.fromStorageKey('nope'), AiApp.general);
+      expect(AiApp.chatgpt.provider, 'openai');
+      expect(AiApp.chatgpt.groupName, 'ChatGPT');
+      expect(AiApp.general.provider, isNull);
+      expect(AiTaskInfo.fromStorageKey('coding'), AiTask.coding);
+      expect(AiTaskInfo.fromStorageKey('nope'), AiTask.none);
     });
   });
 

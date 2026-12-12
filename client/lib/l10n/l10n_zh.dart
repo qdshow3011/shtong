@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'l10n.dart';
 
 // ignore_for_file: type=lint
@@ -4727,7 +4728,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get overseasScenarioGeneral => '通用境外 / 网页浏览';
 
   @override
-  String get overseasScenarioAi => 'AI 应用（通用）';
+  String get overseasScenarioAi => 'AI 应用';
 
   @override
   String get overseasScenarioStreaming => '流媒体 / 视频';
@@ -5032,4 +5033,122 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiSettingOneClick => 'AI一键配置';
+
+  @override
+  String scenePickDone(String scenario, String node, String model) {
+    return '已为$scenario选好节点 $node 与模型 $model';
+  }
+
+  @override
+  String sceneModelPicked(String model) {
+    return '已选模型 $model';
+  }
+
+  @override
+  String get sceneReasonMapping => '场景推荐';
+
+  @override
+  String get sceneReasonTask => '按任务偏好';
+
+  @override
+  String get sceneReasonProvider => '同厂商模型';
+
+  @override
+  String get sceneReasonCheapest => '响应快、费用低';
+
+  @override
+  String get sceneReasonDefault => '默认模型';
+
+  @override
+  String get sceneSummary => '场景优选';
+
+  @override
+  String get sceneSummaryNode => '节点';
+
+  @override
+  String get sceneSummaryModel => '模型';
+
+  @override
+  String get sceneReapply => '重新优选';
+
+  @override
+  String get sceneManualOverride => '已手动更改模型，下次选场景时重新优选';
+
+  @override
+  String get sceneVerifying => '正在验证节点连通性…';
+
+  @override
+  String sceneVerifiedAt(String time) {
+    return '已验证 $time';
+  }
+
+  @override
+  String sceneVerifyAllFailed(String scenario, String nodes) {
+    return '「$scenario」暂无可用节点：已试 $nodes，均连通失败，已保留当前连接';
+  }
+
+  @override
+  String get aiAppSelection => '选择 AI 应用';
+
+  @override
+  String get aiAppGeneral => '通用 AI';
+
+  @override
+  String get aiTaskSelection => '任务偏好';
+
+  @override
+  String get aiTaskDefault => '默认';
+
+  @override
+  String get aiTaskChat => '日常问答';
+
+  @override
+  String get aiTaskCoding => '编程';
+
+  @override
+  String get aiTaskTranslate => '翻译';
+
+  @override
+  String get aiTaskLongform => '读论文 / 长文';
+
+  @override
+  String get aiTaskWriting => '写作';
+
+  @override
+  String get aiTaskReview => '代码审查';
+
+  @override
+  String get aiQuotaWarning80 => '额度已用 80%，请留意余额';
+
+  @override
+  String get aiQuotaWarning95 => '额度已用 95%，即将停用';
+
+  @override
+  String get aiQuotaExhausted => 'AI 额度已用完，请购买超额包后继续使用';
+
+  @override
+  String get aiBuyOverage => '购买 AI 超额包';
+
+  @override
+  String aiModelAliases(String aliases) {
+    return '别名：$aliases';
+  }
+
+  @override
+  String get aiKeyAllowedModels => '可用模型（不限则全部可用）';
+
+  @override
+  String get aiKeyAllowedModelsShort => '可用模型：';
+
+  @override
+  String get aiKeyExpiresDays => '有效期（天，留空为长期）';
+
+  @override
+  String get aiKeyTest => '测试连接';
+
+  @override
+  String get aiKeyTestOk => '连接成功';
+
+  @override
+  String get aiKeyTestFailed => '连接失败';
 }

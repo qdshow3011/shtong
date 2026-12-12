@@ -1,0 +1,122 @@
+import 'logic.dart';
+import 'scenario.dart';
+
+/// Per-node probe timeout, candidates tried, and total budget for one
+/// scene pick. A first candidate usually answers in under a second; the
+/// budget keeps the worst case under ten seconds.
+const sceneVerifyTimeout = Duration(seconds: 3);
+const sceneVerifyMaxCandidates = 3;
+const sceneVerifyTotalBudget = Duration(seconds: 9);
+
+/// A node that failed a live probe stays demoted this long.
+const sceneVerifyDemoteDuration = Duration(minutes: 10);
+
+/// The real domain a scene's traffic goes to; the probe requests it
+/// through the candidate node, so a pass proves the node carries the scene.
+String sceneProbeUrl(OverseasScenario scenario, AiApp app) {
+  if (scenario == OverseasScenario.ai) {
+    return switch (app) {
+      AiApp.chatgpt => 'https://chatgpt.com',
+      AiApp.claude => 'https://claude.ai',
+      AiApp.muse => 'https://www.anthropic.com',
+      AiApp.gemini => 'https://gemini.google.com',
+      AiApp.general => 'https://openrouter.ai',
+    };
+  }
+  return switch (scenario) {
+    OverseasScenario.streaming => 'https://www.youtube.com',
+    OverseasScenario.social => 'https://www.telegram.org',
+    OverseasScenario.work => 'https://github.com',
+    OverseasScenario.general => 'https://www.google.com',
+    OverseasScenario.ai => 'https://openrouter.ai',
+  };
+}
+
+class SceneVerifyAttempt {
+  const SceneVerifyAttempt({required this.nodeName, this.delayMs});
+
+  final String nodeName;
+
+  /// Measured delay in ms; null when the probe failed or timed out.
+  final int? delayMs;
+
+  bool get passed => delayMs != null && delayMs! >= 0;
+}
+
+class SceneVerifyResult {
+  const SceneVerifyResult({
+    required this.tried,
+    this.node,
+    this.delayMs,
+    this.verifiedAt,
+  });
+
+  /// First candidate that answered the probe, or null when all failed.
+  final CatalogNode? node;
+  final int? delayMs;
+  final DateTime? verifiedAt;
+  final List<SceneVerifyAttempt> tried;
+
+  bool get passed => node != null;
+}
+
+/// Walks ranked [candidates] in order, probing each through [probe] until
+/// one answers. The probe never switches anything, so the current
+/// connection is untouched until a winner is found.
+Future<SceneVerifyResult> verifySceneNodes({
+  required List<CatalogNode> candidates,
+  required String probeUrl,
+  required Future<int?> Function(CatalogNode node, String probeUrl) probe,
+  int maxCandidates = sceneVerifyMaxCandidates,
+  Duration totalBudget = sceneVerifyTotalBudget,
+}) async {
+  final tried = <SceneVerifyAttempt>[];
+  final deadline = DateTime.now().add(totalBudget);
+  for (final node in candidates.take(maxCandidates)) {
+    if (tried.isNotEmpty && DateTime.now().isAfter(deadline)) break;
+    int? delayMs;
+    try {
+      delayMs = await probe(node, probeUrl);
+    } catch (_) {
+      delayMs = null;
+    }
+    tried.add(SceneVerifyAttempt(nodeName: node.name, delayMs: delayMs));
+    if (delayMs != null && delayMs >= 0) {
+      return SceneVerifyResult(
+        node: node,
+        delayMs: delayMs,
+        verifiedAt: DateTime.now(),
+        tried: tried,
+      );
+    }
+  }
+  return SceneVerifyResult(tried: tried);
+}
+
+/// Session verification record: which nodes failed a live probe lately
+/// (demoted in the next ranking) and when each node last passed.
+class SceneVerifyState {
+  const SceneVerifyState({
+    this.failedAt = const {},
+    this.verifiedAt = const {},
+  });
+
+  final Map<String, DateTime> failedAt;
+  final Map<String, DateTime> verifiedAt;
+
+  Set<String> demotedNames({DateTime? now}) {
+    final at = now ?? DateTime.now();
+    return {
+      for (final entry in failedAt.entries)
+        if (at.difference(entry.value) < sceneVerifyDemoteDuration &&
+            (verifiedAt[entry.key]?.isBefore(entry.value) ?? true))
+          entry.key,
+    };
+  }
+
+  DateTime? verifiedAtFor(String nodeName) => verifiedAt[nodeName];
+}
+
+String showHourMinute(DateTime time) {
+  return time.toLocal().toString().substring(11, 16);
+}

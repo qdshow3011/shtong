@@ -1729,7 +1729,7 @@
   "accountEntries": "Nodes / Account / Settings / Diagnostics",
   "overseasAppSelection": "Overseas app selection",
   "overseasScenarioGeneral": "General overseas / browsing",
-  "overseasScenarioAi": "AI apps (general)",
+  "overseasScenarioAi": "AI apps",
   "overseasScenarioStreaming": "Streaming / video",
   "overseasScenarioSocial": "Social / messaging",
   "overseasScenarioWork": "Development / work",
@@ -1830,5 +1830,85 @@
   "aiSettingCatalog": "AI model catalog",
   "aiSettingKeys": "AI app keys",
   "aiSettingUsage": "AI usage and quota",
-  "aiSettingOneClick": "AI one-click setup"
+  "aiSettingOneClick": "AI one-click setup",
+  "scenePickDone": "Picked node {node} and model {model} for {scenario}",
+  "@scenePickDone": {
+    "placeholders": {
+      "scenario": {
+        "type": "String"
+      },
+      "node": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneModelPicked": "Picked model {model}",
+  "@sceneModelPicked": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneReasonMapping": "Scene recommendation",
+  "sceneReasonTask": "Task preference",
+  "sceneReasonProvider": "Same-vendor model",
+  "sceneReasonCheapest": "Fast and cheap",
+  "sceneReasonDefault": "Default model",
+  "sceneSummary": "Scene pick",
+  "sceneSummaryNode": "Node",
+  "sceneSummaryModel": "Model",
+  "sceneReapply": "Re-pick",
+  "sceneManualOverride": "Model changed manually; re-picked on next scene change",
+  "sceneVerifying": "Verifying node connectivity…",
+  "sceneVerifiedAt": "Verified {time}",
+  "@sceneVerifiedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneVerifyAllFailed": "No usable node for {scenario}: tried {nodes}, all unreachable; kept current connection",
+  "@sceneVerifyAllFailed": {
+    "placeholders": {
+      "scenario": {
+        "type": "String"
+      },
+      "nodes": {
+        "type": "String"
+      }
+    }
+  },
+  "aiAppSelection": "Choose AI app",
+  "aiAppGeneral": "General AI",
+  "aiTaskSelection": "Task preference",
+  "aiTaskDefault": "Default",
+  "aiTaskChat": "Everyday Q&A",
+  "aiTaskCoding": "Coding",
+  "aiTaskTranslate": "Translation",
+  "aiTaskLongform": "Papers / long reads",
+  "aiTaskWriting": "Writing",
+  "aiTaskReview": "Code review",
+  "aiQuotaWarning80": "80% of quota used; check your balance",
+  "aiQuotaWarning95": "95% of quota used; about to stop",
+  "aiQuotaExhausted": "AI quota exhausted; buy an add-on pack to continue",
+  "aiBuyOverage": "Buy AI add-on pack",
+  "aiModelAliases": "Aliases: {aliases}",
+  "@aiModelAliases": {
+    "placeholders": {
+      "aliases": {
+        "type": "String"
+      }
+    }
+  },
+  "aiKeyAllowedModels": "Allowed models (all when unset)",
+  "aiKeyAllowedModelsShort": "Models: ",
+  "aiKeyExpiresDays": "Valid for (days, blank for no expiry)",
+  "aiKeyTest": "Test connection",
+  "aiKeyTestOk": "Connection OK",
+  "aiKeyTestFailed": "Connection failed"
 }
