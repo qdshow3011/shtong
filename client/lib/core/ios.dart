@@ -141,21 +141,27 @@ class CoreIOS extends CoreHandlerInterface {
     await _syncHomeFiles();
     final bool started;
     try {
+      // A failed start clears the session want below, so later calls
+      // fall back locally at once instead of waiting out the timeout.
       started =
           await _serviceChannel
               .invokeMethod<bool>('start')
               .timeout(const Duration(seconds: 90)) ??
           false;
     } on PlatformException catch (error) {
+      _wantsSession = false;
       throw StateError(
         'VPN隧道启动失败 ${error.message ?? error.code}',
       );
     } on MissingPluginException {
+      _wantsSession = false;
       throw StateError('iOS VPN tunnel is not available on this platform');
     } on TimeoutException {
+      _wantsSession = false;
       throw StateError('iOS VPN tunnel did not start in time');
     }
     if (!started) {
+      _wantsSession = false;
       throw StateError('iOS VPN tunnel did not start');
     }
     if (!_wantsSession) {

@@ -400,11 +400,14 @@ class Xboard extends _$Xboard {
         await refreshServers().catchError((Object _) {});
         await refreshAnnouncements().catchError((Object _) {});
       }
-      await _registerCurrentDevice();
-      await refreshDevices();
+      // Device, AI, balance and usage refreshes are display data; one
+      // failing (for example right after an account switch) must not
+      // brand the whole sync failed while the subscription is fine.
+      await _registerCurrentDevice().catchError((Object _) {});
+      await refreshDevices().catchError((Object _) {});
       await refreshAiOverview().catchError((Object _) {});
       await refreshBalance().catchError((Object _) {});
-      await refreshVpnUsage();
+      await refreshVpnUsage().catchError((Object _) {});
       final subscribe = state.subscribe;
       final health = subscriptionHealth(
         authed: true,
