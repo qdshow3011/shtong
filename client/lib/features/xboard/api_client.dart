@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:shtong/models/profile.dart';
@@ -536,12 +538,14 @@ class XboardApiClient {
     required String name,
     int? monthlySubquotaCents,
     List<String> allowedModels = const [],
+    int? expiresAt,
   }) async {
     final data = await _post('/api/v1/user/ai/keys', {
       'name': name,
       if (monthlySubquotaCents != null && monthlySubquotaCents > 0)
         'monthly_subquota_cny_cents': monthlySubquotaCents,
       if (allowedModels.isNotEmpty) 'allowed_models': allowedModels,
+      if (expiresAt != null && expiresAt > 0) 'expires_at': expiresAt,
     });
     return XboardAiCreatedKey.fromJson(data);
   }
@@ -585,6 +589,72 @@ class XboardApiClient {
       'device_key': deviceKey,
       'reports': [for (final entry in entries) entry.toJson()],
     });
+  }
+
+  /// Built-in chat over the panel SSE stream: yields each delta as it
+  /// arrives so the UI can render the reply while it is still generating.
+  /// A non-stream error body (quota exhausted, no entitlement) throws the
+  /// panel message, like [aiChat].
+  Stream<String> aiChatStream({
+    required String model,
+    required List<XboardAiChatMessage> messages,
+  }) async* {
+    final response = await _dio.postUri(
+      _uri('/api/v1/user/ai/chat'),
+      data: {
+        'model': model,
+        'messages': [for (final message in messages) message.toJson()],
+        'stream': true,
+      },
+      options: Options(
+        headers: {..._authHeaders, 'Content-Type': 'application/json'},
+        responseType: ResponseType.stream,
+        validateStatus: (status) => status != null && status < 500,
+      ),
+    );
+    final contentType = response.headers.value('content-type') ?? '';
+    if (!contentType.contains('text/event-stream')) {
+      final bodyText = await response.data.stream
+          .transform(utf8.decoder)
+          .join();
+      throw _aiChatStreamError(bodyText);
+    }
+    var buffer = '';
+    await for (final chunk in response.data.stream.transform(utf8.decoder)) {
+      buffer += chunk;
+      var index = buffer.indexOf('\n');
+      while (index >= 0) {
+        final line = buffer.substring(0, index);
+        buffer = buffer.substring(index + 1);
+        final delta = aiChatStreamDelta(line);
+        if (delta != null) yield delta;
+        index = buffer.indexOf('\n');
+      }
+    }
+    final delta = aiChatStreamDelta(buffer);
+    if (delta != null) yield delta;
+  }
+
+  /// Tests a freshly created virtual key end to end: the panel model list
+  /// answers only to a valid key, so one call proves the key and the base
+  /// URL both work. Runs outside the panel session on purpose.
+  Future<bool> testAiKey({
+    required String baseUrl,
+    required String secret,
+  }) async {
+    final uri = Uri.parse(baseUrl).resolve('models');
+    try {
+      final response = await _dio.getUri(
+        uri,
+        options: Options(
+          headers: {'Authorization': 'Bearer $secret'},
+          validateStatus: (status) => status != null && status < 500,
+        ),
+      );
+      return response.statusCode == 200;
+    } on DioException {
+      return false;
+    }
   }
 
   /// Built-in chat. The reply may arrive in the panel envelope or as a
@@ -642,4 +712,42 @@ class XboardApiClient {
       info: SubscriptionInfo.formHString(userinfo),
     );
   }
+}
+
+/// Delta text carried by one SSE `data:` line of a chat stream, or null
+/// when the line carries no new content (`[DONE]`, usage-only chunks,
+/// malformed payloads).
+String? aiChatStreamDelta(String line) {
+  final trimmed = line.trim();
+  if (!trimmed.startsWith('data:')) return null;
+  final payload = trimmed.substring('data:'.length).trim();
+  if (payload.isEmpty || payload == '[DONE]') return null;
+  final parsed = jsonDecode(payload);
+  if (parsed is! Map<String, Object?>) return null;
+  final choices = parsed['choices'];
+  if (choices is! List || choices.isEmpty) return null;
+  final first = choices.first;
+  if (first is! Map<String, Object?>) return null;
+  final delta = first['delta'];
+  if (delta is Map<String, Object?>) {
+    final content = delta['content'];
+    if (content is String && content.isNotEmpty) return content;
+  }
+  return null;
+}
+
+XboardException _aiChatStreamError(String bodyText) {
+  try {
+    final body = jsonDecode(bodyText);
+    if (body is Map<String, Object?>) {
+      final message = xboardAsString(body['message'], '');
+      if (message.isNotEmpty) return XboardException(message);
+      final data = xboardAsMap(body['data']);
+      final inner = data == null
+          ? ''
+          : xboardAsString(data['message'], '');
+      if (inner.isNotEmpty) return XboardException(inner);
+    }
+  } catch (_) {}
+  return const XboardException('AI returned no content');
 }

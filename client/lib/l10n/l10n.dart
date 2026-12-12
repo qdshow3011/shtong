@@ -8871,7 +8871,7 @@ abstract class AppLocalizations {
   /// No description provided for @overseasScenarioAi.
   ///
   /// In en, this message translates to:
-  /// **'AI apps (general)'**
+  /// **'AI apps'**
   String get overseasScenarioAi;
 
   /// No description provided for @overseasScenarioStreaming.
@@ -9479,6 +9479,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AI one-click setup'**
   String get aiSettingOneClick;
+
+  /// No description provided for @scenePickDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Picked node {node} and model {model} for {scenario}'**
+  String scenePickDone(String scenario, String node, String model);
+
+  /// No description provided for @sceneModelPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Picked model {model}'**
+  String sceneModelPicked(String model);
+
+  /// No description provided for @sceneReasonMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Scene recommendation'**
+  String get sceneReasonMapping;
+
+  /// No description provided for @sceneReasonTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task preference'**
+  String get sceneReasonTask;
+
+  /// No description provided for @sceneReasonProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Same-vendor model'**
+  String get sceneReasonProvider;
+
+  /// No description provided for @sceneReasonCheapest.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast and cheap'**
+  String get sceneReasonCheapest;
+
+  /// No description provided for @sceneReasonDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default model'**
+  String get sceneReasonDefault;
+
+  /// No description provided for @sceneSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Scene pick'**
+  String get sceneSummary;
+
+  /// No description provided for @sceneSummaryNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Node'**
+  String get sceneSummaryNode;
+
+  /// No description provided for @sceneSummaryModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get sceneSummaryModel;
+
+  /// No description provided for @sceneReapply.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-pick'**
+  String get sceneReapply;
+
+  /// No description provided for @sceneManualOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Model changed manually; re-picked on next scene change'**
+  String get sceneManualOverride;
+
+  /// No description provided for @sceneVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying node connectivity…'**
+  String get sceneVerifying;
+
+  /// No description provided for @sceneVerifiedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified {time}'**
+  String sceneVerifiedAt(String time);
+
+  /// No description provided for @sceneVerifyAllFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'No usable node for {scenario}: tried {nodes}, all unreachable; kept current connection'**
+  String sceneVerifyAllFailed(String scenario, String nodes);
+
+  /// No description provided for @aiAppSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose AI app'**
+  String get aiAppSelection;
+
+  /// No description provided for @aiAppGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General AI'**
+  String get aiAppGeneral;
+
+  /// No description provided for @aiTaskSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Task preference'**
+  String get aiTaskSelection;
+
+  /// No description provided for @aiTaskDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get aiTaskDefault;
+
+  /// No description provided for @aiTaskChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyday Q&A'**
+  String get aiTaskChat;
+
+  /// No description provided for @aiTaskCoding.
+  ///
+  /// In en, this message translates to:
+  /// **'Coding'**
+  String get aiTaskCoding;
+
+  /// No description provided for @aiTaskTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get aiTaskTranslate;
+
+  /// No description provided for @aiTaskLongform.
+  ///
+  /// In en, this message translates to:
+  /// **'Papers / long reads'**
+  String get aiTaskLongform;
+
+  /// No description provided for @aiTaskWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing'**
+  String get aiTaskWriting;
+
+  /// No description provided for @aiTaskReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Code review'**
+  String get aiTaskReview;
+
+  /// No description provided for @aiQuotaWarning80.
+  ///
+  /// In en, this message translates to:
+  /// **'80% of quota used; check your balance'**
+  String get aiQuotaWarning80;
+
+  /// No description provided for @aiQuotaWarning95.
+  ///
+  /// In en, this message translates to:
+  /// **'95% of quota used; about to stop'**
+  String get aiQuotaWarning95;
+
+  /// No description provided for @aiQuotaExhausted.
+  ///
+  /// In en, this message translates to:
+  /// **'AI quota exhausted; buy an add-on pack to continue'**
+  String get aiQuotaExhausted;
+
+  /// No description provided for @aiBuyOverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy AI add-on pack'**
+  String get aiBuyOverage;
+
+  /// No description provided for @aiModelAliases.
+  ///
+  /// In en, this message translates to:
+  /// **'Aliases: {aliases}'**
+  String aiModelAliases(String aliases);
+
+  /// No description provided for @aiKeyAllowedModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed models (all when unset)'**
+  String get aiKeyAllowedModels;
+
+  /// No description provided for @aiKeyAllowedModelsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Models: '**
+  String get aiKeyAllowedModelsShort;
+
+  /// No description provided for @aiKeyExpiresDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid for (days, blank for no expiry)'**
+  String get aiKeyExpiresDays;
+
+  /// No description provided for @aiKeyTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get aiKeyTest;
+
+  /// No description provided for @aiKeyTestOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection OK'**
+  String get aiKeyTestOk;
+
+  /// No description provided for @aiKeyTestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failed'**
+  String get aiKeyTestFailed;
 }
 
 class _AppLocalizationsDelegate

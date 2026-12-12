@@ -514,16 +514,25 @@ class Xboard extends _$Xboard {
     required String name,
     int? monthlySubquotaCents,
     List<String> allowedModels = const [],
+    int? expiresAt,
   }) async {
     final created = await _guarded(
       () => _api().aiCreateKey(
         name: name,
         monthlySubquotaCents: monthlySubquotaCents,
         allowedModels: allowedModels,
+        expiresAt: expiresAt,
       ),
     );
     await refreshAiOverview().catchError((Object _) {});
     return created;
+  }
+
+  Future<bool> testAiKey({
+    required String baseUrl,
+    required String secret,
+  }) {
+    return _api().testAiKey(baseUrl: baseUrl, secret: secret);
   }
 
   Future<void> setAiKeyEnabled(int id, bool enabled) async {
@@ -543,6 +552,13 @@ class Xboard extends _$Xboard {
     required List<XboardAiChatMessage> messages,
   }) {
     return _guarded(() => _api().aiChat(model: model, messages: messages));
+  }
+
+  Stream<String> aiChatStream({
+    required String model,
+    required List<XboardAiChatMessage> messages,
+  }) {
+    return _api().aiChatStream(model: model, messages: messages);
   }
 
   Future<String> createOrder(int planId, String period, {String? couponCode}) {

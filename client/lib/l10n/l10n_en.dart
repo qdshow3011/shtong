@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'l10n.dart';
 
 // ignore_for_file: type=lint
@@ -3448,8 +3449,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           '$label SUB-RULE rules were dropped, since custom profiles do not support sub-rules',
-      one:
-          '1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules',
+      one: '1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules',
     );
     return '$_temp0';
   }
@@ -5005,7 +5005,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get overseasScenarioGeneral => 'General overseas / browsing';
 
   @override
-  String get overseasScenarioAi => 'AI apps (general)';
+  String get overseasScenarioAi => 'AI apps';
 
   @override
   String get overseasScenarioStreaming => 'Streaming / video';
@@ -5323,4 +5323,124 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiSettingOneClick => 'AI one-click setup';
+
+  @override
+  String scenePickDone(String scenario, String node, String model) {
+    return 'Picked node $node and model $model for $scenario';
+  }
+
+  @override
+  String sceneModelPicked(String model) {
+    return 'Picked model $model';
+  }
+
+  @override
+  String get sceneReasonMapping => 'Scene recommendation';
+
+  @override
+  String get sceneReasonTask => 'Task preference';
+
+  @override
+  String get sceneReasonProvider => 'Same-vendor model';
+
+  @override
+  String get sceneReasonCheapest => 'Fast and cheap';
+
+  @override
+  String get sceneReasonDefault => 'Default model';
+
+  @override
+  String get sceneSummary => 'Scene pick';
+
+  @override
+  String get sceneSummaryNode => 'Node';
+
+  @override
+  String get sceneSummaryModel => 'Model';
+
+  @override
+  String get sceneReapply => 'Re-pick';
+
+  @override
+  String get sceneManualOverride =>
+      'Model changed manually; re-picked on next scene change';
+
+  @override
+  String get sceneVerifying => 'Verifying node connectivity…';
+
+  @override
+  String sceneVerifiedAt(String time) {
+    return 'Verified $time';
+  }
+
+  @override
+  String sceneVerifyAllFailed(String scenario, String nodes) {
+    return 'No usable node for $scenario: tried $nodes, all unreachable; kept current connection';
+  }
+
+  @override
+  String get aiAppSelection => 'Choose AI app';
+
+  @override
+  String get aiAppGeneral => 'General AI';
+
+  @override
+  String get aiTaskSelection => 'Task preference';
+
+  @override
+  String get aiTaskDefault => 'Default';
+
+  @override
+  String get aiTaskChat => 'Everyday Q&A';
+
+  @override
+  String get aiTaskCoding => 'Coding';
+
+  @override
+  String get aiTaskTranslate => 'Translation';
+
+  @override
+  String get aiTaskLongform => 'Papers / long reads';
+
+  @override
+  String get aiTaskWriting => 'Writing';
+
+  @override
+  String get aiTaskReview => 'Code review';
+
+  @override
+  String get aiQuotaWarning80 => '80% of quota used; check your balance';
+
+  @override
+  String get aiQuotaWarning95 => '95% of quota used; about to stop';
+
+  @override
+  String get aiQuotaExhausted =>
+      'AI quota exhausted; buy an add-on pack to continue';
+
+  @override
+  String get aiBuyOverage => 'Buy AI add-on pack';
+
+  @override
+  String aiModelAliases(String aliases) {
+    return 'Aliases: $aliases';
+  }
+
+  @override
+  String get aiKeyAllowedModels => 'Allowed models (all when unset)';
+
+  @override
+  String get aiKeyAllowedModelsShort => 'Models: ';
+
+  @override
+  String get aiKeyExpiresDays => 'Valid for (days, blank for no expiry)';
+
+  @override
+  String get aiKeyTest => 'Test connection';
+
+  @override
+  String get aiKeyTestOk => 'Connection OK';
+
+  @override
+  String get aiKeyTestFailed => 'Connection failed';
 }
