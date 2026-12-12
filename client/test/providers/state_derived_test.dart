@@ -438,11 +438,7 @@ void main() {
             .update((_) => Size(maxMobileWidth.toDouble(), 800));
         expect(bar().contains(PageLabel.requests), joinsBar, reason: reason);
         expect(tools().contains(PageLabel.requests), isFalse, reason: reason);
-        expect(
-          tools().contains(PageLabel.resources),
-          isFalse,
-          reason: reason,
-        );
+        expect(tools().contains(PageLabel.resources), isFalse, reason: reason);
         expect(
           container.read(shownPageLabelProvider),
           PageLabel.proxies,
