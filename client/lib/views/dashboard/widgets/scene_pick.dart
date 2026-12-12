@@ -271,11 +271,13 @@ class _ScenePickCardState extends ConsumerState<ScenePickCard> {
             style: DashboardText.mobileCardTitle(context),
           ),
         ),
-        Text(
-          status,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: DashboardText.label(context),
+        Flexible(
+          child: Text(
+            status,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DashboardText.label(context),
+          ),
         ),
       ],
     );
@@ -402,8 +404,8 @@ class _ScenePickCardState extends ConsumerState<ScenePickCard> {
         verifying ? null : () => _pick(scenario),
       ),
     };
-    return SizedBox(
-      height: 48,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
       child: FilledButton(
         style: ButtonStyle.from(shape: AppShape.all(DashboardCorner.block)),
         onPressed: onPressed,
@@ -419,7 +421,7 @@ class _ScenePickCardState extends ConsumerState<ScenePickCard> {
                   Text(l10n.sceneVerifying),
                 ],
               )
-            : Text(label),
+            : Text(label, textAlign: TextAlign.center),
       ),
     );
   }

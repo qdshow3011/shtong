@@ -167,7 +167,17 @@ void main() {
       expect(tile.top, closeTo(head.top, 0.01));
       expect(
         tester.getTopLeft(find.text('Source')).dx,
-        closeTo(tester.getTopLeft(find.byGlyph(AppGlyphs.status)).dx, 0.01),
+        closeTo(
+          tester
+              .getTopLeft(
+                find.descendant(
+                  of: find.byType(CurrentOutboundCard),
+                  matching: find.byGlyph(AppGlyphs.status),
+                ),
+              )
+              .dx,
+          0.01,
+        ),
       );
 
       await teardown(tester);

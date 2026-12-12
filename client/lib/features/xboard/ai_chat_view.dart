@@ -46,7 +46,7 @@ class AiChatTab extends ConsumerStatefulWidget {
 class _AiChatTabState extends ConsumerState<AiChatTab> {
   final _store = AiChatStore();
   final _inputController = TextEditingController();
-  final _scrollController = ScrollController();
+  late final ScrollController _scrollController;
   var _sessions = <AiChatSession>[];
   AiChatSession? _session;
   String? _defaultModelId;
@@ -64,6 +64,7 @@ class _AiChatTabState extends ConsumerState<AiChatTab> {
   @override
   void initState() {
     super.initState();
+    _scrollController = sheetScrollController(context);
     unawaited(_load());
   }
 
