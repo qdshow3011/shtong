@@ -847,8 +847,8 @@ class _XboardAuthViewState extends ConsumerState<_XboardAuthView> {
   }
 }
 
-/// Brand head for the auth page. The mark is the current app icon in a
-/// tile; swap [_BrandLogo] when the graphic logo is chosen.
+/// Brand head for the auth page: graphic logo (hub-nodes mark), app name
+/// and tagline.
 class _BrandHeader extends StatelessWidget {
   const _BrandHeader();
 
@@ -880,18 +880,14 @@ class _BrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: context.raisedSurfaceLevel.colorOf(context.colorScheme),
-        shape: AppShape.all(22),
-      ),
-      child: const Padding(
-        padding: EdgeInsets.all(12),
-        child: Image(
-          image: AssetImage('assets/images/icon.png'),
-          width: 52,
-          height: 52,
-        ),
+    // The logo artwork carries its own rounded teal tile with transparent
+    // corners, so it sits directly on light and dark surfaces alike.
+    return ClipPath(
+      clipper: ShapeBorderClipper(shape: AppShape.all(18)),
+      child: const Image(
+        image: AssetImage('assets/images/logo.png'),
+        width: 76,
+        height: 76,
       ),
     );
   }
