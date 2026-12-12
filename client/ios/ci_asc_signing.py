@@ -100,14 +100,22 @@ def main() -> None:
         bundle_ids[identifier] = rows[0]["id"]
     print("Bundle IDs resolved.")
 
-    # Revoke previous CI distribution certificates to stay under the limit.
+    # Revoke previous distribution certificates to stay under the limit.
+    # Apple names them "Apple Distribution: <holder> (<team>)", never the
+    # CSR CN, so matching on CERT_NAME revoked nothing and the next run
+    # hit HTTP 409 (an individual account may hold one distribution
+    # certificate). CI is the only signer on this account, so revoke all.
     certs = asc.call("GET", "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=200")
+    revoked = 0
     for cert in certs.get("data", []):
         attrs = cert.get("attributes", {})
-        label = attrs.get("name") or attrs.get("displayName") or ""
-        if CERT_NAME in label:
-            asc.call("DELETE", f"/v1/certificates/{cert['id']}")
-            print(f"Revoked previous CI certificate ({label}).")
+        label = attrs.get("name") or attrs.get("displayName") or cert["id"]
+        asc.call("DELETE", f"/v1/certificates/{cert['id']}")
+        revoked += 1
+        print(f"Revoked previous distribution certificate ({label}).")
+    if revoked:
+        # Revocation is not always visible to the create call instantly.
+        time.sleep(10)
 
     key_pem = os.path.join(tmp, "ci-distribution.key")
     csr_pem = os.path.join(tmp, "ci-distribution.csr")
@@ -118,10 +126,19 @@ def main() -> None:
                            f"/CN={CERT_NAME}/O=BestHubs/C=CN"],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     csr = open(csr_pem).read()
-    created = asc.call("POST", "/v1/certificates", {"data": {
-        "type": "certificates",
-        "attributes": {"certificateType": "DISTRIBUTION", "csrContent": csr},
-    }})
+    created = None
+    for attempt in range(4):
+        try:
+            created = asc.call("POST", "/v1/certificates", {"data": {
+                "type": "certificates",
+                "attributes": {"certificateType": "DISTRIBUTION", "csrContent": csr},
+            }})
+            break
+        except SystemExit as error:
+            if "HTTP 409" not in str(error) or attempt == 3:
+                raise
+            print("Certificate create hit 409; waiting for revocation.")
+            time.sleep(20)
     cert = created["data"]
     cert_id = cert["id"]
     cert_der = os.path.join(tmp, "ci-distribution.der")
