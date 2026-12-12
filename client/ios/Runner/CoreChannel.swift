@@ -135,8 +135,8 @@ final class CoreChannel: NSObject {
             code: nsError.code,
             userInfo: [
                 NSLocalizedDescriptionKey:
-                    "\(stage) failed: \(nsError.localizedDescription) "
-                    + "[\(nsError.domain) \(nsError.code)]"
+                    "[\(nsError.domain) \(nsError.code)] \(stage): "
+                    + "\(nsError.localizedDescription)"
             ]
         )
     }
@@ -165,6 +165,77 @@ final class CoreChannel: NSObject {
         return text
     }
 
+    private func clearTunnelError() {
+        guard
+            let container = FileManager.default.containerURL(
+                forSecurityApplicationGroupIdentifier:
+                    CoreChannel.appGroupIdentifier
+            )
+        else {
+            return
+        }
+        let file = container
+            .appendingPathComponent("home", isDirectory: true)
+            .appendingPathComponent("tunnel-error.txt")
+        try? FileManager.default.removeItem(at: file)
+    }
+
+    /// Normalizes the manager (provider bundle id, server address,
+    /// description, enabled) and round-trips it through preferences.
+    /// An adopted-but-stale or incomplete configuration makes
+    /// startVPNTunnel throw NEVPNError without ever showing the
+    /// system permission prompt; saving first also surfaces the
+    /// prompt (and its denial) at a stage we can report.
+    private func refresh(
+        _ manager: NETunnelProviderManager,
+        completion: @escaping (NETunnelProviderManager?, Error?) -> Void
+    ) {
+        let proto =
+            (manager.protocolConfiguration as? NETunnelProviderProtocol)
+            ?? NETunnelProviderProtocol()
+        proto.providerBundleIdentifier =
+            CoreChannel.providerBundleIdentifier
+        if (proto.serverAddress ?? "").isEmpty {
+            proto.serverAddress = "shtong"
+        }
+        manager.protocolConfiguration = proto
+        if (manager.localizedDescription ?? "").isEmpty {
+            manager.localizedDescription = "BestHubs"
+        }
+        manager.isEnabled = true
+        manager.saveToPreferences { [weak self] saveError in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                if let saveError = saveError {
+                    completion(
+                        nil,
+                        self.stageError(
+                            "save VPN configuration",
+                            saveError
+                        )
+                    )
+                    return
+                }
+                manager.loadFromPreferences { loadError in
+                    DispatchQueue.main.async {
+                        if let loadError = loadError {
+                            completion(
+                                nil,
+                                self.stageError(
+                                    "reload VPN configuration",
+                                    loadError
+                                )
+                            )
+                            return
+                        }
+                        self.adopt(manager)
+                        completion(manager, nil)
+                    }
+                }
+            }
+        }
+    }
+
     private func status(result: @escaping FlutterResult) {
         if manager != nil {
             result(statusName)
@@ -180,7 +251,11 @@ final class CoreChannel: NSObject {
         completion: @escaping (NETunnelProviderManager?, Error?) -> Void
     ) {
         if let manager = manager {
-            completion(manager, nil)
+            if createIfMissing {
+                refresh(manager, completion: completion)
+            } else {
+                completion(manager, nil)
+            }
             return
         }
         NETunnelProviderManager.loadAllFromPreferences { [weak self] managers, error in
@@ -200,41 +275,11 @@ final class CoreChannel: NSObject {
                         == CoreChannel.providerBundleIdentifier
                 }
                 if let existing = existing {
-                    if existing.isEnabled {
+                    if createIfMissing {
+                        self.refresh(existing, completion: completion)
+                    } else {
                         self.adopt(existing)
                         completion(existing, nil)
-                        return
-                    }
-                    existing.isEnabled = true
-                    existing.saveToPreferences { saveError in
-                        DispatchQueue.main.async {
-                            if let saveError = saveError {
-                                completion(
-                                    nil,
-                                    self.stageError(
-                                        "save existing VPN configuration",
-                                        saveError
-                                    )
-                                )
-                                return
-                            }
-                            existing.loadFromPreferences { loadError in
-                                DispatchQueue.main.async {
-                                    if let loadError = loadError {
-                                        completion(
-                                            nil,
-                                            self.stageError(
-                                                "reload VPN configuration",
-                                                loadError
-                                            )
-                                        )
-                                        return
-                                    }
-                                    self.adopt(existing)
-                                    completion(existing, nil)
-                                }
-                            }
-                        }
                     }
                     return
                 }
@@ -243,43 +288,7 @@ final class CoreChannel: NSObject {
                     return
                 }
                 let manager = NETunnelProviderManager()
-                let proto = NETunnelProviderProtocol()
-                proto.providerBundleIdentifier =
-                    CoreChannel.providerBundleIdentifier
-                proto.serverAddress = "shtong"
-                manager.protocolConfiguration = proto
-                manager.localizedDescription = "BestHubs"
-                manager.isEnabled = true
-                manager.saveToPreferences { saveError in
-                    DispatchQueue.main.async {
-                        if let saveError = saveError {
-                            completion(
-                                nil,
-                                self.stageError(
-                                    "save VPN configuration",
-                                    saveError
-                                )
-                            )
-                            return
-                        }
-                        manager.loadFromPreferences { loadError in
-                            DispatchQueue.main.async {
-                                if let loadError = loadError {
-                                    completion(
-                                        nil,
-                                        self.stageError(
-                                            "reload VPN configuration",
-                                            loadError
-                                        )
-                                    )
-                                    return
-                                }
-                                self.adopt(manager)
-                                completion(manager, nil)
-                            }
-                        }
-                    }
-                }
+                self.refresh(manager, completion: completion)
             }
         }
     }
@@ -352,8 +361,37 @@ final class CoreChannel: NSObject {
         }
     }
 
+    private func awaitConnected(result: @escaping FlutterResult) {
+        waitForStatus(
+            [.connected, .disconnected, .invalid],
+            timeout: 60
+        ) { [weak self] _ in
+            guard let self = self else { return }
+            if self.manager?.connection.status == .connected {
+                result(true)
+                return
+            }
+            // Give the provider a moment to leave its failure note.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                let providerError = self.tunnelError()
+                result(
+                    FlutterError(
+                        code: "core_unavailable",
+                        message:
+                            "VPN tunnel did not connect (status "
+                            + "\(self.statusName))"
+                            + (providerError.map { ": \($0)" }
+                                ?? "; no provider error recorded"),
+                        details: nil
+                    )
+                )
+            }
+        }
+    }
+
     private func start(result: @escaping FlutterResult) {
         expectedStop = false
+        clearTunnelError()
         loadManager { [weak self] manager, error in
             guard let self = self else { return }
             guard let manager = manager else {
@@ -373,40 +411,84 @@ final class CoreChannel: NSObject {
                 result(true)
                 return
             }
-            let begin: () -> Void = {
+            var retried = false
+            var begin: () -> Void = {}
+            begin = {
                 do {
                     try manager.connection.startVPNTunnel(options: nil)
                 } catch {
+                    let nsError = error as NSError
+                    let recoverable = nsError.domain == NEVPNErrorDomain
+                        && [1, 2, 4].contains(nsError.code)
+                    if recoverable && !retried {
+                        // Invalid/disabled/stale configuration: drop it
+                        // and recreate from scratch, which also forces
+                        // the system permission prompt if it never ran.
+                        retried = true
+                        manager.removeFromPreferences { [weak self] _ in
+                            DispatchQueue.main.async {
+                                guard let self = self else { return }
+                                self.manager = nil
+                                self.loadManager { fresh, loadError in
+                                    guard let fresh = fresh else {
+                                        result(
+                                            FlutterError(
+                                                code: "core_unavailable",
+                                                message:
+                                                    "[\(nsError.domain) "
+                                                    + "\(nsError.code)] "
+                                                    + "startVPNTunnel; "
+                                                    + "recreate failed: "
+                                                    + (loadError?
+                                                        .localizedDescription
+                                                        ?? "unknown"),
+                                                details: nil
+                                            )
+                                        )
+                                        return
+                                    }
+                                    do {
+                                        try fresh.connection
+                                            .startVPNTunnel(options: nil)
+                                    } catch {
+                                        let retryError = error as NSError
+                                        result(
+                                            FlutterError(
+                                                code: "core_unavailable",
+                                                message:
+                                                    "[\(retryError.domain) "
+                                                    + "\(retryError.code)] "
+                                                    + "startVPNTunnel "
+                                                    + "(after recreate): "
+                                                    + retryError
+                                                        .localizedDescription,
+                                                details: nil
+                                            )
+                                        )
+                                        return
+                                    }
+                                    self.awaitConnected(result: result)
+                                }
+                            }
+                        }
+                        return
+                    }
                     result(
                         FlutterError(
                             code: "core_unavailable",
-                            message: error.localizedDescription,
+                            message:
+                                "[\(nsError.domain) \(nsError.code)] "
+                                + "startVPNTunnel: "
+                                + nsError.localizedDescription
+                                + (self.tunnelError().map {
+                                    "; provider: \($0)"
+                                } ?? ""),
                             details: nil
                         )
                     )
                     return
                 }
-                self.waitForStatus(
-                    [.connected, .disconnected, .invalid],
-                    timeout: 60
-                ) { _ in
-                    if self.manager?.connection.status == .connected {
-                        result(true)
-                    } else {
-                        let providerError = self.tunnelError()
-                        result(
-                            FlutterError(
-                                code: "core_unavailable",
-                                message:
-                                    "VPN tunnel did not connect (status "
-                                    + "\(self.statusName))"
-                                    + (providerError.map { ": \($0)" }
-                                        ?? "; no provider error recorded"),
-                                details: nil
-                            )
-                        )
-                    }
-                }
+                self.awaitConnected(result: result)
             }
             if manager.connection.status == .disconnecting {
                 self.waitForStatus([.disconnected, .invalid], timeout: 10) { _ in

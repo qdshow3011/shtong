@@ -70,6 +70,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         options: [String: NSObject]?,
         completionHandler: @escaping (Error?) -> Void
     ) {
+        recordError("stage: startTunnel entered")
         guard CoreBridge.isAvailable else {
             completionHandler(failure(CoreBridge.unavailableMessage))
             return
@@ -110,6 +111,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 completionHandler(error)
                 return
             }
+            self.recordError("stage: tunnel settings applied")
             CoreBridge.quickSetup(
                 initParams: params.initParams,
                 setupParams: params.setupParams
@@ -119,6 +121,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                         completionHandler(self.failure(message))
                         return
                     }
+                    self.recordError("stage: core setup done")
                     guard let fd = self.tunFileDescriptor() else {
                         completionHandler(
                             self.failure(
