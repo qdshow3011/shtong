@@ -15,7 +15,7 @@ class _DiagApp extends StatelessWidget {
         backgroundColor: Colors.green,
         body: Center(
           child: Text(
-            'DIAG 0410',
+            'DIAG 0411',
             style: TextStyle(color: Colors.black, fontSize: 36),
           ),
         ),

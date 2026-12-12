@@ -1,29 +1,49 @@
 import Flutter
 import UIKit
 
-/// DIAG 0410: 0408 (scene lifecycle adopted) turned black screen into a
-/// white screen with no visible text. The native overlay and the Flutter
-/// page were both white, so they could not be told apart, and the overlay
-/// sat in the scene window where the Flutter view may cover it.
-/// 0409 puts the overlay in its own red UIWindow above everything and
-/// makes the Flutter page green: red = native overlay, green = Flutter
-/// rendering, white = neither.
-class SceneDelegate: FlutterSceneDelegate {
+/// DIAG 0411: 0410 red native overlay was visible but tapping through
+/// still showed a white Flutter page, so the storyboard implicit
+/// engine never rendered Dart even with FlutterImplicitEngineDelegate.
+/// This build creates the engine programmatically: FlutterEngine run(),
+/// plugin registration on the engine, FlutterViewController(engine:)
+/// as the scene window root. No storyboard, no implicit engine.
+/// Red overlay (with engine run result) = native layer,
+/// green page = Dart rendering, white = engine still not rendering.
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+    private var engine: FlutterEngine?
     private var diagWindow: UIWindow?
+    private var engineRunResult = false
 
-    override func scene(
+    func scene(
         _ scene: UIScene,
         willConnectTo session: UISceneSession,
         options connectionOptions: UIScene.ConnectionOptions
     ) {
-        super.scene(scene, willConnectTo: session, options: connectionOptions)
+        guard let windowScene = scene as? UIWindowScene else { return }
+
+        let flutterEngine = FlutterEngine(name: "main")
+        engineRunResult = flutterEngine.run()
+        GeneratedPluginRegistrant.register(with: flutterEngine)
+        engine = flutterEngine
+
+        let flutterViewController = FlutterViewController(
+            engine: flutterEngine,
+            nibName: nil,
+            bundle: nil
+        )
+
+        let sceneWindow = UIWindow(windowScene: windowScene)
+        sceneWindow.rootViewController = flutterViewController
+        sceneWindow.makeKeyAndVisible()
+        window = sceneWindow
+
         DispatchQueue.main.async { [weak self] in
             self?.installDiagWindow(scene: scene)
         }
     }
 
-    override func sceneDidBecomeActive(_ scene: UIScene) {
-        super.sceneDidBecomeActive(scene)
+    func sceneDidBecomeActive(_ scene: UIScene) {
         if diagWindow == nil {
             installDiagWindow(scene: scene)
         }
@@ -39,7 +59,7 @@ class SceneDelegate: FlutterSceneDelegate {
         controller.view.backgroundColor = .red
 
         let label = UILabel()
-        label.text = "DIAG NATIVE 0410"
+        label.text = "DIAG NATIVE 0411\nengine.run = \(engineRunResult)"
         label.textColor = .white
         label.font = .boldSystemFont(ofSize: 34)
         label.textAlignment = .center
