@@ -185,9 +185,9 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
             expiresAt: days == null || days <= 0
                 ? null
                 : DateTime.now()
-                            .add(Duration(days: days))
-                            .millisecondsSinceEpoch ~/
-                        1000,
+                          .add(Duration(days: days))
+                          .millisecondsSinceEpoch ~/
+                      1000,
           );
       if (!mounted) return;
       setState(() {
@@ -560,8 +560,7 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
     final nodeName = group?.getCurrentSelectedName(
       ref.watch(selectedMapProvider)[group.name] ?? '',
     );
-    final verifiedAt =
-        nodeName == null || nodeName.isEmpty
+    final verifiedAt = nodeName == null || nodeName.isEmpty
         ? null
         : ref.watch(sceneVerifyProvider).verifiedAtFor(nodeName);
     final modelId = _modelId(overview);
@@ -627,11 +626,7 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
     };
   }
 
-  String _sceneDisplayName(
-    OverseasScenario scenario,
-    AiApp app,
-    AiTask task,
-  ) {
+  String _sceneDisplayName(OverseasScenario scenario, AiApp app, AiTask task) {
     if (scenario != OverseasScenario.ai) return _scenarioLabel(scenario);
     final appLabel = switch (app) {
       AiApp.general => context.appLocalizations.aiAppGeneral,
@@ -643,17 +638,15 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
     final parts = [_scenarioLabel(scenario), appLabel];
     if (task != AiTask.none) {
       final l10n = context.appLocalizations;
-      parts.add(
-        switch (task) {
-          AiTask.none => l10n.aiTaskDefault,
-          AiTask.chat => l10n.aiTaskChat,
-          AiTask.coding => l10n.aiTaskCoding,
-          AiTask.translate => l10n.aiTaskTranslate,
-          AiTask.longform => l10n.aiTaskLongform,
-          AiTask.writing => l10n.aiTaskWriting,
-          AiTask.review => l10n.aiTaskReview,
-        },
-      );
+      parts.add(switch (task) {
+        AiTask.none => l10n.aiTaskDefault,
+        AiTask.chat => l10n.aiTaskChat,
+        AiTask.coding => l10n.aiTaskCoding,
+        AiTask.translate => l10n.aiTaskTranslate,
+        AiTask.longform => l10n.aiTaskLongform,
+        AiTask.writing => l10n.aiTaskWriting,
+        AiTask.review => l10n.aiTaskReview,
+      });
     }
     return parts.join(' · ');
   }
@@ -951,12 +944,8 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
           DecorationListItem(
             leading: const GlyphIcon(AppGlyphs.status),
             title: Text(l10n.aiKeyTest),
-            subtitle: _keyTestResult == null
-                ? null
-                : Text(_keyTestResult!),
-            onPressed: _testingKey
-                ? null
-                : () => unawaited(_testKey(overview)),
+            subtitle: _keyTestResult == null ? null : Text(_keyTestResult!),
+            onPressed: _testingKey ? null : () => unawaited(_testKey(overview)),
           ),
           DecorationListItem(
             title: Text(l10n.aiBaseUrl),

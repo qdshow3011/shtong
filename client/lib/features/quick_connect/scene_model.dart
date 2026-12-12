@@ -138,11 +138,7 @@ SceneModelPick? pickSceneModel({
       }
     }
   } else {
-    final mapped = _firstCandidate(
-      sceneModels?[scenario.name],
-      byId,
-      byAlias,
-    );
+    final mapped = _firstCandidate(sceneModels?[scenario.name], byId, byAlias);
     if (mapped != null) {
       return SceneModelPick(
         modelId: mapped.id,

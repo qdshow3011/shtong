@@ -27,7 +27,11 @@ final _catalog = [
     aliases: ['besthubs/balanced', 'besthubs/coding'],
     promptPrice: 0.5,
   ),
-  _model('meta-llama/llama-4-maverick', provider: 'meta-llama', promptPrice: 0.2),
+  _model(
+    'meta-llama/llama-4-maverick',
+    provider: 'meta-llama',
+    promptPrice: 0.2,
+  ),
   _model('google/gemini-4-neon', provider: 'google', promptPrice: 0.3),
 ];
 
@@ -134,10 +138,7 @@ void main() {
     });
 
     test('empty catalog returns null', () {
-      expect(
-        pickSceneModel(models: [], scenario: OverseasScenario.ai),
-        isNull,
-      );
+      expect(pickSceneModel(models: [], scenario: OverseasScenario.ai), isNull);
     });
 
     test('alias labels are stable and unknown aliases pass through', () {

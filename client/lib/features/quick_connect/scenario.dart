@@ -10,22 +10,10 @@ import 'logic.dart';
 /// generates one hidden proxy group per AI app plus one per level-1 class;
 /// old flat scene names survive only as those group names and as legacy
 /// mapping keys on the panel.
-enum OverseasScenario {
-  general,
-  streaming,
-  social,
-  work,
-  ai,
-}
+enum OverseasScenario { general, streaming, social, work, ai }
 
 /// Level-2 under AI 应用: which AI to use.
-enum AiApp {
-  general,
-  chatgpt,
-  claude,
-  muse,
-  gemini,
-}
+enum AiApp { general, chatgpt, claude, muse, gemini }
 
 extension AiAppInfo on AiApp {
   String get storageKey => name;
@@ -58,15 +46,7 @@ extension AiAppInfo on AiApp {
 
 /// Optional task preference inside an AI app; [none] means the app's
 /// default best model. A task fine-tunes within the app, never switches it.
-enum AiTask {
-  none,
-  chat,
-  coding,
-  translate,
-  longform,
-  writing,
-  review,
-}
+enum AiTask { none, chat, coding, translate, longform, writing, review }
 
 extension AiTaskInfo on AiTask {
   String get storageKey => name;

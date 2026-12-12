@@ -101,10 +101,11 @@ void main() {
     });
 
     test('a node that failed verification sinks below the rest', () {
-      final ranked = rankScenarioNodes([
-        _node('日本 01', delayMs: 40),
-        _node('美国 01', delayMs: 300),
-      ], OverseasScenario.ai, demoted: {'日本 01'});
+      final ranked = rankScenarioNodes(
+        [_node('日本 01', delayMs: 40), _node('美国 01', delayMs: 300)],
+        OverseasScenario.ai,
+        demoted: {'日本 01'},
+      );
       expect([for (final node in ranked) node.name], ['美国 01', '日本 01']);
     });
 
@@ -137,10 +138,10 @@ void main() {
         'BestHubs',
       );
       expect(
-        scenarioGroupFor(
-          [group('BestHubs'), group('AI应用', hidden: true)],
-          OverseasScenario.ai,
-        )?.name,
+        scenarioGroupFor([
+          group('BestHubs'),
+          group('AI应用', hidden: true),
+        ], OverseasScenario.ai)?.name,
         'AI应用',
       );
     });
@@ -174,8 +175,14 @@ void main() {
     });
 
     test('storage keys round-trip; legacy flat scenes migrate to AI 应用', () {
-      expect(OverseasScenarioInfo.fromStorageKey('chatgpt'), OverseasScenario.ai);
-      expect(OverseasScenarioInfo.fromStorageKey('gemini'), OverseasScenario.ai);
+      expect(
+        OverseasScenarioInfo.fromStorageKey('chatgpt'),
+        OverseasScenario.ai,
+      );
+      expect(
+        OverseasScenarioInfo.fromStorageKey('gemini'),
+        OverseasScenario.ai,
+      );
       expect(
         OverseasScenarioInfo.fromStorageKey('nope'),
         OverseasScenario.general,

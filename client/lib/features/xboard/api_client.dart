@@ -743,9 +743,7 @@ XboardException _aiChatStreamError(String bodyText) {
       final message = xboardAsString(body['message'], '');
       if (message.isNotEmpty) return XboardException(message);
       final data = xboardAsMap(body['data']);
-      final inner = data == null
-          ? ''
-          : xboardAsString(data['message'], '');
+      final inner = data == null ? '' : xboardAsString(data['message'], '');
       if (inner.isNotEmpty) return XboardException(inner);
     }
   } catch (_) {}
