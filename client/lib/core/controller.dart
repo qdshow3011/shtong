@@ -152,6 +152,7 @@ extension type CoreController._(CoreHandlerInterface _interface)
     if (decoded is! Map) {
       return '订阅配置格式不正确，请检查订阅链接后重试';
     }
+    final config = decoded;
     final hasContent = [
       'proxies',
       'proxy-groups',
@@ -159,7 +160,7 @@ extension type CoreController._(CoreHandlerInterface _interface)
       'rules',
       'rule-providers',
     ].any((key) {
-      final value = decoded[key];
+      final value = config[key];
       return value is List && value.isNotEmpty ||
           value is Map && value.isNotEmpty;
     });
