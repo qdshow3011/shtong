@@ -384,12 +384,22 @@ jobs:
     # and the upload step only warns when no IPA is produced.
     if: github.repository == 'qdshow3011/shtong' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     continue-on-error: true
+    timeout-minutes: 60
+    needs: version
     runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      - name: Apply the tag's version
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          sed "s/^version: .*/version: $VERSION/" client/pubspec.yaml > client/pubspec.yaml.tmp
+          mv client/pubspec.yaml.tmp client/pubspec.yaml
+          grep '^version:' client/pubspec.yaml
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -422,20 +432,47 @@ jobs:
         continue-on-error: true
         run: flutter build ipa --no-codesign
 
+      - name: Package unsigned IPA
+        # flutter build ipa --no-codesign leaves an .xcarchive and may or
+        # may not export an .ipa; package Payload/*.app ourselves when it
+        # did not. The name says UNSIGNED because it is: no signing
+        # secrets exist yet, so this cannot be installed directly --
+        # TestFlight needs the signed pipeline (ios-testflight.yaml).
+        run: |
+          set -e
+          version="${GITHUB_REF_NAME#v}"
+          out="client/dist-ios"
+          mkdir -p "$out"
+          dest="$out/shtong-${version}-ios-UNSIGNED-not-installable.ipa"
+          ipa="$(ls client/build/ios/ipa/*.ipa 2>/dev/null | head -n 1 || true)"
+          if [[ -n "$ipa" ]]; then
+            cp "$ipa" "$dest"
+          else
+            app="$(ls -d client/build/ios/archive/*.xcarchive/Products/Applications/*.app | head -n 1)"
+            rm -rf /tmp/Payload
+            mkdir -p /tmp/Payload
+            cp -R "$app" /tmp/Payload/
+            (cd /tmp && zip -qry "$GITHUB_WORKSPACE/$dest" Payload)
+          fi
+          ls -la "$out"
+
       - name: Upload unsigned IPA
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: artifact-ios-experimental
-          path: ./client/build/ios/ipa/*.ipa
+          path: ./client/dist-ios/*.ipa
           if-no-files-found: warn
 
   upload:
     permissions:
       contents: write
-    # NOTE: ios-experimental is deliberately NOT in needs -- an unverified
-    # scaffold must never block a release.
-    needs: [ version, build, dart, go, rust ]
+    # ios-experimental is in needs only so this job waits for the unsigned
+    # IPA artifact before publishing; the if: below deliberately does not
+    # require it, so an iOS failure (or a skipped job on dispatch) never
+    # blocks the release -- it just publishes without the IPA.
+    needs: [ version, build, dart, go, rust, ios-experimental ]
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.build.result == 'success' && needs.dart.result == 'success' && needs.go.result == 'success' && needs.rust.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -474,7 +511,15 @@ jobs:
 
       - name: Merge the build manifests
         working-directory: client
-        run: dart run tool/package.dart merge ../artifacts/* --out dist
+        # Only platform artifact dirs carry a manifest.json; the iOS
+        # artifact (a lone unsigned IPA) must not reach merge, which
+        # reads a manifest from every input directory.
+        run: |
+          dirs=()
+          for d in ../artifacts/*/; do
+            [[ -f "${d}manifest.json" ]] && dirs+=("${d%/}")
+          done
+          dart run tool/package.dart merge "${dirs[@]}" --out dist
 
       - name: Generate release notes
         shell: bash
@@ -505,6 +550,24 @@ jobs:
       - name: Check every file the release is looked up by
         working-directory: client
         run: dart run tool/package.dart check dist
+
+      - name: Attach the unsigned iOS IPA when present
+        # After check, so the release contract sees exactly the platform
+        # set it expects. The IPA is unsigned (no signing secrets yet):
+        # it rides along for completeness and re-signing/sideload tools,
+        # it cannot be installed directly. Its checksum is appended to
+        # the release SHA256SUMS so the mirror verification covers it.
+        run: |
+          ipa="$(ls artifacts/artifact-ios-experimental/*.ipa 2>/dev/null | head -n 1 || true)"
+          if [[ -z "$ipa" ]]; then
+            echo '::warning::No iOS IPA artifact; publishing without it.'
+            exit 0
+          fi
+          cp "$ipa" client/dist/
+          name="$(basename "$ipa")"
+          sums="$(ls client/dist/*-SHA256SUMS | head -n 1)"
+          (cd client/dist && sha256sum "$name" >> "$(basename "$sums")")
+          ls -la client/dist/
 
       - name: Release
         uses: softprops/action-gh-release@v2
