@@ -148,8 +148,7 @@ class CoreIOS extends CoreHandlerInterface {
           false;
     } on PlatformException catch (error) {
       throw StateError(
-        'iOS VPN tunnel did not start [${error.code}]: '
-        '${error.message ?? 'no native message'}',
+        'VPN隧道启动失败 ${error.message ?? error.code}',
       );
     } on MissingPluginException {
       throw StateError('iOS VPN tunnel is not available on this platform');
