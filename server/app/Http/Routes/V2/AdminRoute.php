@@ -70,6 +70,31 @@ class AdminRoute
                 $router->post('/sync-models', [AiController::class, 'syncModels']);
                 $router->post('/adjust-quota', [AiController::class, 'adjustQuota']);
                 $router->get('/usage-summary', [AiController::class, 'usageSummary']);
+                $router->post('/models/create', [AiController::class, 'createModel']);
+                $router->post('/models/update', [AiController::class, 'updateModel']);
+                $router->post('/models/delete', [AiController::class, 'deleteModel']);
+                // AI渠道管理
+                $router->get('/channels', [AiController::class, 'channels']);
+                $router->post('/channels/create', [AiController::class, 'createChannel']);
+                $router->post('/channels/update', [AiController::class, 'updateChannel']);
+                $router->post('/channels/delete', [AiController::class, 'deleteChannel']);
+                $router->post('/channels/toggle', [AiController::class, 'toggleChannel']);
+                $router->post('/channels/set-default', [AiController::class, 'setDefaultChannel']);
+                $router->post('/channels/test', [AiController::class, 'testChannel']);
+                // AI虚拟密钥（管理员）
+                $router->get('/keys', [AiController::class, 'adminKeys']);
+                $router->post('/keys/create', [AiController::class, 'createAdminKey']);
+                $router->post('/keys/toggle', [AiController::class, 'toggleAdminKey']);
+                $router->post('/keys/delete', [AiController::class, 'deleteAdminKey']);
+                // AI用户额度列表与变动日志
+                $router->get('/entitlements', [AiController::class, 'entitlementList']);
+                $router->get('/quota-logs', [AiController::class, 'quotaLogs']);
+                $router->post('/entitlements/toggle', [AiController::class, 'toggleEntitlement']);
+                $router->post('/entitlements/reset-usage', [AiController::class, 'resetEntitlementUsage']);
+                // AI兑换码（用户侧兑换：POST /api/v1/user/ai/redeem）
+                $router->get('/redeem-codes', [AiController::class, 'redeemCodes']);
+                $router->post('/redeem-codes/generate', [AiController::class, 'generateRedeemCodes']);
+                $router->post('/redeem-codes/void', [AiController::class, 'voidRedeemCode']);
             });
 
             // Balance / recharge
