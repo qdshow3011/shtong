@@ -125,6 +125,15 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
+      - name: Install Rust iOS target
+        working-directory: client/plugins/rust_api/rust
+        run: |
+          # rust-toolchain.toml pins the channel and lists every target the
+          # project ships; `rustup show` installs the pinned toolchain and
+          # those targets (including aarch64-apple-ios) on first use.
+          rustup show
+          rustup target list --installed
+
       - name: Apply build number override
         if: inputs.build_number != ''
         env:
@@ -164,12 +173,12 @@ jobs:
         working-directory: client
         run: flutter build ipa --no-codesign
 
-      - name: Upload unsigned IPA artifact (not installable)
+      - name: Upload unsigned archive (not installable)
         if: env.HAS_SIGNING != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: besthubs-ios-UNSIGNED-not-installable
-          path: ./client/build/ios/ipa/*.ipa
+          name: besthubs-ios-UNSIGNED-archive-not-installable
+          path: ./client/build/ios/archive/*.xcarchive
           if-no-files-found: error
           retention-days: 14
 
