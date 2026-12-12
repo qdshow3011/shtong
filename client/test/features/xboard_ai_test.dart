@@ -389,7 +389,8 @@ void main() {
       expect(find.text('新建虚拟密钥，把月额度分给各个应用使用。'), findsOneWidget);
       expect(find.text('Cursor'), findsWidgets);
       expect(find.text('本月用量'), findsOneWidget);
-      expect(find.text('GPT X'), findsNothing);
+      // The key form lists catalog models as allowed-model toggles.
+      expect(find.text('GPT X'), findsOneWidget);
       await tester.tap(find.text('一键配置'));
       await tester.pump();
       expect(find.text('复制一份现成的配置，粘贴到常用软件就能连上。'), findsOneWidget);

@@ -1473,7 +1473,7 @@
   "accountEntries": "节点 / 账号 / 设置 / 诊断",
   "overseasAppSelection": "境外应用选择",
   "overseasScenarioGeneral": "通用境外 / 网页浏览",
-  "overseasScenarioAi": "AI 应用（通用）",
+  "overseasScenarioAi": "AI 应用",
   "overseasScenarioStreaming": "流媒体 / 视频",
   "overseasScenarioSocial": "社交 / 通讯",
   "overseasScenarioWork": "开发 / 办公",
@@ -1574,5 +1574,85 @@
   "aiSettingCatalog": "AI模型目录",
   "aiSettingKeys": "AI应用密钥",
   "aiSettingUsage": "AI用量与额度",
-  "aiSettingOneClick": "AI一键配置"
+  "aiSettingOneClick": "AI一键配置",
+  "scenePickDone": "已为{scenario}选好节点 {node} 与模型 {model}",
+  "@scenePickDone": {
+    "placeholders": {
+      "scenario": {
+        "type": "String"
+      },
+      "node": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneModelPicked": "已选模型 {model}",
+  "@sceneModelPicked": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneReasonMapping": "场景推荐",
+  "sceneReasonTask": "按任务偏好",
+  "sceneReasonProvider": "同厂商模型",
+  "sceneReasonCheapest": "响应快、费用低",
+  "sceneReasonDefault": "默认模型",
+  "sceneSummary": "场景优选",
+  "sceneSummaryNode": "节点",
+  "sceneSummaryModel": "模型",
+  "sceneReapply": "重新优选",
+  "sceneManualOverride": "已手动更改模型，下次选场景时重新优选",
+  "sceneVerifying": "正在验证节点连通性…",
+  "sceneVerifiedAt": "已验证 {time}",
+  "@sceneVerifiedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneVerifyAllFailed": "「{scenario}」暂无可用节点：已试 {nodes}，均连通失败，已保留当前连接",
+  "@sceneVerifyAllFailed": {
+    "placeholders": {
+      "scenario": {
+        "type": "String"
+      },
+      "nodes": {
+        "type": "String"
+      }
+    }
+  },
+  "aiAppSelection": "选择 AI 应用",
+  "aiAppGeneral": "通用 AI",
+  "aiTaskSelection": "任务偏好",
+  "aiTaskDefault": "默认",
+  "aiTaskChat": "日常问答",
+  "aiTaskCoding": "编程",
+  "aiTaskTranslate": "翻译",
+  "aiTaskLongform": "读论文 / 长文",
+  "aiTaskWriting": "写作",
+  "aiTaskReview": "代码审查",
+  "aiQuotaWarning80": "额度已用 80%，请留意余额",
+  "aiQuotaWarning95": "额度已用 95%，即将停用",
+  "aiQuotaExhausted": "AI 额度已用完，请购买超额包后继续使用",
+  "aiBuyOverage": "购买 AI 超额包",
+  "aiModelAliases": "别名：{aliases}",
+  "@aiModelAliases": {
+    "placeholders": {
+      "aliases": {
+        "type": "String"
+      }
+    }
+  },
+  "aiKeyAllowedModels": "可用模型（不限则全部可用）",
+  "aiKeyAllowedModelsShort": "可用模型：",
+  "aiKeyExpiresDays": "有效期（天，留空为长期）",
+  "aiKeyTest": "测试连接",
+  "aiKeyTestOk": "连接成功",
+  "aiKeyTestFailed": "连接失败"
 }

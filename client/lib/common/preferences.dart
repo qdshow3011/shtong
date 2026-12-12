@@ -197,6 +197,61 @@ class Preferences {
     await preferences?.setString('overseasScenario', key);
   }
 
+  Future<String?> getAiApp() async {
+    final preferences = await _store.value;
+    return preferences?.getString('aiApp');
+  }
+
+  Future<void> saveAiApp(String key) async {
+    final preferences = await _store.value;
+    await preferences?.setString('aiApp', key);
+  }
+
+  Future<String?> getAiTask() async {
+    final preferences = await _store.value;
+    return preferences?.getString('aiTask');
+  }
+
+  Future<void> saveAiTask(String key) async {
+    final preferences = await _store.value;
+    await preferences?.setString('aiTask', key);
+  }
+
+  Future<String?> getSceneModelId() async {
+    final preferences = await _store.value;
+    final id = preferences?.getString('sceneModelId');
+    return id == null || id.isEmpty ? null : id;
+  }
+
+  Future<void> saveSceneModelId(String? id) async {
+    final preferences = await _store.value;
+    if (id == null || id.isEmpty) {
+      await preferences?.remove('sceneModelId');
+    } else {
+      await preferences?.setString('sceneModelId', id);
+    }
+  }
+
+  Future<String?> getSceneModelReason() async {
+    final preferences = await _store.value;
+    return preferences?.getString('sceneModelReason');
+  }
+
+  Future<void> saveSceneModelReason(String reason) async {
+    final preferences = await _store.value;
+    await preferences?.setString('sceneModelReason', reason);
+  }
+
+  Future<bool> getSceneModelManual() async {
+    final preferences = await _store.value;
+    return preferences?.getBool('sceneModelManual') ?? false;
+  }
+
+  Future<void> saveSceneModelManual(bool manual) async {
+    final preferences = await _store.value;
+    await preferences?.setBool('sceneModelManual', manual);
+  }
+
   Future<Map<String, Object?>?> getConfigMap() async {
     try {
       final preferences = await _store.value;

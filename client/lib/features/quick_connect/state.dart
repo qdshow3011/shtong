@@ -5,6 +5,164 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'logic.dart';
 import 'scenario.dart';
+import 'scene_model.dart';
+import 'scene_verify.dart';
+
+/// Persisted AI app (level-2 under AI 应用). A stored flat scene from
+/// before the simplification migrates here: the app is recovered from the
+/// old scenario key when no app was ever stored.
+class AiAppNotifier extends Notifier<AiApp> {
+  var _loaded = false;
+
+  @override
+  AiApp build() {
+    unawaited(_load());
+    return AiApp.general;
+  }
+
+  Future<void> _load() async {
+    if (_loaded) return;
+    _loaded = true;
+    final preferences = Preferences();
+    final stored = await preferences.getAiApp();
+    if (!ref.mounted) return;
+    if (stored != null) {
+      if (state == AiApp.general) state = AiAppInfo.fromStorageKey(stored);
+      return;
+    }
+    final legacy = switch (await preferences.getOverseasScenario()) {
+      'chatgpt' => AiApp.chatgpt,
+      'claude' => AiApp.claude,
+      'muse' => AiApp.muse,
+      'gemini' => AiApp.gemini,
+      _ => null,
+    };
+    if (legacy != null && state == AiApp.general) {
+      state = legacy;
+      unawaited(preferences.saveAiApp(legacy.storageKey));
+    }
+  }
+
+  void select(AiApp app) {
+    state = app;
+    unawaited(Preferences().saveAiApp(app.storageKey));
+  }
+}
+
+final aiAppProvider = NotifierProvider<AiAppNotifier, AiApp>(AiAppNotifier.new);
+
+/// Persisted task preference inside the selected AI app.
+class AiTaskNotifier extends Notifier<AiTask> {
+  var _loaded = false;
+
+  @override
+  AiTask build() {
+    unawaited(_load());
+    return AiTask.none;
+  }
+
+  Future<void> _load() async {
+    if (_loaded) return;
+    _loaded = true;
+    final stored = await Preferences().getAiTask();
+    if (!ref.mounted) return;
+    if (state == AiTask.none) state = AiTaskInfo.fromStorageKey(stored);
+  }
+
+  void select(AiTask task) {
+    state = task;
+    unawaited(Preferences().saveAiTask(task.storageKey));
+  }
+}
+
+final aiTaskProvider = NotifierProvider<AiTaskNotifier, AiTask>(
+  AiTaskNotifier.new,
+);
+
+/// Session live-verification record: failed nodes are demoted in the next
+/// ranking, passed nodes carry their last verified time for display.
+class SceneVerifyNotifier extends Notifier<SceneVerifyState> {
+  @override
+  SceneVerifyState build() => const SceneVerifyState();
+
+  void recordSuccess(String nodeName, {DateTime? at}) {
+    final time = at ?? DateTime.now();
+    state = SceneVerifyState(
+      failedAt: state.failedAt,
+      verifiedAt: {...state.verifiedAt, nodeName: time},
+    );
+  }
+
+  void recordFailure(String nodeName, {DateTime? at}) {
+    final time = at ?? DateTime.now();
+    state = SceneVerifyState(
+      failedAt: {...state.failedAt, nodeName: time},
+      verifiedAt: state.verifiedAt,
+    );
+  }
+}
+
+final sceneVerifyProvider =
+    NotifierProvider<SceneVerifyNotifier, SceneVerifyState>(
+      SceneVerifyNotifier.new,
+    );
+
+/// The model a scene picked (or the user picked by hand afterwards),
+/// persisted so the node page and the AI page share one selection.
+class SceneModelNotifier extends Notifier<SceneModelPick?> {
+  var _loaded = false;
+
+  @override
+  SceneModelPick? build() {
+    unawaited(_load());
+    return null;
+  }
+
+  Future<void> _load() async {
+    if (_loaded) return;
+    _loaded = true;
+    final preferences = Preferences();
+    final id = await preferences.getSceneModelId();
+    if (!ref.mounted || id == null) return;
+    if (state == null) {
+      state = SceneModelPick(
+        modelId: id,
+        reason:
+            sceneModelReasonFromKey(await preferences.getSceneModelReason()) ??
+            SceneModelReason.first,
+        manual: await preferences.getSceneModelManual(),
+      );
+    }
+  }
+
+  void apply(SceneModelPick pick) {
+    final auto = pick.asAuto();
+    state = auto;
+    _persist(auto);
+  }
+
+  void markManual(String modelId) {
+    final pick = SceneModelPick(
+      modelId: modelId,
+      reason: state?.reason ?? SceneModelReason.first,
+      manual: true,
+    );
+    state = pick;
+    _persist(pick);
+  }
+
+  void _persist(SceneModelPick pick) {
+    final preferences = Preferences();
+    unawaited(preferences.saveSceneModelId(pick.modelId));
+    unawaited(preferences.saveSceneModelReason(pick.reason.name));
+    unawaited(preferences.saveSceneModelManual(pick.manual));
+  }
+}
+
+final sceneModelPickProvider =
+    NotifierProvider<SceneModelNotifier, SceneModelPick?>(
+      SceneModelNotifier.new,
+    );
 
 /// Favorites and recent picks, loaded once from local preferences and kept
 /// in memory afterwards. Writes are fire-and-forget name lists; a failed

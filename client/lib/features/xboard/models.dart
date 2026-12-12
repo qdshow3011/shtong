@@ -1351,6 +1351,7 @@ class XboardAiOverview {
   const XboardAiOverview({
     this.entitlement,
     this.models = const [],
+    this.sceneModels = const {},
     this.keys = const [],
     this.usageSummary = const XboardAiUsageSummary(),
     this.aiBaseUrl = '',
@@ -1359,6 +1360,7 @@ class XboardAiOverview {
   factory XboardAiOverview.fromJson(Map<String, Object?> json) {
     final entitlement = xboardAsMap(json['entitlement']);
     final models = json['models'];
+    final sceneModels = json['scene_models'];
     final keys = json['keys'];
     final usage = xboardAsMap(json['usage_summary']);
     return XboardAiOverview(
@@ -1372,6 +1374,16 @@ class XboardAiOverview {
                   XboardAiModel.fromJson(map),
             ]
           : const [],
+      sceneModels: sceneModels is Map
+          ? {
+              for (final entry in sceneModels.entries)
+                if (entry.value is List)
+                  entry.key.toString(): [
+                    for (final id in entry.value as List)
+                      if (id is String) id,
+                  ],
+            }
+          : const {},
       keys: keys is List
           ? [
               for (final item in keys)
@@ -1388,6 +1400,10 @@ class XboardAiOverview {
 
   final XboardAiEntitlement? entitlement;
   final List<XboardAiModel> models;
+
+  /// Panel scene -> preferred model ids/aliases, already resolved to catalog
+  /// ids server-side; empty when the panel predates the mapping.
+  final Map<String, List<String>> sceneModels;
   final List<XboardAiKey> keys;
   final XboardAiUsageSummary usageSummary;
   final String aiBaseUrl;

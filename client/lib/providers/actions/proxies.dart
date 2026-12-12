@@ -318,6 +318,34 @@ class ProxiesAction extends _$ProxiesAction {
     ]);
   }
 
+  /// Single-shot reachability probe: dials [proxyName] and requests
+  /// [testUrl] through it, without touching the current selection.
+  /// Returns the measured delay in ms, or null when unreachable.
+  /// A pass also refreshes the node's shown delay.
+  Future<int?> probeProxy({
+    required String proxyName,
+    required String testUrl,
+    Duration timeout = const Duration(seconds: 3),
+  }) async {
+    try {
+      final delay = await _core.testDelay(
+        TestDelayParams(
+          proxyName: proxyName,
+          testUrl: testUrl,
+          timeout: timeout.inMilliseconds,
+        ),
+      );
+      final value = delay.value;
+      if (value != null && value >= 0) {
+        setDelay(delay);
+        return value;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> delayTest(List<Proxy> proxies, [String? testUrl]) async {
     await _runDelayTests([(proxies: proxies, testUrl: testUrl)]);
     ref.read(sortNumProvider.notifier).add();
