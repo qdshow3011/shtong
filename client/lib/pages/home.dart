@@ -18,10 +18,19 @@ class HomePage extends ConsumerWidget {
     final hasViewSize = ref.watch(
       viewSizeProvider.select((size) => !size.isEmpty),
     );
-    // The window is revealed on this frame; under the Windows sidebar
-    // material an unpainted body shows black until the next frame lands.
+    // Building the full home before the measured size arrives blacked
+    // out iOS first launch (build 2026110402); wait one frame for the
+    // size on every platform, showing a splash instead of a blank page.
     if (!hasViewSize) {
-      return ColoredBox(color: SurfaceLevel.page.colorOf(context.colorScheme));
+      return ColoredBox(
+        color: SurfaceLevel.page.colorOf(context.colorScheme),
+        child: Center(
+          child: Text(
+            appName,
+            style: AppTextStyle.title2.of(context, emphasized: true),
+          ),
+        ),
+      );
     }
     return HomeBackScopeContainer(
       child: AppSidebarContainer(

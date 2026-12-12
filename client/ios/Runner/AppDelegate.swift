@@ -3,25 +3,14 @@ import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
-    private var coreChannel: CoreChannel?
-
     override func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        GeneratedPluginRegistrant.register(with: self)
-        if let registrar = registrar(forPlugin: "CoreChannel") {
-            coreChannel = CoreChannel(messenger: registrar.messenger())
-        }
+        // UIScene lifecycle: the Flutter engine, plugin registration and
+        // CoreChannel are created in SceneDelegate. Registering plugins
+        // here against an implicit engine that never connects was the
+        // black-screen root cause; do not re-add it.
         return super.application(application, didFinishLaunchingWithOptions: launchOptions)
-    }
-
-    override func application(
-        _ app: UIApplication,
-        open url: URL,
-        options: [UIApplication.OpenURLOptionsKey: Any] = [:]
-    ) -> Bool {
-        coreChannel?.handleLink(url)
-        return true
     }
 }

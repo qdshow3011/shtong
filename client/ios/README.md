@@ -25,8 +25,12 @@ GitHub Secrets、CI 触发、测试员与真机验证清单。
 签名相关现状：
 
 - `DEVELOPMENT_TEAM` 在仓库里是空的，`CODE_SIGN_STYLE = Automatic`。
-  CI 签名构建时只在**临时 checkout** 里注入 Team ID 并切手动签名
-  （Runner 与 PacketTunnel 各绑自己的 provisioning profile），不回写仓库。
+  CI 签名构建时只在**临时 checkout** 里注入 Team ID，不回写仓库。
+  首选**云端自动签名**：只要 Team ID + App Store Connect API key，
+  `xcodebuild -allowProvisioningUpdates` 让苹果云端自动创建/刷新分发
+  证书与两个 provisioning profile，不需要本地导出 `.p12`、不需要手动
+  建 profile。旧的手动签名路线（`.p12` + 两个 profile）保留为备选，
+  两套 secrets 都齐时优先走云端。
 - `Runner/Runner.entitlements`：VPN API（`allow-vpn`）+ App Group。
 - `PacketTunnel/PacketTunnel.entitlements`：`packet-tunnel-provider` + App Group。
 - AppIcon 已生成：`Runner/Assets.xcassets/AppIcon.appiconset/` 内含
@@ -56,7 +60,8 @@ Network Extension，也上不了 TestFlight，这条路走不通。
 4. **建 App Store Connect App 记录**：appstoreconnect.apple.com → 我的 App →
    新建 App，平台 iOS，bundle id 选 `io.shtong.app`，名称与 SKU 自定
    （名称全店唯一，被占就换）。没有这条记录，IPA 传不上去。
-5. **建分发证书**：Certificates → 新建 **Apple Distribution** 证书。
+5. **建分发证书（仅手动签名备选路线需要，云端路线跳过 5/6 两步）**：
+   Certificates → 新建 **Apple Distribution** 证书。
    在 Mac 上用钥匙串访问生成 CSR 上传，下载 `.cer` 后导入钥匙串，
    再把证书**连同私钥**导出为 `.p12` 并设密码。
    （没有 Mac 时可用 openssl 生成 CSR 与私钥再拼 `.p12`，流程更绕，
@@ -67,14 +72,18 @@ Network Extension，也上不了 TestFlight，这条路走不通。
    - App ID `io.shtong.app.PacketTunnel` + 同一证书。
    下载两个 `.mobileprovision` 文件。注意别选成 Ad Hoc / Development。
 7. **建 App Store Connect API key**：App Store Connect → 用户和访问 →
-   集成 → App Store Connect API → 生成密钥，角色至少 **App Manager**
-   （上传构建需要）。下载 `.p8` 文件——**只能下载一次**，丢了只能吊销重建。
-   记下 **Key ID** 和页面顶部的 **Issuer ID**。
+   集成 → App Store Connect API → 生成密钥。云端自动签名要让 Xcode
+   代建证书与 profile，角色请选 **Admin**（App Manager 只能上传构建、
+   建不了证书，云端路线会失败）。下载 `.p8` 文件——**只能下载一次**，
+   丢了只能吊销重建。记下 **Key ID** 和页面顶部的 **Issuer ID**。
 
 ## 3. GitHub Secrets 清单
 
 仓库 Settings → Secrets and variables → Actions → New repository secret，
-逐个添加。共 8 个：
+逐个添加。**云端路线只需要 4 个**：`APPLE_TEAM_ID` +
+`APP_STORE_CONNECT_KEY_ID` / `APP_STORE_CONNECT_ISSUER_ID` /
+`APP_STORE_CONNECT_PRIVATE_KEY`。下表 8 个里中间 4 个（`.p12`、密码、
+两个 profile）是手动签名备选路线才需要的。
 
 | Secret | 内容 | 形式 |
 |---|---|---|
@@ -106,11 +115,15 @@ base64 -w0 AuthKey_XXXXXXXXXX.p8
 
 注意：
 
-- 前 5 个是**签名组**：要么全有（签名构建），要么全无（未签名编译检查）；
-  只配一部分 CI 会直接报错并列出缺哪个，不会悄悄降级。
-- 后 3 个是**上传组**：只有勾选上传 TestFlight 时才需要。
-- 证书/profile 过期（profile 一般 1 年、证书 1 年）后重做第 2 节 5/6 步
-  并更新对应 secret；API key 不过期但可吊销。
+- 工作流第一步自检：8 个 secret 逐个报 present/MISSING（只报名字、
+  不报值），然后按 **云端（Team ID + 3 个 ASC）→ 手动（Team ID +
+  `.p12`/密码/两个 profile）→ 未签名（一个都没有）** 的顺序选模式；
+  两套都齐优先云端。只配一部分会直接报错并列出两条路线各缺哪个，
+  不会悄悄降级，也不会跑到一半才失败。
+- 手动路线勾选上传 TestFlight 时仍需 3 个 ASC secret；云端路线自带。
+- 云端路线证书/profile 由苹果自动续期，无需维护；手动路线证书/profile
+  过期（一般 1 年）后重做第 2 节 5/6 步并更新 secret。API key
+  不过期但可吊销。
 
 ## 4. CI 触发方式
 
@@ -129,12 +142,15 @@ base64 -w0 AuthKey_XXXXXXXXXX.p8
   `shtong-ios-UNSIGNED-not-installable` 的 artifact 上传。
   **未签名 IPA 不能安装、不能上 TestFlight**，它只证明代码能在 Mac
   runner 上编译链接。先用这个模式把编译问题排干净，再配签名。
-- **有签名 secrets**：导入证书与两个 profile 到临时 keychain → 注入
-  Team ID 与手动签名 → `xcodebuild archive` + `exportArchive`
-  （ExportOptions：`app-store-connect`）→ 签名 IPA 作为
-  `shtong-ios-signed-ipa` artifact 上传；`upload_testflight=true` 时再用
-  App Store Connect API key 经 `xcrun altool` 上传。
+- **云端自动签名（首选，Team ID + 3 个 ASC secret）**：注入 Team ID
+  （保持 Automatic）→ `xcodebuild archive` + `exportArchive` 带
+  `-allowProvisioningUpdates` 与 ASC API key 认证参数，苹果云端自动
+  创建/刷新分发证书与两个 profile → 签名 IPA 作为
+  `besthubs-ios-signed-ipa` artifact 上传；`upload_testflight=true`
+  时再用同一把 API key 经 `xcrun altool` 上传 TestFlight。
   （`notarytool` 是 macOS 公证工具，不适用于 iOS 上传，不要用。）
+- **手动签名（备选，5 个签名 secret）**：导入证书与两个 profile 到
+  临时 keychain → 注入 Team ID 与手动签名 → 同上 archive/export/上传。
 - 临时 keychain、证书、profile、`.p8` 在 job 结束时统一删除；
   日志不打印任何 secret 内容。
 

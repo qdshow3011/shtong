@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		970000000000000000000013 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 970000000000000000000009 /* AppDelegate.swift */; };
+		970000000000000000000050 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 970000000000000000000051 /* SceneDelegate.swift */; };
+		970000000000000000000052 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 970000000000000000000053 /* Main.storyboard */; };
 		970000000000000000000014 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97000000000000000000000A /* Assets.xcassets */; };
 		970000000000000000000015 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97000000000000000000000B /* LaunchScreen.storyboard */; };
 		970000000000000000000016 /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 970000000000000000000010 /* PacketTunnelProvider.swift */; };
@@ -48,6 +50,8 @@
 		970000000000000000000007 /* Shtong.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Shtong.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		970000000000000000000008 /* PacketTunnel.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PacketTunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		970000000000000000000009 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		970000000000000000000051 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		970000000000000000000053 /* Main.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		97000000000000000000000A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97000000000000000000000B /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97000000000000000000000C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -110,6 +114,8 @@
 			isa = PBXGroup;
 			children = (
 				970000000000000000000009 /* AppDelegate.swift */,
+				970000000000000000000051 /* SceneDelegate.swift */,
+				970000000000000000000053 /* Main.storyboard */,
 				970000000000000000000041 /* CoreChannel.swift */,
 				970000000000000000000045 /* GeneratedPluginRegistrant.h */,
 				970000000000000000000046 /* GeneratedPluginRegistrant.m */,
@@ -230,6 +236,7 @@
 			files = (
 				970000000000000000000014 /* Assets.xcassets in Resources */,
 				970000000000000000000015 /* LaunchScreen.storyboard in Resources */,
+				970000000000000000000052 /* Main.storyboard in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -284,6 +291,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				970000000000000000000013 /* AppDelegate.swift in Sources */,
+				970000000000000000000050 /* SceneDelegate.swift in Sources */,
 				970000000000000000000040 /* CoreChannel.swift in Sources */,
 				970000000000000000000044 /* GeneratedPluginRegistrant.m in Sources */,
 			);

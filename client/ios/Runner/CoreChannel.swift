@@ -125,6 +125,46 @@ final class CoreChannel: NSObject {
         return home.path
     }
 
+    /// Wraps a NetworkExtension error with the stage that failed and
+    /// the NEVPNError domain/code, so the Dart banner shows where the
+    /// start died instead of a generic message.
+    private func stageError(_ stage: String, _ error: Error) -> NSError {
+        let nsError = error as NSError
+        return NSError(
+            domain: nsError.domain,
+            code: nsError.code,
+            userInfo: [
+                NSLocalizedDescriptionKey:
+                    "\(stage) failed: \(nsError.localizedDescription) "
+                    + "[\(nsError.domain) \(nsError.code)]"
+            ]
+        )
+    }
+
+    /// The PacketTunnel provider writes its start failure here (app
+    /// group) because startVPNTunnel itself only reports a status
+    /// change; without it the real reason never reaches the UI.
+    private func tunnelError() -> String? {
+        guard
+            let container = FileManager.default.containerURL(
+                forSecurityApplicationGroupIdentifier:
+                    CoreChannel.appGroupIdentifier
+            )
+        else {
+            return nil
+        }
+        let file = container
+            .appendingPathComponent("home", isDirectory: true)
+            .appendingPathComponent("tunnel-error.txt")
+        guard
+            let text = try? String(contentsOf: file, encoding: .utf8),
+            !text.isEmpty
+        else {
+            return nil
+        }
+        return text
+    }
+
     private func status(result: @escaping FlutterResult) {
         if manager != nil {
             result(statusName)
@@ -147,7 +187,10 @@ final class CoreChannel: NSObject {
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 if let error = error {
-                    completion(nil, error)
+                    completion(
+                        nil,
+                        self.stageError("load VPN configurations", error)
+                    )
                     return
                 }
                 let existing = (managers ?? []).first { candidate in
@@ -157,8 +200,42 @@ final class CoreChannel: NSObject {
                         == CoreChannel.providerBundleIdentifier
                 }
                 if let existing = existing {
-                    self.adopt(existing)
-                    completion(existing, nil)
+                    if existing.isEnabled {
+                        self.adopt(existing)
+                        completion(existing, nil)
+                        return
+                    }
+                    existing.isEnabled = true
+                    existing.saveToPreferences { saveError in
+                        DispatchQueue.main.async {
+                            if let saveError = saveError {
+                                completion(
+                                    nil,
+                                    self.stageError(
+                                        "save existing VPN configuration",
+                                        saveError
+                                    )
+                                )
+                                return
+                            }
+                            existing.loadFromPreferences { loadError in
+                                DispatchQueue.main.async {
+                                    if let loadError = loadError {
+                                        completion(
+                                            nil,
+                                            self.stageError(
+                                                "reload VPN configuration",
+                                                loadError
+                                            )
+                                        )
+                                        return
+                                    }
+                                    self.adopt(existing)
+                                    completion(existing, nil)
+                                }
+                            }
+                        }
+                    }
                     return
                 }
                 guard createIfMissing else {
@@ -176,13 +253,25 @@ final class CoreChannel: NSObject {
                 manager.saveToPreferences { saveError in
                     DispatchQueue.main.async {
                         if let saveError = saveError {
-                            completion(nil, saveError)
+                            completion(
+                                nil,
+                                self.stageError(
+                                    "save VPN configuration",
+                                    saveError
+                                )
+                            )
                             return
                         }
                         manager.loadFromPreferences { loadError in
                             DispatchQueue.main.async {
                                 if let loadError = loadError {
-                                    completion(nil, loadError)
+                                    completion(
+                                        nil,
+                                        self.stageError(
+                                            "reload VPN configuration",
+                                            loadError
+                                        )
+                                    )
                                     return
                                 }
                                 self.adopt(manager)
@@ -297,17 +386,22 @@ final class CoreChannel: NSObject {
                     )
                     return
                 }
-                self.waitForStatus([.connected], timeout: 60) { reached in
-                    if reached {
+                self.waitForStatus(
+                    [.connected, .disconnected, .invalid],
+                    timeout: 60
+                ) { _ in
+                    if self.manager?.connection.status == .connected {
                         result(true)
                     } else {
+                        let providerError = self.tunnelError()
                         result(
                             FlutterError(
                                 code: "core_unavailable",
                                 message:
-                                    "VPN tunnel did not connect; the core "
-                                    + "may be missing or the configuration "
-                                    + "was refused",
+                                    "VPN tunnel did not connect (status "
+                                    + "\(self.statusName))"
+                                    + (providerError.map { ": \($0)" }
+                                        ?? "; no provider error recorded"),
                                 details: nil
                             )
                         )

@@ -151,6 +151,14 @@ class CoreAction extends _$CoreAction {
         setup._forgetTunAuthorization();
       }
       _markStopped(error);
+      // Never fail silently: the one-click connect path reaches the
+      // core through here, and a swallowed error looks like a dead
+      // button (iOS build 2026110412: no VPN prompt, no message).
+      dialogs.showBanner(
+        ref.read(coreStopReasonProvider) ??
+            userFacingErrorMessage(error, currentAppLocalizations),
+        level: BannerLevel.error,
+      );
       rethrow;
     } finally {
       _restartOperation = null;

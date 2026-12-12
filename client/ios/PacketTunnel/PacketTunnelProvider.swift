@@ -37,10 +37,32 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     private func failure(_ message: String) -> NSError {
-        NSError(
+        recordError(message)
+        return NSError(
             domain: "io.shtong.app.PacketTunnel",
             code: -1,
             userInfo: [NSLocalizedDescriptionKey: message]
+        )
+    }
+
+    /// startVPNTunnel only reports a status change to the app, so the
+    /// provider leaves its start failure in the app group for
+    /// CoreChannel to read and show in the UI banner.
+    private func recordError(_ message: String) {
+        guard let home = groupHome else { return }
+        try? FileManager.default.createDirectory(
+            at: home,
+            withIntermediateDirectories: true
+        )
+        try? Data(message.utf8).write(
+            to: home.appendingPathComponent("tunnel-error.txt")
+        )
+    }
+
+    private func clearRecordedError() {
+        guard let home = groupHome else { return }
+        try? FileManager.default.removeItem(
+            at: home.appendingPathComponent("tunnel-error.txt")
         )
     }
 
@@ -71,6 +93,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 try Data().write(to: config)
             }
         } catch {
+            recordError("prepare app group home failed: \(error)")
             completionHandler(error)
             return
         }
@@ -81,6 +104,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         setTunnelNetworkSettings(settings(capture: false)) { [weak self] error in
             guard let self = self else { return }
             if let error = error {
+                self.recordError(
+                    "setTunnelNetworkSettings failed: \(error)"
+                )
                 completionHandler(error)
                 return
             }
@@ -112,6 +138,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                             + "\"congestion-controller\":\"\"}"
                     )
                     if started {
+                        self.clearRecordedError()
                         completionHandler(nil)
                     } else {
                         completionHandler(

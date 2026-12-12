@@ -141,11 +141,20 @@ class CoreIOS extends CoreHandlerInterface {
     await _syncHomeFiles();
     final bool started;
     try {
-      started = await _serviceChannel.invokeMethod<bool>('start') ?? false;
+      started =
+          await _serviceChannel
+              .invokeMethod<bool>('start')
+              .timeout(const Duration(seconds: 90)) ??
+          false;
     } on PlatformException catch (error) {
-      throw StateError(error.message ?? 'iOS VPN tunnel did not start');
+      throw StateError(
+        'iOS VPN tunnel did not start [${error.code}]: '
+        '${error.message ?? 'no native message'}',
+      );
     } on MissingPluginException {
       throw StateError('iOS VPN tunnel is not available on this platform');
+    } on TimeoutException {
+      throw StateError('iOS VPN tunnel did not start in time');
     }
     if (!started) {
       throw StateError('iOS VPN tunnel did not start');

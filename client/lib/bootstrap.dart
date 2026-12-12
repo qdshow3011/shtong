@@ -146,8 +146,17 @@ class Bootstrap {
     if (globalState.isAttach == true) {
       return;
     }
-    await _initApp();
-    globalState.isAttach = true;
+    try {
+      await _initApp();
+    } catch (error, stack) {
+      commonPrint.log(
+        'Launch init failed: $error\n$stack',
+        logLevel: LogLevel.error,
+      );
+    } finally {
+      _container.read(initProvider.notifier).value = true;
+      globalState.isAttach = true;
+    }
   }
 
   ProviderContainer get _container => globalState.container;
@@ -180,11 +189,43 @@ class Bootstrap {
         _container.read(patchClashConfigProvider).mixedPort,
       );
     }
-    await _container.read(coreActionProvider.notifier).startCore();
-    if (!_bootDecision.isDegraded) {
-      await _container.read(setupActionProvider.notifier).initStatus();
+    // On iOS the core lives in the PacketTunnel extension, so starting it
+    // raises the system VPN-permission prompt and waits on the tunnel.
+    // Awaiting that here dead-waits first launch behind a black screen
+    // when the tunnel is slow or refused; enter the UI first and let the
+    // core come up behind it. Other platforms keep the ordered start,
+    // bounded so a hung core can never hold init hostage either.
+    if (system.isIOS) {
+      // The tunnel (and its system VPN prompt) starts only when the
+      // user connects; auto-starting it at launch blacked out the
+      // first screen behind the permission/tunnel wait. The core
+      // status must say disconnected, not stay at the connecting
+      // default: toggleRunning only takes the restart path (which
+      // starts the tunnel and reports failures) from disconnected.
+      _container.read(coreStatusProvider.notifier).value =
+          CoreStatus.disconnected;
+      _container.read(initProvider.notifier).value = true;
+    } else {
+      try {
+        await _container
+            .read(coreActionProvider.notifier)
+            .startCore()
+            .timeout(const Duration(seconds: 30));
+        if (!_bootDecision.isDegraded) {
+          await _container
+              .read(setupActionProvider.notifier)
+              .initStatus()
+              .timeout(const Duration(seconds: 30));
+        }
+      } catch (error) {
+        commonPrint.log(
+          'Core start did not settle during launch: $error',
+          logLevel: LogLevel.warning,
+        );
+      } finally {
+        _container.read(initProvider.notifier).value = true;
+      }
     }
-    _container.read(initProvider.notifier).value = true;
     unawaited(_container.read(resourcesActionProvider.notifier).autoUpdate());
     unawaited(_container.read(mitmModulesActionProvider.notifier).autoUpdate());
     await bootGuard.markRunning();

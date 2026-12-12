@@ -197,6 +197,12 @@ class System {
   }
 
   Future<AuthorizeCode> authorizeCore() async {
+    if (system.isIOS) {
+      // TUN runs in the PacketTunnel extension; the system VPN
+      // permission prompt is the authorization, no admin elevation.
+      // Returning error here disabled TUN and misreported failure.
+      return AuthorizeCode.none;
+    }
     if (system.isAndroid) {
       return AuthorizeCode.error;
     }
