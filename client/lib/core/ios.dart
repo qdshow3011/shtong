@@ -255,6 +255,9 @@ class CoreIOS extends CoreHandlerInterface {
     final arguments = _normalizeArguments(params.toJson());
     await _persistParams(setup: arguments);
     if (!_connectedCompleter.isCompleted) {
+      if (params.base == null) {
+        await _syncBuiltConfig();
+      }
       return;
     }
     await invokeMethod(method: CoreMethod.configSetup, arguments: arguments);
@@ -330,7 +333,7 @@ class CoreIOS extends CoreHandlerInterface {
     if (_closed || !_connectedCompleter.isCompleted && !_wantsSession) {
       throw CoreMethodException(
         code: 'core_unavailable',
-        message: 'Core is not connected for ${method.wireName}',
+        message: '连接核心未启动，请先一键连接后再操作（${method.wireName}）',
       );
     }
     try {
@@ -338,7 +341,7 @@ class CoreIOS extends CoreHandlerInterface {
     } on TimeoutException {
       throw CoreMethodException(
         code: 'core_unavailable',
-        message: 'Core is not connected for ${method.wireName}',
+        message: '连接核心未启动，请先一键连接后再操作（${method.wireName}）',
       );
     }
     if (_pathMethods.contains(method)) {
@@ -366,7 +369,7 @@ class CoreIOS extends CoreHandlerInterface {
     } on MissingPluginException {
       throw CoreMethodException(
         code: 'core_unavailable',
-        message: 'Core is not connected for ${method.wireName}',
+        message: '连接核心未启动，请先一键连接后再操作（${method.wireName}）',
       );
     }
     if (data == null) {
@@ -498,6 +501,21 @@ class CoreIOS extends CoreHandlerInterface {
       params['setup'] = setup;
     }
     await file.safeWriteAsString(json.encode(params));
+  }
+
+  /// Without a base overlay the built config is the sandbox config.yaml;
+  /// the tunnel reads it from the app group, so copy it over while the
+  /// Core is not running to write it there itself.
+  Future<void> _syncBuiltConfig() async {
+    final sandboxHome = _sandboxHome;
+    final groupHome = _groupHome;
+    if (sandboxHome == null || groupHome == null) {
+      return;
+    }
+    final source = File(join(sandboxHome, 'config.yaml'));
+    if (await source.exists()) {
+      await source.copy(join(groupHome, 'config.yaml'));
+    }
   }
 
   Future<void> _syncHomeFiles() async {

@@ -164,6 +164,32 @@ void main() {
         verifyNever(() => mock.decryptConfig(any(), any()));
         expect(File(path).readAsStringSync(), 'proxies: []');
       });
+
+      test('validates locally when the Core is not connected', () async {
+        File(path).writeAsStringSync(
+          'proxies:\n  - name: node\n    type: ss\n',
+        );
+        when(() => mock.validateConfig(path)).thenThrow(
+          const CoreMethodException(
+            code: 'core_unavailable',
+            message: 'not connected',
+          ),
+        );
+
+        expect(await controller.validateProfile(path), isNull);
+      });
+
+      test('rejects an empty config when the Core is not connected', () async {
+        File(path).writeAsStringSync('proxies: []\n');
+        when(() => mock.validateConfig(path)).thenThrow(
+          const CoreMethodException(
+            code: 'core_unavailable',
+            message: 'not connected',
+          ),
+        );
+
+        expect(await controller.validateProfile(path), contains('订阅配置为空'));
+      });
     });
 
     test('updateConfig delegates to interface', () async {
