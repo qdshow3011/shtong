@@ -198,7 +198,12 @@ class Bootstrap {
     if (system.isIOS) {
       // The tunnel (and its system VPN prompt) starts only when the
       // user connects; auto-starting it at launch blacked out the
-      // first screen behind the permission/tunnel wait.
+      // first screen behind the permission/tunnel wait. The core
+      // status must say disconnected, not stay at the connecting
+      // default: toggleRunning only takes the restart path (which
+      // starts the tunnel and reports failures) from disconnected.
+      _container.read(coreStatusProvider.notifier).value =
+          CoreStatus.disconnected;
       _container.read(initProvider.notifier).value = true;
     } else {
       try {
