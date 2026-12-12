@@ -15,7 +15,7 @@ import 'common/common.dart';
 import 'common/preferences_store.dart';
 import 'common/window.dart';
 
-void main() {
+void _realMain() {
   runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
@@ -108,6 +108,50 @@ class _SplashApp extends StatelessWidget {
           child: Text(
             'BestHubs',
             style: TextStyle(color: Color(0xFF111111), fontSize: 28),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+void main() {
+  runApp(const _DiagApp());
+}
+
+class _DiagApp extends StatelessWidget {
+  const _DiagApp();
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: ColoredBox(
+        color: const Color(0xFFFFFFFF),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'DIAG 0404',
+                style: TextStyle(color: Color(0xFF111111), fontSize: 32),
+              ),
+              const SizedBox(height: 32),
+              GestureDetector(
+                onTap: _realMain,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 32,
+                    vertical: 16,
+                  ),
+                  color: const Color(0xFF111111),
+                  child: const Text(
+                    '进入应用',
+                    style: TextStyle(color: Color(0xFFFFFFFF), fontSize: 20),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
