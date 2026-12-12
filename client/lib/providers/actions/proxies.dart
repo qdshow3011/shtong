@@ -133,6 +133,7 @@ class ProxiesAction extends _$ProxiesAction {
               sortType: sortType,
               delayMap: delayMap,
               defaultTestUrl: testUrl,
+              profileId: ref.read(currentProfileIdProvider),
             );
           } catch (e) {
             commonPrint.log(
