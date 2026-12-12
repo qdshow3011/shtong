@@ -157,6 +157,43 @@ class OrderController extends Controller
         return $this->success(true);
     }
 
+    /**
+     * 删除单条订单明细记录（管理后台“订单管理”明细删除）。
+     * 只删除 v2_order 的一行记录：不回滚用户余额、不取消已开通套餐、
+     * 不删除用户、不删除余额流水。已支付/已完成的订单也可删除，
+     * 删除后不可恢复。审计由 RequestLog 中间件自动记录（order.destroy）。
+     */
+    public function destroy(Request $request)
+    {
+        $order = Order::where('trade_no', $request->input('trade_no'))
+            ->first();
+        if (!$order) {
+            return $this->fail([400202, '订单不存在']);
+        }
+
+        $tradeNo = $order->trade_no;
+        $totalAmount = $order->total_amount;
+        $status = $order->status;
+        $userId = $order->user_id;
+
+        try {
+            $order->delete();
+        } catch (\Exception $e) {
+            Log::error($e);
+            return $this->fail([500, '删除失败']);
+        }
+
+        Log::info('管理员删除订单明细', [
+            'trade_no' => $tradeNo,
+            'user_id' => $userId,
+            'total_amount' => $totalAmount,
+            'status' => $status,
+            'admin_id' => $request->user() ? $request->user()->id : null,
+        ]);
+
+        return $this->success(true);
+    }
+
     public function cancel(Request $request)
     {
         $order = Order::where('trade_no', $request->input('trade_no'))

@@ -2,9 +2,11 @@
 
 namespace App\Services\Ai;
 
+use App\Models\AiChannel;
 use App\Models\AiKey;
 use App\Models\AiModel;
 use App\Models\User;
+use Illuminate\Http\Client\Response as HttpResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -111,10 +113,6 @@ class AiGatewayService
      */
     public function handle(string $endpoint, array $payload, User $user, ?AiKey $key, array $extraHeaders = []): JsonResponse|StreamedResponse
     {
-        $apiKey = config('ai.openrouter_api_key');
-        if (!$apiKey) {
-            throw new AiQuotaException('AI 服务尚未配置上游密钥', 503, 'ai_not_configured');
-        }
         $requested = (string) ($payload['model'] ?? '');
         if ($requested === '') {
             throw new AiQuotaException('缺少 model 参数', 400, 'model_required');
@@ -130,18 +128,20 @@ class AiGatewayService
         $reserveCents = $this->entitlements->estimateReserveCents($model, $endpoint, $payload);
         $usage = $this->entitlements->reserve($user, $key, $model->model_id, $endpoint, $reserveCents);
 
-        $url = rtrim((string) config('ai.openrouter_base_url'), '/') . '/' . self::ENDPOINT_PATHS[$endpoint];
+        // 上游解析：模型所属渠道 / 默认渠道 / 环境变量密钥；无可用密钥 503
+        $upstream = $this->upstreamCandidates($model);
+        if ($upstream['keys'] === []) {
+            $this->entitlements->release($usage, 'failed');
+            throw new AiQuotaException('AI 服务尚未配置上游密钥', 503, 'ai_not_configured');
+        }
+        $url = rtrim($upstream['base_url'], '/') . '/' . self::ENDPOINT_PATHS[$endpoint];
         $headers = array_merge([
-            'Authorization' => 'Bearer ' . $apiKey,
             'Content-Type' => 'application/json',
             'X-Title' => 'BestHubs',
         ], $extraHeaders);
 
         try {
-            if ($stream) {
-                return $this->handleStream($url, $headers, $payload, $usage, $model);
-            }
-            $response = Http::timeout(300)->withHeaders($headers)->post($url, $payload);
+            $response = $this->attemptUpstream($url, $payload, $upstream['keys'], $headers, $stream);
         } catch (\Throwable $e) {
             $this->entitlements->release($usage, 'failed');
             throw new AiQuotaException('AI 上游请求失败', 502, 'upstream_error');
@@ -154,6 +154,10 @@ class AiGatewayService
                 is_array($body) ? $body : ['error' => ['message' => 'AI 上游错误', 'code' => 'upstream_error']],
                 $response->status()
             );
+        }
+
+        if ($stream) {
+            return $this->streamResponse($response, $usage, $model);
         }
 
         $body = $response->json() ?? [];
@@ -162,24 +166,61 @@ class AiGatewayService
         return response()->json($body, $response->status());
     }
 
-    private function handleStream(string $url, array $headers, array $payload, $usage, AiModel $model): StreamedResponse|JsonResponse
+    /**
+     * 上游解析：模型所属渠道（启用且配有密钥）优先，否则默认渠道，
+     * 均无可用密钥时回退环境变量密钥。返回 base_url 与按序尝试的密钥列表。
+     * 密钥只在方法内使用，永不返回给调用方以外的任何接口。
+     *
+     * @return array{base_url: string, keys: string[]}
+     */
+    public function upstreamCandidates(?AiModel $model): array
     {
-        try {
-            $response = Http::timeout(300)->withOptions(['stream' => true])
-                ->withHeaders($headers)->post($url, $payload);
-        } catch (\Throwable $e) {
-            $this->entitlements->release($usage, 'failed');
-            throw new AiQuotaException('AI 上游请求失败', 502, 'upstream_error');
+        $channel = null;
+        if ($model && $model->channel_id) {
+            $channel = AiChannel::where('id', $model->channel_id)->where('enabled', true)->first();
         }
-        if (!$response->successful()) {
-            $this->entitlements->release($usage, 'failed');
-            $body = $response->json();
-            return response()->json(
-                is_array($body) ? $body : ['error' => ['message' => 'AI 上游错误', 'code' => 'upstream_error']],
-                $response->status()
-            );
+        if (!$channel) {
+            $channel = AiChannel::where('is_default', true)->where('enabled', true)
+                ->orderBy('sort')->orderBy('id')->first();
         }
+        if ($channel) {
+            $keys = $channel->plainKeysInOrder();
+            if ($keys !== []) {
+                return ['base_url' => $channel->base_url, 'keys' => $keys];
+            }
+        }
+        $envKey = config('ai.openrouter_api_key');
+        return [
+            'base_url' => (string) config('ai.openrouter_base_url'),
+            'keys' => $envKey ? [$envKey] : [],
+        ];
+    }
 
+    /**
+     * 按序试密钥：401/403 视为本把密钥失效，换下一把继续；其他状态直接返回。
+     * 传输异常直接抛出（与密钥无关，不逐把重试）。
+     */
+    private function attemptUpstream(string $url, array $payload, array $keys, array $headers, bool $stream): HttpResponse
+    {
+        $last = null;
+        foreach ($keys as $key) {
+            $pending = Http::timeout(300)
+                ->withHeaders(array_merge($headers, ['Authorization' => 'Bearer ' . $key]));
+            if ($stream) {
+                $pending = $pending->withOptions(['stream' => true]);
+            }
+            $response = $pending->post($url, $payload);
+            $last = $response;
+            if ($response->status() !== 401 && $response->status() !== 403) {
+                return $response;
+            }
+        }
+        return $last;
+    }
+
+    /** 流式转发：上游已在 handle() 内按序试密钥并成功，此处只消费响应流并结算 */
+    private function streamResponse(HttpResponse $response, $usage, AiModel $model): StreamedResponse|JsonResponse
+    {
         $psrBody = $response->toPsrResponse()->getBody();
         $entitlements = $this->entitlements;
         return response()->stream(function () use ($psrBody, $usage, $model, $entitlements) {
@@ -266,10 +307,12 @@ class AiGatewayService
                 ?? $usage['cache_read_input_tokens'] ?? 0),
         ];
         if (isset($usage['cost']) && is_numeric($usage['cost'])) {
+            // 上游已报成本：按实报结算，不再乘倍率
             $credits = (float) $usage['cost'];
         } else {
-            $credits = $tokens['prompt_tokens'] * (float) ($model->prompt_price ?? 0)
-                + $tokens['completion_tokens'] * (float) ($model->completion_price ?? 0);
+            // 按 token 单价自算：输入/输出单价各乘本模型倍率（默认 1.0）
+            $credits = $tokens['prompt_tokens'] * (float) ($model->prompt_price ?? 0) * (float) ($model->prompt_multiplier ?? 1)
+                + $tokens['completion_tokens'] * (float) ($model->completion_price ?? 0) * (float) ($model->completion_multiplier ?? 1);
         }
         $cents = (int) ceil($credits * (float) config('ai.cny_per_credit', 7.60) * 100);
         if ($cents <= 0 && ($tokens['prompt_tokens'] > 0 || $tokens['completion_tokens'] > 0)) {

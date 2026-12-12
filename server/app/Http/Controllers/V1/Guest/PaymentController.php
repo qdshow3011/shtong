@@ -30,11 +30,14 @@ class PaymentController extends Controller
                 ],
             ]);
             if (!$verify) {
+                Log::warning('payment notify verify failed', ['method' => $method,
+                    'out_trade_no' => $request->input('out_trade_no'), 'trade_no' => $request->input('trade_no')]);
                 HookManager::call('payment.notify.failed', [$method, $uuid, $request]);
                 return $this->fail([422, 'verify error']);
             }
             HookManager::call('payment.notify.verified', $verify);
             if (!$this->handle($verify['trade_no'], $verify['callback_no'])) {
+                Log::warning('payment notify handle failed', ['method' => $method, 'trade_no' => $verify['trade_no']]);
                 return $this->fail([400, 'handle error']);
             }
             return (isset($verify['custom_result']) ? $verify['custom_result'] : 'success');

@@ -96,9 +96,9 @@ class AiEntitlementService
     }
 
     /** AI 超额包：加入超额池，保留到次月底 */
-    public function grantAddon(User $user, int $cents, ?int $orderId = null, string $reason = 'ai_addon'): AiEntitlement
+    public function grantAddon(User $user, int $cents, ?int $orderId = null, string $reason = 'ai_addon', ?int $adminId = null): AiEntitlement
     {
-        return DB::transaction(function () use ($user, $cents, $orderId, $reason) {
+        return DB::transaction(function () use ($user, $cents, $orderId, $reason, $adminId) {
             $ent = AiEntitlement::where('user_id', $user->id)->lockForUpdate()->first()
                 ?? new AiEntitlement(['user_id' => $user->id]);
             $this->rollCycle($ent);
@@ -111,6 +111,49 @@ class AiEntitlementService
                 'delta_cents' => $cents,
                 'reason' => $reason,
                 'order_id' => $orderId,
+                'admin_id' => $adminId,
+            ]);
+            return $ent;
+        });
+    }
+
+    /** 管理员启用/停用 AI 权益（写审计日志；停用后 reserve() 直接 402） */
+    public function toggle(User $user, bool $enabled, ?int $adminId = null): AiEntitlement
+    {
+        return DB::transaction(function () use ($user, $enabled, $adminId) {
+            $ent = AiEntitlement::where('user_id', $user->id)->lockForUpdate()->first();
+            if (!$ent) {
+                throw new AiQuotaException('用户尚未开通 AI 权益', 404, 'entitlement_not_found');
+            }
+            $ent->status = $enabled ? 'active' : 'disabled';
+            $ent->save();
+            AiQuotaLog::create([
+                'user_id' => $user->id,
+                'delta_cents' => 0,
+                'reason' => $enabled ? 'admin_enable_ai' : 'admin_disable_ai',
+                'admin_id' => $adminId,
+            ]);
+            return $ent;
+        });
+    }
+
+    /** 管理员重置本月已用（月额度 used_cents 清零，超额包不动；审计日志记重置前已用） */
+    public function resetUsage(User $user, ?int $adminId = null): AiEntitlement
+    {
+        return DB::transaction(function () use ($user, $adminId) {
+            $ent = AiEntitlement::where('user_id', $user->id)->lockForUpdate()->first();
+            if (!$ent) {
+                throw new AiQuotaException('用户尚未开通 AI 权益', 404, 'entitlement_not_found');
+            }
+            $this->rollCycle($ent);
+            $prev = (int) $ent->used_cents;
+            $ent->used_cents = 0;
+            $ent->save();
+            AiQuotaLog::create([
+                'user_id' => $user->id,
+                'delta_cents' => 0,
+                'reason' => 'admin_reset_usage:' . $prev,
+                'admin_id' => $adminId,
             ]);
             return $ent;
         });
@@ -120,7 +163,7 @@ class AiEntitlementService
     public function adjust(User $user, int $deltaCents, ?int $adminId = null): AiEntitlement
     {
         if ($deltaCents >= 0) {
-            return $this->grantAddon($user, $deltaCents, null, 'admin_adjust');
+            return $this->grantAddon($user, $deltaCents, null, 'admin_adjust', $adminId);
         }
         return DB::transaction(function () use ($user, $deltaCents, $adminId) {
             $ent = AiEntitlement::where('user_id', $user->id)->lockForUpdate()->first()
@@ -163,7 +206,9 @@ class AiEntitlementService
         if ($endpoint === 'embeddings') {
             $maxOut = 0;
         }
-        $credits = $inputTokens * $promptPrice + $maxOut * $completionPrice;
+        // 计费倍率：输入/输出单价各乘本模型倍率（默认 1.0）
+        $credits = $inputTokens * $promptPrice * (float) ($model->prompt_multiplier ?? 1)
+            + $maxOut * $completionPrice * (float) ($model->completion_multiplier ?? 1);
         $cents = (int) ceil($credits * (float) config('ai.cny_per_credit', 7.60) * 100);
         return max(1, $cents);
     }
@@ -179,6 +224,9 @@ class AiEntitlementService
                 throw new AiQuotaException('尚未开通 AI 大模型权益', 402);
             }
             $this->rollCycle($ent);
+            if ($ent->status === 'disabled') {
+                throw new AiQuotaException('AI 权益已停用，请联系管理员', 402, 'entitlement_disabled');
+            }
 
             $cap = (int) config('ai.monthly_cap_cents', 0);
             if ($cap > 0) {
@@ -323,6 +371,7 @@ class AiEntitlementService
         if (!$ent) {
             return [
                 'active' => false,
+                'status' => null,
                 'plan_id' => null,
                 'quota_cents' => 0,
                 'used_cents' => 0,
@@ -345,7 +394,8 @@ class AiEntitlementService
         }
         $ent = $this->rollCycle($ent);
         return [
-            'active' => $ent->isCycleActive() || $ent->isAddonActive(),
+            'active' => $ent->status !== 'disabled' && ($ent->isCycleActive() || $ent->isAddonActive()),
+            'status' => $ent->status ?? 'active',
             'plan_id' => $ent->plan_id,
             'quota_cents' => $ent->isCycleActive() ? $ent->quota_cents : 0,
             'used_cents' => $ent->used_cents,

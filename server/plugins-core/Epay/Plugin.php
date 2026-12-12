@@ -103,6 +103,8 @@ class Plugin extends AbstractPlugin implements PaymentInterface
 
         $sign = $params['sign'];
         unset($params['sign'], $params['sign_type']);
+        // 易支付签名规则：空值参数不参与签名（KEpay 回调带 param= 时须过滤）
+        $params = array_filter($params, static fn($v) => $v !== '' && $v !== null);
         ksort($params);
         $str = stripslashes(urldecode(http_build_query($params))) . $secret;
 

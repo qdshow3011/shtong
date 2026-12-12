@@ -135,6 +135,9 @@
 
     function token() {
       // Existing admin storage uppercases prefix+key: XBOARD_ACCESS_TOKEN.
+      // 登录态是 JSON {"value":"Bearer <hash>",...}：旧写法解析出 .value 后直接
+      // 当 Authorization 发；若 .value 是不带 "Bearer " 前缀的明文 hash，
+      // Sanctum 同样解析不到 token 而 403。这里统一保证带 "Bearer " 前缀。
       var keys = ['XBOARD_ACCESS_TOKEN', 'Xboard_access_token', 'xboard_access_token', 'access_token'];
       var stores = [localStorage, sessionStorage];
       for (var i = 0; i < stores.length; i++) {
@@ -146,14 +149,19 @@
               var parsed = JSON.parse(raw);
               if (parsed && parsed.expire && parsed.expire <= Date.now()) continue;
               var value = parsed && (parsed.value || parsed.auth_data || parsed.token);
-              if (value) return value;
+              if (value) return withBearer(value);
             } catch (e) {
-              return raw;
+              return withBearer(raw);
             }
           } catch (e) {}
         }
       }
       return '';
+    }
+    function withBearer(val) {
+      val = (val || '').trim();
+      if (val && val.indexOf('Bearer ') !== 0) val = 'Bearer ' + val;
+      return val;
     }
 
     function showAuthNotice() {
