@@ -400,11 +400,14 @@ class Xboard extends _$Xboard {
         await refreshServers().catchError((Object _) {});
         await refreshAnnouncements().catchError((Object _) {});
       }
-      await _registerCurrentDevice();
-      await refreshDevices();
+      // Device, AI, balance and usage refreshes are display data; one
+      // failing (for example right after an account switch) must not
+      // brand the whole sync failed while the subscription is fine.
+      await _registerCurrentDevice().catchError((Object _) {});
+      await refreshDevices().catchError((Object _) {});
       await refreshAiOverview().catchError((Object _) {});
       await refreshBalance().catchError((Object _) {});
-      await refreshVpnUsage();
+      await refreshVpnUsage().catchError((Object _) {});
       final subscribe = state.subscribe;
       final health = subscriptionHealth(
         authed: true,
@@ -562,17 +565,45 @@ class Xboard extends _$Xboard {
   }
 
   Future<String> aiChat({
-    required String model,
+    String? model,
     required List<XboardAiChatMessage> messages,
+    double? temperature,
+    double? topP,
+    int? maxTokens,
   }) {
-    return _guarded(() => _api().aiChat(model: model, messages: messages));
+    return _guarded(
+      () => _api().aiChat(
+        model: model,
+        messages: messages,
+        temperature: temperature,
+        topP: topP,
+        maxTokens: maxTokens,
+      ),
+    );
   }
 
   Stream<String> aiChatStream({
-    required String model,
+    String? model,
     required List<XboardAiChatMessage> messages,
+    double? temperature,
+    double? topP,
+    int? maxTokens,
   }) {
-    return _api().aiChatStream(model: model, messages: messages);
+    return _api().aiChatStream(
+      model: model,
+      messages: messages,
+      temperature: temperature,
+      topP: topP,
+      maxTokens: maxTokens,
+    );
+  }
+
+  Future<List<XboardAiAppRecommendation>> aiAppRecommendations() {
+    return _guarded(() => _api().aiAppRecommendations());
+  }
+
+  Future<XboardAiUsageDetail> aiUsageSummary({int days = 30}) {
+    return _guarded(() => _api().aiUsageSummary(days: days));
   }
 
   Future<String> createOrder(int planId, String period, {String? couponCode}) {

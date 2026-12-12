@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/metacubex/mihomo/component/age"
@@ -152,6 +153,9 @@ func mergeProfileBase(base *SetupBase) (*yaml.Node, error) {
 	}
 	if rules != nil {
 		setMappingValue(root, "rules", rules)
+	}
+	if runtime.GOOS == "ios" {
+		disableAutoHealthCheck(root)
 	}
 	if retag {
 		retagShortIDs(root)
@@ -353,4 +357,28 @@ func inlineAliases(root *yaml.Node) {
 		}
 	}
 	walk(root)
+}
+
+// An auto health check dials every node in the group the moment the
+// config loads. Inside the packet tunnel extension that burst runs
+// against the jetsam limit during setup, so iOS groups only test on
+// demand; the interval the profile declares returns on other platforms
+// because this only rewrites the merged document the extension loads.
+func disableAutoHealthCheck(root *yaml.Node) {
+	groups := resolveAlias(mappingValue(root, "proxy-groups"))
+	if groups == nil || groups.Kind != yaml.SequenceNode {
+		return
+	}
+	for _, item := range groups.Content {
+		group := resolveAlias(item)
+		if group == nil || group.Kind != yaml.MappingNode {
+			continue
+		}
+		setMappingValue(group, "interval", &yaml.Node{
+			Kind: yaml.ScalarNode, Tag: "!!int", Value: "0",
+		})
+		setMappingValue(group, "lazy", &yaml.Node{
+			Kind: yaml.ScalarNode, Tag: "!!bool", Value: "true",
+		})
+	}
 }

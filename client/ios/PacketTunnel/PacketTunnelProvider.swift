@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import NetworkExtension
 
@@ -48,6 +49,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     /// startVPNTunnel only reports a status change to the app, so the
     /// provider leaves its start failure in the app group for
     /// CoreChannel to read and show in the UI banner.
+    /// Available memory before jetsam kills the extension; the stage
+    /// note carries it so a killed setup still reports how close it was.
+    private func stageNote(_ stage: String) -> String {
+        let available = os_proc_available_memory() / (1024 * 1024)
+        return "stage: \(stage) (available memory \(available) MB)"
+    }
+
     private func recordError(_ message: String) {
         guard let home = groupHome else { return }
         try? FileManager.default.createDirectory(
@@ -70,7 +78,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         options: [String: NSObject]?,
         completionHandler: @escaping (Error?) -> Void
     ) {
-        recordError("stage: startTunnel entered")
+        recordError(stageNote("startTunnel entered"))
         guard CoreBridge.isAvailable else {
             completionHandler(failure(CoreBridge.unavailableMessage))
             return
@@ -111,19 +119,56 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 completionHandler(error)
                 return
             }
-            self.recordError("stage: tunnel settings applied")
+            self.recordError(self.stageNote("tunnel settings applied"))
+            let configSize = (try? FileManager.default.attributesOfItem(
+                atPath: home.appendingPathComponent("config.yaml").path
+            )[.size] as? NSNumber)?.intValue ?? -1
+            let paramsSize = (try? FileManager.default.attributesOfItem(
+                atPath: home.appendingPathComponent("setup-params.json").path
+            )[.size] as? NSNumber)?.intValue ?? -1
+            self.recordError(
+                self.stageNote(
+                    "core setup starting, config.yaml \(configSize) bytes, "
+                        + "setup-params.json \(paramsSize) bytes"
+                )
+            )
+            var finished = false
+            let finish: (Error?) -> Void = { error in
+                DispatchQueue.main.async {
+                    if finished { return }
+                    finished = true
+                    completionHandler(error)
+                }
+            }
+            // A setup that never answers must fail the tunnel with the
+            // stage note instead of leaving it in connecting until the
+            // app times out; if the extension is killed first, the last
+            // stage note with its available memory is what survives.
+            DispatchQueue.global().asyncAfter(deadline: .now() + 25) {
+                [weak self] in
+                guard let self = self, !finished else { return }
+                self.recordError(
+                    self.stageNote("core setup timed out after 25s")
+                )
+                finish(
+                    self.failure(
+                        "core setup timed out after 25s; "
+                            + self.stageNote("last stage")
+                    )
+                )
+            }
             CoreBridge.quickSetup(
                 initParams: params.initParams,
                 setupParams: params.setupParams
             ) { message in
                 DispatchQueue.main.async {
                     if !message.isEmpty {
-                        completionHandler(self.failure(message))
+                        finish(self.failure(message))
                         return
                     }
-                    self.recordError("stage: core setup done")
+                    self.recordError(self.stageNote("core setup done"))
                     guard let fd = self.tunFileDescriptor() else {
-                        completionHandler(
+                        finish(
                             self.failure(
                                 "utun file descriptor is unavailable"
                             )
@@ -142,11 +187,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                     )
                     if started {
                         self.clearRecordedError()
-                        completionHandler(nil)
+                        finish(nil)
                     } else {
-                        completionHandler(
-                            self.failure("core TUN did not start")
-                        )
+                        finish(self.failure("core TUN did not start"))
                     }
                 }
             }

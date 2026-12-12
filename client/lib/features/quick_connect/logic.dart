@@ -508,8 +508,23 @@ List<CatalogNode> buildNodeCatalog({
     );
   }
 
+  // A node belongs to the first group that claims it, so selector
+  // groups must claim before computed ones: a url-test group's current
+  // node is its first member until a health check runs, and picking a
+  // node there never moves the selection the catalog shows.
   final orderedGroups = [
-    ...groups.where((group) => group.hidden != true && group.name != 'GLOBAL'),
+    ...groups.where(
+      (group) =>
+          group.hidden != true &&
+          group.name != 'GLOBAL' &&
+          group.type == GroupType.Selector,
+    ),
+    ...groups.where(
+      (group) =>
+          group.hidden != true &&
+          group.name != 'GLOBAL' &&
+          group.type != GroupType.Selector,
+    ),
     ...groups.where((group) => group.hidden == true || group.name == 'GLOBAL'),
   ];
   for (final group in orderedGroups) {

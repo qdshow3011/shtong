@@ -118,6 +118,26 @@ func loadConfig(path string) (*config.Config, error) {
 }
 
 func withPlatformLimits(cfg *config.Config) *config.Config {
+	if runtime.GOOS == "ios" {
+		// The core runs inside the packet tunnel extension: the TUN
+		// arrives as a descriptor, the app talks to the core over
+		// provider messages, and every listener or background updater
+		// only spends the extension's small memory budget.
+		cfg.General.MixedPort = 0
+		cfg.General.Port = 0
+		cfg.General.SocksPort = 0
+		cfg.General.RedirPort = 0
+		cfg.General.TProxyPort = 0
+		cfg.General.Tun.Enable = false
+		cfg.General.GeoAutoUpdate = false
+		cfg.General.Sniffing = false
+		cfg.DNS.Listen = ""
+		cfg.Profile.StoreSelected = false
+		cfg.Profile.StoreFakeIP = false
+		if cfg.Sniffer != nil {
+			cfg.Sniffer.Enable = false
+		}
+	}
 	if cfg.NTP.WriteToSystem && !systemTimeWritable {
 		log.Warnln("ntp write-to-system ignored: this platform does not let apps set the system time")
 		cfg.NTP.WriteToSystem = false
