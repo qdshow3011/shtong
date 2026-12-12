@@ -353,14 +353,16 @@
     }catch(e){}
   }
   function findGroupByTitle(label){
+    // label 可为字符串或中英标签数组（英文界面分组名不同：财务=Billing、订阅=Subscription）
+    var labels=Array.isArray(label)?label:[label];
     var groups=document.querySelectorAll('.n-menu-item-group');
     for(var i=0;i<groups.length;i++){
       var g=groups[i];
       var t=g.querySelector('.n-menu-item-group-title');
-      if(t&&t.textContent.trim()===label)return g;
+      if(t&&labels.indexOf(t.textContent.trim())>-1)return g;
       var els=g.querySelectorAll('*');
       for(var j=0;j<els.length;j++){
-        if(els[j].children.length===0&&els[j].textContent.trim()===label)return g;
+        if(els[j].children.length===0&&labels.indexOf(els[j].textContent.trim())>-1)return g;
       }
     }
     return null;
@@ -371,11 +373,12 @@
     try{
       var orderContent=null;
       document.querySelectorAll('.n-menu-item-content').forEach(function(c){
-        if(!c.hasAttribute('data-bh-menu')&&(c.textContent||'').indexOf('我的订单')>-1)orderContent=c;
+        var tx=c.textContent||'';
+        if(!c.hasAttribute('data-bh-menu')&&(tx.indexOf('我的订单')>-1||tx.indexOf('My Orders')>-1))orderContent=c;
       });
       if(!orderContent)return;
       var orderItem=orderContent.closest('.n-menu-item')||orderContent;
-      var subGroup=findGroupByTitle('订阅');
+      var subGroup=findGroupByTitle(['订阅','Subscription']);
       if(!subGroup)return;
       var items=Array.prototype.slice.call(subGroup.querySelectorAll('.n-menu-item'));
       if(items.length===0)return;
@@ -393,11 +396,12 @@
       if(document.querySelector('[data-bh-ai-group]'))return;
       var orderContent=null;
       document.querySelectorAll('.n-menu-item-content').forEach(function(c){
-        if(!c.hasAttribute('data-bh-menu')&&(c.textContent||'').indexOf('我的订单')>-1)orderContent=c;
+        var tx=c.textContent||'';
+        if(!c.hasAttribute('data-bh-menu')&&(tx.indexOf('我的订单')>-1||tx.indexOf('My Orders')>-1))orderContent=c;
       });
       if(!orderContent)return;
       var orderItem=orderContent.closest('.n-menu-item')||orderContent;
-      var group=findGroupByTitle('财务');
+      var group=findGroupByTitle(['财务','Billing']);
       if(group){
         var clone=group.cloneNode(true);
         clone.querySelectorAll('[id]').forEach(function(el){el.removeAttribute('id');});
@@ -431,7 +435,7 @@
     document.querySelectorAll('.n-menu-item-content').forEach(function(content){
       if(content.hasAttribute('data-bh-menu'))return;
       var text=(content.textContent||'').trim();
-      if(text.indexOf('我的邀请')>-1){
+      if(text.indexOf('我的邀请')>-1||text.indexOf('My Invitation')>-1){
         out.push(content.closest('.n-menu-item')||content);
       }
     });
@@ -465,7 +469,8 @@
     });
     if(activePage){
       document.querySelectorAll('.n-menu-item-content--selected:not([data-bh-menu])').forEach(function(content){
-        if(activePage==='plan'&&(content.textContent||'').indexOf('购买订阅')>-1)return;
+        var ctx=content.textContent||'';
+        if(activePage==='plan'&&(ctx.indexOf('购买订阅')>-1||ctx.indexOf('Purchase Subscription')>-1))return;
         content.classList.remove('n-menu-item-content--selected');
       });
     }
@@ -1591,7 +1596,7 @@
     }
     // 原生菜单：购买订阅走注入商店（与直接打开 /dashboard#/plan 一致），不要进原生套餐页
     var label=(content.textContent||'').trim();
-    if(label.indexOf('购买订阅')>-1||label==='Plan'){
+    if(label.indexOf('购买订阅')>-1||label.indexOf('Purchase Subscription')>-1||label==='Plan'){
       event.preventDefault(); event.stopPropagation();
       if(!activate('plan',true))window.location.assign('/dashboard#/plan');
       var mask2=document.querySelector('.n-drawer-mask');
@@ -1608,6 +1613,13 @@
       var page=currentPage();
       if(page)activate(page,false); else deactivate();
     }
+  });
+  window.addEventListener('hashchange',function(){
+    // 已在 dashboard 内手动改 hash：注入页直接挂载，原生路由卸掉注入页。
+    // （SPA 自行 pushState 不触发 hashchange，不与原生导航冲突。）
+    var page=currentPage();
+    if(page){ if(page!==activePage)activate(page,false); }
+    else if(activePage)deactivate();
   });
   window.addEventListener('popstate',function(){
     // 前进/后退只看当前地址：hash 是注入页就挂注入页，是原生路由就卸掉注入页
@@ -1626,14 +1638,16 @@
       // 路由，前进/后退到注入页时它会把 hash 重定向到 /404；发现被改写
       // 就地用 replaceState 纠回（不触发路由、不产生新历史记录）。
       // 原生导航已在点击处理里先 deactivate()，不会与这里冲突。
-      if(activePage){
+      // 手动改 hash 到任一注入页（#/ai、#/plan、#/recharge…）都要能激活：
+      // 当前地址是注入页且与正在显示的不同，切过去；是当前页才纠回地址。
+      var hashPage=currentPage();
+      if(hashPage&&hashPage!==activePage&&!pendingPage){
+        pendingPage=hashPage;
+      }else if(activePage){
         var u=pageUrl(activePage);
         if(window.location.pathname+window.location.hash!==u){
           try{window.history.replaceState(null,'',u);}catch(e){}
         }
-      }
-      if(!pendingPage&&!activePage&&currentPage()==='plan'){
-        pendingPage='plan';
       }
       if(pendingPage){
         if(document.querySelector('[data-bh-menu="item"]')&&contentArea())activate(pendingPage,true);

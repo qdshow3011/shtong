@@ -329,6 +329,11 @@ class Stash extends AbstractProtocol
                     'public-key' => data_get($protocol_settings, 'reality_settings.public_key'),
                     'short-id' => data_get($protocol_settings, 'reality_settings.short_id')
                 ];
+                // Reality requires uTLS client-fingerprint (same rule as
+                // ClashMeta): force it, defaulting to chrome when unset.
+                if (empty($array['client-fingerprint'])) {
+                    $array['client-fingerprint'] = Helper::getRealityFingerprint(data_get($protocol_settings, 'utls'));
+                }
                 break;
         }
 

@@ -52,8 +52,21 @@ class KnowledgeController extends Controller
 
     private function fetchList(Request $request)
     {
+        $language = $request->input('language') ?: 'zh-CN';
+        $knowledges = $this->fetchListByLanguage($request, $language);
+        if ($knowledges->isEmpty() && $language !== 'zh-CN') {
+            // No documents in the requested language: fall back to zh-CN
+            // instead of returning an empty list.
+            $knowledges = $this->fetchListByLanguage($request, 'zh-CN');
+        }
+
+        return $this->success($knowledges);
+    }
+
+    private function fetchListByLanguage(Request $request, string $language)
+    {
         $builder = $this->buildKnowledgeQuery(['id', 'category', 'title', 'updated_at', 'body'])
-            ->where('language', $request->input('language'))
+            ->where('language', $language)
             ->orderBy('sort', 'ASC');
 
         $keyword = $request->input('keyword');
@@ -64,15 +77,13 @@ class KnowledgeController extends Controller
             });
         }
 
-        $knowledges = $builder->get()
+        return $builder->get()
             ->map(function ($knowledge) use ($request) {
                 $knowledge = $knowledge->toArray();
                 $knowledge = $this->processKnowledgeContent($knowledge, $request->user());
                 return KnowledgeResource::make($knowledge);
             })
             ->groupBy('category');
-
-        return $this->success($knowledges);
     }
 
     private function buildKnowledgeQuery(array $select = ['*'])

@@ -47,7 +47,7 @@ class StatController extends Controller
         $dailyStart = strtotime(date('Y-m-d', strtotime('-29 days')));
         $rows = StatUser::where('user_id', $user->id)
             ->where('record_at', '>=', $dailyStart)
-            ->selectRaw('record_at, SUM(u + d) as total')
+            ->selectRaw('record_at, SUM(u) as u, SUM(d) as d, SUM(u + d) as total')
             ->groupBy('record_at')->orderBy('record_at')->get()
             ->keyBy(function ($r) {
                 return date('Y-m-d', (int) $r->record_at);
@@ -55,7 +55,12 @@ class StatController extends Controller
         $daily = [];
         for ($i = 29; $i >= 0; $i--) {
             $date = date('Y-m-d', strtotime("-{$i} days"));
-            $daily[] = ['date' => $date, 'total' => (int) ($rows[$date]->total ?? 0)];
+            $daily[] = [
+                'date' => $date,
+                'u' => (int) ($rows[$date]->u ?? 0),
+                'd' => (int) ($rows[$date]->d ?? 0),
+                'total' => (int) ($rows[$date]->total ?? 0),
+            ];
         }
         $used = (int) (($user->u ?? 0) + ($user->d ?? 0));
         $quota = $user->transfer_enable ? (int) $user->transfer_enable : null;

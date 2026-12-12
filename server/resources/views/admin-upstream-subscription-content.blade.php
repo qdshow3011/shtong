@@ -134,12 +134,11 @@
     var notice = app.querySelector('#notice');
 
     function token() {
-      // Existing admin storage uppercases prefix+key: XBOARD_ACCESS_TOKEN.
-      // 登录态是 JSON {"value":"Bearer <hash>",...}：旧写法解析出 .value 后直接
-      // 当 Authorization 发；若 .value 是不带 "Bearer " 前缀的明文 hash，
-      // Sanctum 同样解析不到 token 而 403。这里统一保证带 "Bearer " 前缀。
-      var keys = ['XBOARD_ACCESS_TOKEN', 'Xboard_access_token', 'xboard_access_token', 'access_token'];
-      var stores = [localStorage, sessionStorage];
+      // 与 AI/余额/订单/延迟页同一逻辑：管理端 token 在 localStorage，键
+      // XBOARD_ACCESS_TOKEN，值是 JSON {"value":"Bearer <hash>",...}；
+      // 轮询全部可能键名与两种 storage，解析 .value 并保证带 Bearer 前缀。
+      var keys = ['Xboard_access_token', 'XBOARD_ACCESS_TOKEN', 'xboard_access_token', 'access_token'];
+      var stores = [sessionStorage, localStorage];
       for (var i = 0; i < stores.length; i++) {
         for (var j = 0; j < keys.length; j++) {
           try {
@@ -147,9 +146,13 @@
             if (!raw) continue;
             try {
               var parsed = JSON.parse(raw);
-              if (parsed && parsed.expire && parsed.expire <= Date.now()) continue;
+              if (parsed && parsed.expire) {
+                var exp = Number(parsed.expire);
+                if (exp) { if (exp < 1e12) exp *= 1000; if (exp <= Date.now()) continue; }
+              }
               var value = parsed && (parsed.value || parsed.auth_data || parsed.token);
               if (value) return withBearer(value);
+              if (typeof parsed === 'string' && parsed) return withBearer(parsed);
             } catch (e) {
               return withBearer(raw);
             }

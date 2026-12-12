@@ -69,7 +69,9 @@ class ClientBootstrapService
         int $used,
         int $now
     ): array {
-        $trafficExhausted = $transferEnable <= 0 || $used >= $transferEnable;
+        // transfer_enable <= 0 means unlimited quota (same convention as
+        // StatController::vpnUsage quota=null), never traffic-exhausted.
+        $trafficExhausted = $transferEnable > 0 && $used >= $transferEnable;
 
         if ($banned) {
             return ['banned', $trafficExhausted];

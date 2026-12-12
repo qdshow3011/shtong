@@ -21,8 +21,11 @@ class ClientBootstrapServiceTest extends TestCase
             ClientBootstrapService::deriveSubscriptionStatus(false, 1, 0, 100, 10, $now));
         $this->assertSame(['traffic_exhausted', true],
             ClientBootstrapService::deriveSubscriptionStatus(false, 1, $now + 10, 100, 100, $now));
-        $this->assertSame(['no_plan', true],
+        // transfer_enable <= 0 is unlimited quota, not exhausted.
+        $this->assertSame(['no_plan', false],
             ClientBootstrapService::deriveSubscriptionStatus(false, null, null, 0, 0, $now));
+        $this->assertSame(['active', false],
+            ClientBootstrapService::deriveSubscriptionStatus(false, 1, $now + 10, 0, 999999, $now));
         $this->assertSame(['banned', false],
             ClientBootstrapService::deriveSubscriptionStatus(true, 1, $now + 10, 100, 10, $now));
     }
