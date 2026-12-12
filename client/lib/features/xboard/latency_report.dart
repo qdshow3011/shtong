@@ -62,21 +62,37 @@ List<LatencyReportEntry> mapLatencyResults({
   required List<XboardNode> servers,
 }) {
   final idsByName = serverIdsByName(servers);
-  final entries = <LatencyReportEntry>[];
+  // One row per server: the same node tested through several groups
+  // would otherwise multiply rows past the panel's batch cap. The best
+  // result wins (ok over timeout over failed, then lowest delay, then
+  // most recent).
+  final bestByServer = <int, LatencyReportEntry>{};
+  int rank(LatencyReportEntry entry) => switch (entry.status) {
+    'ok' => 0,
+    'timeout' => 1,
+    _ => 2,
+  };
   for (final result in results) {
     final serverId = idsByName[result.proxyName];
     if (serverId == null) continue;
     final status = latencyStatusOf(result.delayMs);
-    entries.add(
-      LatencyReportEntry(
-        serverId: serverId,
-        delayMs: status == 'ok' ? result.delayMs : null,
-        status: status,
-        testedAt: result.testedAt.millisecondsSinceEpoch ~/ 1000,
-      ),
+    final entry = LatencyReportEntry(
+      serverId: serverId,
+      delayMs: status == 'ok' ? result.delayMs : null,
+      status: status,
+      testedAt: result.testedAt.millisecondsSinceEpoch ~/ 1000,
     );
+    final current = bestByServer[serverId];
+    if (current == null ||
+        rank(entry) < rank(current) ||
+        (rank(entry) == rank(current) &&
+            ((entry.delayMs ?? 1 << 30) < (current.delayMs ?? 1 << 30) ||
+                (entry.delayMs == current.delayMs &&
+                    entry.testedAt > current.testedAt)))) {
+      bestByServer[serverId] = entry;
+    }
   }
-  return entries;
+  return bestByServer.values.toList();
 }
 
 /// Subscription node name to panel server id, with the panel's dedup:

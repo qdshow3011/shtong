@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'l10n.dart';
 
 // ignore_for_file: type=lint
@@ -5190,121 +5189,152 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String scenePickDone(String scenario, String node, String model) {
-    return 'Picked node $node and model $model for $scenario';
+    return '$scenario용 노드 $node, 모델 $model 선택';
   }
 
   @override
   String sceneModelPicked(String model) {
-    return 'Picked model $model';
+    return '모델 $model 선택';
   }
 
   @override
-  String get sceneReasonMapping => 'Scene recommendation';
+  String get sceneReasonMapping => '장면 추천';
 
   @override
-  String get sceneReasonTask => 'Task preference';
+  String get sceneReasonTask => '작업 선호';
 
   @override
-  String get sceneReasonProvider => 'Same-vendor model';
+  String get sceneReasonProvider => '동일 공급업체 모델';
 
   @override
-  String get sceneReasonCheapest => 'Fast and cheap';
+  String get sceneReasonCheapest => '빠르고 저렴함';
 
   @override
-  String get sceneReasonDefault => 'Default model';
+  String get sceneReasonDefault => '기본 모델';
 
   @override
-  String get sceneSummary => 'Scene pick';
+  String get sceneSummary => '장면 선택';
 
   @override
-  String get sceneSummaryNode => 'Node';
+  String get sceneSummaryNode => '노드';
 
   @override
-  String get sceneSummaryModel => 'Model';
+  String get sceneSummaryModel => '모델';
 
   @override
-  String get sceneReapply => 'Re-pick';
+  String get sceneReapply => '모델 다시 선택';
 
   @override
-  String get sceneManualOverride =>
-      'Model changed manually; re-picked on next scene change';
+  String get sceneManualOverride => '모델을 수동으로 변경함. 다음 장면 전환 시 다시 선택';
 
   @override
-  String get sceneVerifying => 'Verifying node connectivity…';
+  String get sceneVerifying => '노드 연결 확인 중…';
 
   @override
   String sceneVerifiedAt(String time) {
-    return 'Verified $time';
+    return '$time 확인됨';
   }
 
   @override
   String sceneVerifyAllFailed(String scenario, String nodes) {
-    return 'No usable node for $scenario: tried $nodes, all unreachable; kept current connection';
+    return '$scenario에 사용 가능한 노드 없음: $nodes 시도, 모두 연결 불가; 현재 연결 유지';
   }
 
   @override
-  String get aiAppSelection => 'Choose AI app';
+  String get aiAppSelection => 'AI 앱 선택';
 
   @override
-  String get aiAppGeneral => 'General AI';
+  String get aiAppGeneral => '일반 AI';
 
   @override
-  String get aiTaskSelection => 'Task preference';
+  String get aiTaskSelection => '작업 선호';
 
   @override
-  String get aiTaskDefault => 'Default';
+  String get aiTaskDefault => '기본';
 
   @override
-  String get aiTaskChat => 'Everyday Q&A';
+  String get aiTaskChat => '일상 Q&A';
 
   @override
-  String get aiTaskCoding => 'Coding';
+  String get aiTaskCoding => '코딩';
 
   @override
-  String get aiTaskTranslate => 'Translation';
+  String get aiTaskTranslate => '번역';
 
   @override
-  String get aiTaskLongform => 'Papers / long reads';
+  String get aiTaskLongform => '논문/긴 글';
 
   @override
-  String get aiTaskWriting => 'Writing';
+  String get aiTaskWriting => '글쓰기';
 
   @override
-  String get aiTaskReview => 'Code review';
+  String get aiTaskReview => '코드 리뷰';
 
   @override
-  String get aiQuotaWarning80 => '80% of quota used; check your balance';
+  String get aiQuotaWarning80 => '할당량 80% 사용; 잔액 확인';
 
   @override
-  String get aiQuotaWarning95 => '95% of quota used; about to stop';
+  String get aiQuotaWarning95 => '할당량 95% 사용; 곧 중단';
 
   @override
-  String get aiQuotaExhausted =>
-      'AI quota exhausted; buy an add-on pack to continue';
+  String get aiQuotaExhausted => 'AI 할당량 소진; 추가 팩 구매 후 계속';
 
   @override
-  String get aiBuyOverage => 'Buy AI add-on pack';
+  String get aiBuyOverage => 'AI 추가 팩 구매';
 
   @override
   String aiModelAliases(String aliases) {
-    return 'Aliases: $aliases';
+    return '별칭: $aliases';
   }
 
   @override
-  String get aiKeyAllowedModels => 'Allowed models (all when unset)';
+  String get aiKeyAllowedModels => '허용 모델(미설정 시 전체)';
 
   @override
-  String get aiKeyAllowedModelsShort => 'Models: ';
+  String get aiKeyAllowedModelsShort => '모델: ';
 
   @override
-  String get aiKeyExpiresDays => 'Valid for (days, blank for no expiry)';
+  String get aiKeyExpiresDays => '유효 기간(일, 비우면 무기한)';
 
   @override
-  String get aiKeyTest => 'Test connection';
+  String get aiKeyTest => '연결 테스트';
 
   @override
-  String get aiKeyTestOk => 'Connection OK';
+  String get aiKeyTestOk => '연결 성공';
 
   @override
-  String get aiKeyTestFailed => 'Connection failed';
+  String get aiKeyTestFailed => '연결 실패';
+
+  @override
+  String get subscriptionBanned => '계정이 차단되어 동기화할 수 없음';
+
+  @override
+  String get globalDirectSceneWarning => '전역 모드가 직접 연결이라 장면 선택이 적용되지 않음';
+
+  @override
+  String get sceneVerifiedExpired => '확인 만료됨';
+
+  @override
+  String get sceneManualNode => '노드를 수동으로 변경함';
+
+  @override
+  String get sceneStartFailed => 'VPN 시작 실패; 이전 장면과 노드 유지';
+
+  @override
+  String get aiKeySubquotaInvalid => '하위 할당량이 잘못됨; 0보다 큰 금액 입력(비우면 무제한)';
+
+  @override
+  String get aiKeyExpiryInvalid => '유효 기간이 잘못됨; 1–3650일 입력(비우면 무기한)';
+
+  @override
+  String get aiKeyDeleteConfirm => '이 키를 삭제할까요? 되돌릴 수 없음';
+
+  @override
+  String get aiKeyShowSecret => '키 표시';
+
+  @override
+  String get aiKeyHideSecret => '키 숨기기';
+
+  @override
+  String get aiOneClickNoKey => '키가 없음; 앱 연결에서 먼저 키를 만든 뒤 복사';
 }

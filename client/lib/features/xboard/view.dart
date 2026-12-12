@@ -202,7 +202,10 @@ class _XboardAccountView extends ConsumerWidget {
                 DecorationListItem(
                   title: Text(day.date),
                   trailing: Text(
-                    '↑ ${formatBytes(day.upload)}  ↓ ${formatBytes(day.download)}',
+                    day.hasSplit
+                        ? '↑ ${formatBytes(day.upload ?? 0)}  '
+                              '↓ ${formatBytes(day.download ?? 0)}'
+                        : formatBytes(day.total),
                   ),
                 ),
             ] else if (state.vpnUsageError != null)
@@ -392,6 +395,7 @@ String? _healthText(BuildContext context, XboardState state) {
     SubscriptionHealth.trafficExhausted => l10n.subscriptionTrafficExhausted,
     SubscriptionHealth.deviceLimitReached => l10n.subscriptionDeviceLimit,
     SubscriptionHealth.noPlan => l10n.accountSummaryNoPlan,
+    SubscriptionHealth.banned => l10n.subscriptionBanned,
     SubscriptionHealth.syncFailed => l10n.syncFailedRetry,
     SubscriptionHealth.ok || SubscriptionHealth.signedOut => null,
   };

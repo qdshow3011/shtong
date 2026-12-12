@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'l10n.dart';
 
 // ignore_for_file: type=lint
@@ -590,7 +589,8 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other:
           '¿Cerrar las $count conexiones activas? Las apps que las usan se vuelven a conectar solas, pero las descargas y llamadas en curso pueden cortarse.',
-      one: '¿Cerrar la conexión activa? La app que la usa se vuelve a conectar sola, pero una descarga o llamada en curso puede cortarse.',
+      one:
+          '¿Cerrar la conexión activa? La app que la usa se vuelve a conectar sola, pero una descarga o llamada en curso puede cortarse.',
     );
     return '$_temp0';
   }
@@ -3484,7 +3484,8 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other:
           'Se descartaron $label reglas SUB-RULE, porque los perfiles personalizados no admiten subreglas',
-      one: 'Se descartó 1 regla SUB-RULE, porque los perfiles personalizados no admiten subreglas',
+      one:
+          'Se descartó 1 regla SUB-RULE, porque los perfiles personalizados no admiten subreglas',
     );
     return '$_temp0';
   }
@@ -5374,121 +5375,161 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String scenePickDone(String scenario, String node, String model) {
-    return 'Picked node $node and model $model for $scenario';
+    return 'Nodo $node y modelo $model elegidos para $scenario';
   }
 
   @override
   String sceneModelPicked(String model) {
-    return 'Picked model $model';
+    return 'Modelo $model elegido';
   }
 
   @override
-  String get sceneReasonMapping => 'Scene recommendation';
+  String get sceneReasonMapping => 'Recomendación de escena';
 
   @override
-  String get sceneReasonTask => 'Task preference';
+  String get sceneReasonTask => 'Preferencia de tarea';
 
   @override
-  String get sceneReasonProvider => 'Same-vendor model';
+  String get sceneReasonProvider => 'Modelo del mismo proveedor';
 
   @override
-  String get sceneReasonCheapest => 'Fast and cheap';
+  String get sceneReasonCheapest => 'Rápido y económico';
 
   @override
-  String get sceneReasonDefault => 'Default model';
+  String get sceneReasonDefault => 'Modelo predeterminado';
 
   @override
-  String get sceneSummary => 'Scene pick';
+  String get sceneSummary => 'Selección de escena';
 
   @override
-  String get sceneSummaryNode => 'Node';
+  String get sceneSummaryNode => 'Nodo';
 
   @override
-  String get sceneSummaryModel => 'Model';
+  String get sceneSummaryModel => 'Modelo';
 
   @override
-  String get sceneReapply => 'Re-pick';
+  String get sceneReapply => 'Volver a elegir modelo';
 
   @override
   String get sceneManualOverride =>
-      'Model changed manually; re-picked on next scene change';
+      'Modelo cambiado manualmente; se volverá a elegir al cambiar de escena';
 
   @override
-  String get sceneVerifying => 'Verifying node connectivity…';
+  String get sceneVerifying => 'Verificando la conexión del nodo…';
 
   @override
   String sceneVerifiedAt(String time) {
-    return 'Verified $time';
+    return 'Verificado $time';
   }
 
   @override
   String sceneVerifyAllFailed(String scenario, String nodes) {
-    return 'No usable node for $scenario: tried $nodes, all unreachable; kept current connection';
+    return 'Sin nodo utilizable para $scenario: se probaron $nodes, todos inalcanzables; se mantuvo la conexión actual';
   }
 
   @override
-  String get aiAppSelection => 'Choose AI app';
+  String get aiAppSelection => 'Elegir aplicación de IA';
 
   @override
-  String get aiAppGeneral => 'General AI';
+  String get aiAppGeneral => 'IA general';
 
   @override
-  String get aiTaskSelection => 'Task preference';
+  String get aiTaskSelection => 'Preferencia de tarea';
 
   @override
-  String get aiTaskDefault => 'Default';
+  String get aiTaskDefault => 'Predeterminado';
 
   @override
-  String get aiTaskChat => 'Everyday Q&A';
+  String get aiTaskChat => 'Preguntas cotidianas';
 
   @override
-  String get aiTaskCoding => 'Coding';
+  String get aiTaskCoding => 'Programación';
 
   @override
-  String get aiTaskTranslate => 'Translation';
+  String get aiTaskTranslate => 'Traducción';
 
   @override
-  String get aiTaskLongform => 'Papers / long reads';
+  String get aiTaskLongform => 'Artículos / lecturas largas';
 
   @override
-  String get aiTaskWriting => 'Writing';
+  String get aiTaskWriting => 'Redacción';
 
   @override
-  String get aiTaskReview => 'Code review';
+  String get aiTaskReview => 'Revisión de código';
 
   @override
-  String get aiQuotaWarning80 => '80% of quota used; check your balance';
+  String get aiQuotaWarning80 => '80 % de la cuota usada; revisa tu saldo';
 
   @override
-  String get aiQuotaWarning95 => '95% of quota used; about to stop';
+  String get aiQuotaWarning95 => '95 % de la cuota usada; a punto de detenerse';
 
   @override
   String get aiQuotaExhausted =>
-      'AI quota exhausted; buy an add-on pack to continue';
+      'Cuota de IA agotada; compra un paquete adicional para continuar';
 
   @override
-  String get aiBuyOverage => 'Buy AI add-on pack';
+  String get aiBuyOverage => 'Comprar paquete adicional de IA';
 
   @override
   String aiModelAliases(String aliases) {
-    return 'Aliases: $aliases';
+    return 'Alias: $aliases';
   }
 
   @override
-  String get aiKeyAllowedModels => 'Allowed models (all when unset)';
+  String get aiKeyAllowedModels => 'Modelos permitidos (todos si no se define)';
 
   @override
-  String get aiKeyAllowedModelsShort => 'Models: ';
+  String get aiKeyAllowedModelsShort => 'Modelos: ';
 
   @override
-  String get aiKeyExpiresDays => 'Valid for (days, blank for no expiry)';
+  String get aiKeyExpiresDays => 'Validez (días, vacío = sin caducidad)';
 
   @override
-  String get aiKeyTest => 'Test connection';
+  String get aiKeyTest => 'Probar conexión';
 
   @override
-  String get aiKeyTestOk => 'Connection OK';
+  String get aiKeyTestOk => 'Conexión correcta';
 
   @override
-  String get aiKeyTestFailed => 'Connection failed';
+  String get aiKeyTestFailed => 'Conexión fallida';
+
+  @override
+  String get subscriptionBanned =>
+      'Cuenta bloqueada; no se puede sincronizar la suscripción';
+
+  @override
+  String get globalDirectSceneWarning =>
+      'El modo global está en directo; la selección de escena no tiene efecto';
+
+  @override
+  String get sceneVerifiedExpired => 'Verificación caducada';
+
+  @override
+  String get sceneManualNode => 'Nodo cambiado manualmente';
+
+  @override
+  String get sceneStartFailed =>
+      'La VPN no se pudo iniciar; se mantuvo la escena y el nodo anteriores';
+
+  @override
+  String get aiKeySubquotaInvalid =>
+      'Subcuota no válida; introduce un importe mayor que 0 (vacío = ilimitado)';
+
+  @override
+  String get aiKeyExpiryInvalid =>
+      'Validez no válida; introduce 1–3650 días (vacío = sin caducidad)';
+
+  @override
+  String get aiKeyDeleteConfirm =>
+      '¿Eliminar esta clave? No se puede deshacer.';
+
+  @override
+  String get aiKeyShowSecret => 'Mostrar clave';
+
+  @override
+  String get aiKeyHideSecret => 'Ocultar clave';
+
+  @override
+  String get aiOneClickNoKey =>
+      'Aún no hay clave; crea una en Conectar aplicaciones antes de copiar';
 }

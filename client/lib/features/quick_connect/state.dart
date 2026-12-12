@@ -13,6 +13,7 @@ import 'scene_verify.dart';
 /// old scenario key when no app was ever stored.
 class AiAppNotifier extends Notifier<AiApp> {
   var _loaded = false;
+  var _touched = false;
 
   @override
   AiApp build() {
@@ -25,9 +26,9 @@ class AiAppNotifier extends Notifier<AiApp> {
     _loaded = true;
     final preferences = Preferences();
     final stored = await preferences.getAiApp();
-    if (!ref.mounted) return;
+    if (!ref.mounted || _touched) return;
     if (stored != null) {
-      if (state == AiApp.general) state = AiAppInfo.fromStorageKey(stored);
+      state = AiAppInfo.fromStorageKey(stored);
       return;
     }
     final legacy = switch (await preferences.getOverseasScenario()) {
@@ -37,13 +38,14 @@ class AiAppNotifier extends Notifier<AiApp> {
       'gemini' => AiApp.gemini,
       _ => null,
     };
-    if (legacy != null && state == AiApp.general) {
+    if (legacy != null && !_touched) {
       state = legacy;
       unawaited(preferences.saveAiApp(legacy.storageKey));
     }
   }
 
   void select(AiApp app) {
+    _touched = true;
     state = app;
     unawaited(Preferences().saveAiApp(app.storageKey));
   }
@@ -54,6 +56,7 @@ final aiAppProvider = NotifierProvider<AiAppNotifier, AiApp>(AiAppNotifier.new);
 /// Persisted task preference inside the selected AI app.
 class AiTaskNotifier extends Notifier<AiTask> {
   var _loaded = false;
+  var _touched = false;
 
   @override
   AiTask build() {
@@ -65,11 +68,12 @@ class AiTaskNotifier extends Notifier<AiTask> {
     if (_loaded) return;
     _loaded = true;
     final stored = await Preferences().getAiTask();
-    if (!ref.mounted) return;
-    if (state == AiTask.none) state = AiTaskInfo.fromStorageKey(stored);
+    if (!ref.mounted || _touched) return;
+    state = AiTaskInfo.fromStorageKey(stored);
   }
 
   void select(AiTask task) {
+    _touched = true;
     state = task;
     unawaited(Preferences().saveAiTask(task.storageKey));
   }
@@ -111,6 +115,7 @@ final sceneVerifyProvider =
 /// persisted so the node page and the AI page share one selection.
 class SceneModelNotifier extends Notifier<SceneModelPick?> {
   var _loaded = false;
+  var _touched = false;
 
   @override
   SceneModelPick? build() {
@@ -123,25 +128,24 @@ class SceneModelNotifier extends Notifier<SceneModelPick?> {
     _loaded = true;
     final preferences = Preferences();
     final id = await preferences.getSceneModelId();
-    if (!ref.mounted || id == null) return;
-    if (state == null) {
-      state = SceneModelPick(
-        modelId: id,
-        reason:
-            sceneModelReasonFromKey(await preferences.getSceneModelReason()) ??
-            SceneModelReason.first,
-        manual: await preferences.getSceneModelManual(),
-      );
-    }
+    if (!ref.mounted || id == null || _touched) return;
+    final reason =
+        sceneModelReasonFromKey(await preferences.getSceneModelReason()) ??
+        SceneModelReason.first;
+    final manual = await preferences.getSceneModelManual();
+    if (!ref.mounted || _touched) return;
+    state = SceneModelPick(modelId: id, reason: reason, manual: manual);
   }
 
   void apply(SceneModelPick pick) {
+    _touched = true;
     final auto = pick.asAuto();
     state = auto;
     _persist(auto);
   }
 
   void markManual(String modelId) {
+    _touched = true;
     final pick = SceneModelPick(
       modelId: modelId,
       reason: state?.reason ?? SceneModelReason.first,
@@ -169,6 +173,7 @@ final sceneModelPickProvider =
 /// write only loses a mark, never a connection setting.
 class ProxyMarksNotifier extends Notifier<ProxyMarks> {
   var _loaded = false;
+  var _touched = false;
 
   @override
   ProxyMarks build() {
@@ -184,17 +189,18 @@ class ProxyMarksNotifier extends Notifier<ProxyMarks> {
       favorites: await preferences.getFavoriteProxies(),
       recent: await preferences.getRecentProxies(),
     );
-    if (!ref.mounted) return;
-    // A pick made before the load finished is newer than the stored lists.
-    if (state.isEmpty) state = marks;
+    if (!ref.mounted || _touched) return;
+    state = marks;
   }
 
   void toggleFavorite(String name) {
+    _touched = true;
     state = state.toggleFavorite(name);
     unawaited(Preferences().saveFavoriteProxies(state.favorites.toList()));
   }
 
   void recordRecent(String name) {
+    _touched = true;
     final next = state.recordRecent(name);
     if (identical(next, state)) return;
     state = next;
@@ -209,6 +215,7 @@ final proxyMarksProvider = NotifierProvider<ProxyMarksNotifier, ProxyMarks>(
 /// Persisted overseas app / scene selection.
 class OverseasScenarioNotifier extends Notifier<OverseasScenario> {
   var _loaded = false;
+  var _touched = false;
 
   @override
   OverseasScenario build() {
@@ -220,13 +227,12 @@ class OverseasScenarioNotifier extends Notifier<OverseasScenario> {
     if (_loaded) return;
     _loaded = true;
     final stored = await Preferences().getOverseasScenario();
-    if (!ref.mounted) return;
-    if (state == OverseasScenario.general) {
-      state = OverseasScenarioInfo.fromStorageKey(stored);
-    }
+    if (!ref.mounted || _touched) return;
+    state = OverseasScenarioInfo.fromStorageKey(stored);
   }
 
   void select(OverseasScenario scenario) {
+    _touched = true;
     state = scenario;
     unawaited(Preferences().saveOverseasScenario(scenario.storageKey));
   }

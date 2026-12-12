@@ -79,6 +79,25 @@ AccountSummary accountSummaryOf({
   return null;
 }
 
+/// Global mode with GLOBAL pointing at DIRECT/REJECT: scene picks write
+/// to their groups but traffic bypasses them entirely. Warning only;
+/// the selection is never changed automatically.
+bool globalModeDirect({
+  required Mode mode,
+  required List<Group> groups,
+  required Map<String, String> selectedMap,
+}) {
+  if (mode != Mode.global) return false;
+  for (final group in groups) {
+    if (group.name != GroupName.GLOBAL.name) continue;
+    final selected = group.getCurrentSelectedName(
+      selectedMap[group.name] ?? '',
+    );
+    return selected == 'DIRECT' || selected == 'REJECT';
+  }
+  return false;
+}
+
 /// Local node marks. Names only: no subscription URL, credential, or panel
 /// data is persisted with a favorite or a recent pick.
 class ProxyMarks {
@@ -337,6 +356,7 @@ enum NodeEmptyReason { none, signedOut, noPlan, notSynced, noNodes }
 enum SubscriptionHealth {
   ok,
   signedOut,
+  banned,
   noPlan,
   expired,
   trafficExhausted,
@@ -401,6 +421,10 @@ const _regionKeywords = <String, List<String>>{
     '西雅图',
     'dallas',
     '达拉斯',
+    'silicon valley',
+    '硅谷',
+    'new york',
+    '纽约',
     'us',
   ],
   '韩国': ['韩国', 'korea', 'seoul', '首尔', 'kr'],
@@ -611,10 +635,17 @@ SubscriptionHealth subscriptionHealth({
   XboardBootstrap? bootstrap,
   int? deviceCount,
   bool syncFailed = false,
+  bool banned = false,
   DateTime? now,
 }) {
   if (!authed) return SubscriptionHealth.signedOut;
   final status = bootstrap?.subscriptionStatus.toLowerCase() ?? '';
+  if (banned || status == 'banned' || status == 'disabled') {
+    return SubscriptionHealth.banned;
+  }
+  if (status == 'no_plan' || status == 'no_subscription') {
+    return SubscriptionHealth.noPlan;
+  }
   final expiredAt = bootstrap != null && bootstrap.subscriptionExpiredAt > 0
       ? bootstrap.subscriptionExpiredAt
       : (subscribe?.expiredAt ?? 0);
@@ -628,9 +659,12 @@ SubscriptionHealth subscriptionHealth({
   final used = bootstrap != null && (bootstrap.upload + bootstrap.download) > 0
       ? bootstrap.upload + bootstrap.download
       : (subscribe == null ? 0 : subscribe.upload + subscribe.download);
-  if ((bootstrap?.trafficExhausted ?? false) ||
-      status == 'traffic_exhausted' ||
-      (transfer > 0 && used >= transfer)) {
+  // A traffic_exhausted flag only counts against a finite quota: with
+  // transferEnable <= 0 the plan is unlimited and the flag is stale.
+  if (transfer > 0 &&
+      ((bootstrap?.trafficExhausted ?? false) ||
+          status == 'traffic_exhausted' ||
+          used >= transfer)) {
     return SubscriptionHealth.trafficExhausted;
   }
   final limit = bootstrap?.deviceLimit ?? subscribe?.deviceLimit;

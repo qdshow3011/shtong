@@ -1575,7 +1575,7 @@
   "aiSettingKeys": "AI app keys",
   "aiSettingUsage": "AI usage and quota",
   "aiSettingOneClick": "AI one-click setup",
-  "scenePickDone": "Picked node {node} and model {model} for {scenario}",
+  "scenePickDone": "Для {scenario} выбраны узел {node} и модель {model}",
   "@scenePickDone": {
     "placeholders": {
       "scenario": {
@@ -1589,7 +1589,7 @@
       }
     }
   },
-  "sceneModelPicked": "Picked model {model}",
+  "sceneModelPicked": "Выбрана модель {model}",
   "@sceneModelPicked": {
     "placeholders": {
       "model": {
@@ -1597,18 +1597,18 @@
       }
     }
   },
-  "sceneReasonMapping": "Scene recommendation",
-  "sceneReasonTask": "Task preference",
-  "sceneReasonProvider": "Same-vendor model",
-  "sceneReasonCheapest": "Fast and cheap",
-  "sceneReasonDefault": "Default model",
-  "sceneSummary": "Scene pick",
-  "sceneSummaryNode": "Node",
-  "sceneSummaryModel": "Model",
-  "sceneReapply": "Re-pick",
-  "sceneManualOverride": "Model changed manually; re-picked on next scene change",
-  "sceneVerifying": "Verifying node connectivity…",
-  "sceneVerifiedAt": "Verified {time}",
+  "sceneReasonMapping": "Рекомендация сцены",
+  "sceneReasonTask": "Предпочтение задачи",
+  "sceneReasonProvider": "Модель того же поставщика",
+  "sceneReasonCheapest": "Быстро и недорого",
+  "sceneReasonDefault": "Модель по умолчанию",
+  "sceneSummary": "Выбор сцены",
+  "sceneSummaryNode": "Узел",
+  "sceneSummaryModel": "Модель",
+  "sceneReapply": "Выбрать модель заново",
+  "sceneManualOverride": "Модель изменена вручную; при смене сцены будет выбрана заново",
+  "sceneVerifying": "Проверка подключения узла…",
+  "sceneVerifiedAt": "Проверено в {time}",
   "@sceneVerifiedAt": {
     "placeholders": {
       "time": {
@@ -1616,7 +1616,7 @@
       }
     }
   },
-  "sceneVerifyAllFailed": "No usable node for {scenario}: tried {nodes}, all unreachable; kept current connection",
+  "sceneVerifyAllFailed": "Нет доступного узла для {scenario}: испробованы {nodes}, все недоступны; текущее подключение сохранено",
   "@sceneVerifyAllFailed": {
     "placeholders": {
       "scenario": {
@@ -1627,21 +1627,21 @@
       }
     }
   },
-  "aiAppSelection": "Choose AI app",
-  "aiAppGeneral": "General AI",
-  "aiTaskSelection": "Task preference",
-  "aiTaskDefault": "Default",
-  "aiTaskChat": "Everyday Q&A",
-  "aiTaskCoding": "Coding",
-  "aiTaskTranslate": "Translation",
-  "aiTaskLongform": "Papers / long reads",
-  "aiTaskWriting": "Writing",
-  "aiTaskReview": "Code review",
-  "aiQuotaWarning80": "80% of quota used; check your balance",
-  "aiQuotaWarning95": "95% of quota used; about to stop",
-  "aiQuotaExhausted": "AI quota exhausted; buy an add-on pack to continue",
-  "aiBuyOverage": "Buy AI add-on pack",
-  "aiModelAliases": "Aliases: {aliases}",
+  "aiAppSelection": "Выбрать ИИ-приложение",
+  "aiAppGeneral": "Общий ИИ",
+  "aiTaskSelection": "Предпочтение задачи",
+  "aiTaskDefault": "По умолчанию",
+  "aiTaskChat": "Повседневные вопросы",
+  "aiTaskCoding": "Программирование",
+  "aiTaskTranslate": "Перевод",
+  "aiTaskLongform": "Статьи / длинные тексты",
+  "aiTaskWriting": "Написание текстов",
+  "aiTaskReview": "Проверка кода",
+  "aiQuotaWarning80": "Использовано 80% квоты; проверьте баланс",
+  "aiQuotaWarning95": "Использовано 95% квоты; скоро остановится",
+  "aiQuotaExhausted": "Квота ИИ исчерпана; купите дополнительный пакет",
+  "aiBuyOverage": "Купить дополнительный пакет ИИ",
+  "aiModelAliases": "Псевдонимы: {aliases}",
   "@aiModelAliases": {
     "placeholders": {
       "aliases": {
@@ -1649,10 +1649,21 @@
       }
     }
   },
-  "aiKeyAllowedModels": "Allowed models (all when unset)",
-  "aiKeyAllowedModelsShort": "Models: ",
-  "aiKeyExpiresDays": "Valid for (days, blank for no expiry)",
-  "aiKeyTest": "Test connection",
-  "aiKeyTestOk": "Connection OK",
-  "aiKeyTestFailed": "Connection failed"
+  "aiKeyAllowedModels": "Разрешённые модели (все, если не задано)",
+  "aiKeyAllowedModelsShort": "Модели: ",
+  "aiKeyExpiresDays": "Срок действия (дней, пусто = без срока)",
+  "aiKeyTest": "Проверить подключение",
+  "aiKeyTestOk": "Подключение успешно",
+  "aiKeyTestFailed": "Ошибка подключения",
+  "subscriptionBanned": "Аккаунт заблокирован; синхронизация недоступна",
+  "globalDirectSceneWarning": "Глобальный режим — прямое подключение; выбор сцены не действует",
+  "sceneVerifiedExpired": "Проверка устарела",
+  "sceneManualNode": "Узел изменён вручную",
+  "sceneStartFailed": "VPN не запустился; сохранены прежние сцена и узел",
+  "aiKeySubquotaInvalid": "Неверная под-квота; введите сумму больше 0 (пусто = без лимита)",
+  "aiKeyExpiryInvalid": "Неверный срок; введите 1–3650 дней (пусто = без срока)",
+  "aiKeyDeleteConfirm": "Удалить этот ключ? Действие необратимо.",
+  "aiKeyShowSecret": "Показать ключ",
+  "aiKeyHideSecret": "Скрыть ключ",
+  "aiOneClickNoKey": "Ключа ещё нет; создайте его в «Подключение приложений» перед копированием"
 }

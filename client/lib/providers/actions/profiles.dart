@@ -1,26 +1,31 @@
 part of '../action.dart';
 
-/// Same subscription when the URLs agree ignoring query, fragment and trailing slash, or share a `/s/<token>`.
+/// Same subscription when the URLs agree ignoring fragment and trailing
+/// slash, or carry the same token (`/s/<token>` or `?token=`). A
+/// different token is a different subscription even on the same path;
+/// non-token query flags (flag=meta and the like) do not split identity.
 bool sameSubscribeUrl(String a, String b) {
   if (a == b) return true;
   final uriA = Uri.tryParse(a);
   final uriB = Uri.tryParse(b);
   if (uriA == null || uriB == null) return false;
-  String trimSlash(String path) => path.length > 1 && path.endsWith('/')
-      ? path.substring(0, path.length - 1)
-      : path;
-  if (uriA.scheme == uriB.scheme &&
-      uriA.host == uriB.host &&
-      trimSlash(uriA.path) == trimSlash(uriB.path)) {
-    return true;
-  }
   String? token(Uri uri) {
-    final segments = uri.pathSegments;
+    final query = uri.queryParameters['token'];
+    if (query != null && query.isNotEmpty) return query;
+    final segments = uri.pathSegments.where((part) => part.isNotEmpty).toList();
     return segments.length == 2 && segments.first == 's' ? segments.last : null;
   }
 
   final tokenA = token(uriA);
-  return tokenA != null && tokenA == token(uriB);
+  final tokenB = token(uriB);
+  if (tokenA != null && tokenB != null) return tokenA == tokenB;
+  String trimSlash(String path) => path.length > 1 && path.endsWith('/')
+      ? path.substring(0, path.length - 1)
+      : path;
+  return uriA.scheme == uriB.scheme &&
+      uriA.host == uriB.host &&
+      trimSlash(uriA.path) == trimSlash(uriB.path) &&
+      (tokenA == null) == (tokenB == null);
 }
 
 bool sameHost(String a, String b) {
@@ -50,17 +55,52 @@ Set<String> proxyGroupNamesOf(Object? yaml) {
   };
 }
 
-/// Drops selections for groups the new subscription no longer carries.
+/// Group members in a downloaded subscription document, by group name.
+Map<String, Set<String>> proxyGroupMembersOf(Object? yaml) {
+  if (yaml is! Map) return const {};
+  final groups = yaml['proxy-groups'];
+  if (groups is! List) return const {};
+  return {
+    for (final group in groups)
+      if (group is Map && group['name'] is String)
+        group['name'] as String: {
+          if (group['proxies'] is List)
+            for (final member in group['proxies'] as List)
+              if (member is String) member,
+        },
+  };
+}
+
+/// Drops selections for groups the new subscription no longer carries,
+/// and selections naming a node the group no longer contains (deleted
+/// or renamed upstream). An empty group set means the document carries
+/// no groups at all: keep everything rather than wiping every pick.
+/// Groups whose members come from a provider (no inline list) keep
+/// their selection, as do built-in and nested-group picks.
 ({Map<String, String> selectedMap, String? currentGroupName})
 pruneStaleSelections({
   required Map<String, String> selectedMap,
   required String? currentGroupName,
   required Set<String> groupNames,
+  Map<String, Set<String>> groupMembers = const {},
 }) {
+  if (groupNames.isEmpty) {
+    return (selectedMap: selectedMap, currentGroupName: currentGroupName);
+  }
+  const builtins = {'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS', 'GLOBAL'};
+  bool keep(MapEntry<String, String> entry) {
+    if (!groupNames.contains(entry.key)) return false;
+    final members = groupMembers[entry.key];
+    if (members == null || members.isEmpty) return true;
+    return members.contains(entry.value) ||
+        groupNames.contains(entry.value) ||
+        builtins.contains(entry.value);
+  }
+
   return (
     selectedMap: {
       for (final entry in selectedMap.entries)
-        if (groupNames.contains(entry.key)) entry.key: entry.value,
+        if (keep(entry)) entry.key: entry.value,
     },
     currentGroupName:
         currentGroupName != null && groupNames.contains(currentGroupName)
@@ -69,10 +109,12 @@ pruneStaleSelections({
   );
 }
 
-Future<Set<String>?> _downloadedGroupNames(Profile profile) async {
+Future<({Set<String> names, Map<String, Set<String>> members})?>
+_downloadedGroups(Profile profile) async {
   try {
     final file = await profile.file;
-    return proxyGroupNamesOf(loadPlainYaml(await file.readAsString()));
+    final yaml = loadPlainYaml(await file.readAsString());
+    return (names: proxyGroupNamesOf(yaml), members: proxyGroupMembersOf(yaml));
   } catch (_) {
     return null;
   }
@@ -249,8 +291,8 @@ class ProfilesAction extends _$ProfilesAction {
         await clearEffect(profile.id);
         return;
       }
-      final groupNames = await _downloadedGroupNames(updated);
-      final pruned = groupNames == null
+      final downloaded = await _downloadedGroups(updated);
+      final pruned = downloaded == null
           ? (
               selectedMap: latest.selectedMap,
               currentGroupName: latest.currentGroupName,
@@ -258,7 +300,8 @@ class ProfilesAction extends _$ProfilesAction {
           : pruneStaleSelections(
               selectedMap: latest.selectedMap,
               currentGroupName: latest.currentGroupName,
-              groupNames: groupNames,
+              groupNames: downloaded.names,
+              groupMembers: downloaded.members,
             );
       final newProfile = latest.copyWith(
         label: latest.label.takeFirstValid([updated.label]),
@@ -509,7 +552,11 @@ class ProfilesAction extends _$ProfilesAction {
         autoUpdateDuration: xboardSubscriptionAutoUpdate,
       );
       await updateProfile(target);
-      return ref.read(profilesProvider).getProfile(existing.id);
+      final updated = ref.read(profilesProvider).getProfile(existing.id);
+      if (makeCurrent && updated != null) {
+        _adoptAsCurrent(updated, link);
+      }
+      return updated;
     }
     final profile = await _withAgeSecretKey(
       Profile.normal(
@@ -520,22 +567,27 @@ class ProfilesAction extends _$ProfilesAction {
     );
     putProfile(profile);
     if (makeCurrent) {
-      final currentId = ref.read(currentProfileIdProvider);
-      final current = currentId == null
-          ? null
-          : ref.read(profilesProvider).getProfile(currentId);
-      if (profile.id != currentId &&
-          shouldAdoptSubscriptionProfile(
-            current: current,
-            subscribeUrl: link,
-          )) {
-        ref.read(currentProfileIdProvider.notifier).value = profile.id;
-        ref
-            .read(setupActionProvider.notifier)
-            .applyProfileDebounce(force: true, silence: true);
-      }
+      _adoptAsCurrent(profile, link);
     }
     return profile;
+  }
+
+  /// Switches the current profile to a panel subscription when the
+  /// conservative adoption rule allows it (never over a custom profile
+  /// or a third-party subscription).
+  void _adoptAsCurrent(Profile profile, String link) {
+    final currentId = ref.read(currentProfileIdProvider);
+    if (profile.id == currentId) return;
+    final current = currentId == null
+        ? null
+        : ref.read(profilesProvider).getProfile(currentId);
+    if (!shouldAdoptSubscriptionProfile(current: current, subscribeUrl: link)) {
+      return;
+    }
+    ref.read(currentProfileIdProvider.notifier).value = profile.id;
+    ref
+        .read(setupActionProvider.notifier)
+        .applyProfileDebounce(force: true, silence: true);
   }
 
   /// Ids are taken up front so the list keeps the order of [links]; the share

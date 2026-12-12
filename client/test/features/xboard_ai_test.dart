@@ -554,6 +554,21 @@ void main() {
         isFalse,
       );
       expect(sameSubscribeUrl(base, 'not a url'), isFalse);
+      // A different token is a different subscription, same path or not.
+      expect(
+        sameSubscribeUrl(
+          'https://aaa.getbesthubs.com/api/v1/client/subscribe?token=aaa',
+          'https://aaa.getbesthubs.com/api/v1/client/subscribe?token=bbb',
+        ),
+        isFalse,
+      );
+      expect(
+        sameSubscribeUrl(
+          'https://aaa.getbesthubs.com/api/v1/client/subscribe?token=token123',
+          base,
+        ),
+        isTrue,
+      );
     });
 
     test('syncAccountIfStale skips a recent sync', () async {
@@ -617,6 +632,20 @@ void main() {
       );
       expect(fresh.syncCalls, 1);
     });
+  });
+
+  test('key subquota and expiry inputs validate strictly', () {
+    expect(parseAiKeySubquota('').invalid, isFalse);
+    expect(parseAiKeySubquota('').cents, isNull);
+    expect(parseAiKeySubquota('12.5').cents, 1250);
+    expect(parseAiKeySubquota('abc').invalid, isTrue);
+    expect(parseAiKeySubquota('0').invalid, isTrue);
+    expect(parseAiKeySubquota('-3').invalid, isTrue);
+    expect(parseAiKeyExpiryDays('').days, isNull);
+    expect(parseAiKeyExpiryDays('30').days, 30);
+    expect(parseAiKeyExpiryDays('0').invalid, isTrue);
+    expect(parseAiKeyExpiryDays('99999').invalid, isTrue);
+    expect(parseAiKeyExpiryDays('1.5').invalid, isTrue);
   });
 
   test('one-click templates carry base url, key and model', () {

@@ -452,7 +452,8 @@ void main() {
         'plan': 'Pro',
         'expired_at': 1799481431,
         'daily': [
-          {'date': '2026-12-11', 'u': 1000, 'd': 2000},
+          {'date': '2026-12-11', 'total': 3000},
+          {'date': '2026-12-10', 'u': 1000, 'd': 2000, 'total': 3000},
           'junk',
         ],
       });
@@ -462,8 +463,42 @@ void main() {
       expect(usage.remaining, 214748361800);
       expect(usage.unlimited, isFalse);
       expect(usage.usedFraction, closeTo(3000 / 214748364800, 1e-12));
-      expect(usage.daily.single.total, 3000);
-      expect(usage.daily.single.date, '2026-12-11');
+      // Panel rows are {date,total} today: no fabricated 0/0 split.
+      expect(usage.daily.first.total, 3000);
+      expect(usage.daily.first.hasSplit, isFalse);
+      expect(usage.daily.first.upload, isNull);
+      expect(usage.daily.last.hasSplit, isTrue);
+      expect(usage.daily.last.upload, 1000);
+      expect(usage.daily.last.total, 3000);
+    });
+
+    test('quota warning follows remaining over total', () {
+      XboardAiEntitlement entitlement({
+        int quota = 10000,
+        int extra = 0,
+        int remaining = 10000,
+        int expiresAt = 0,
+      }) => XboardAiEntitlement(
+        quotaCents: quota,
+        extraQuotaCents: extra,
+        remainingCents: remaining,
+        expiresAt: expiresAt,
+      );
+      expect(entitlement(remaining: 3000).quotaWarningLevel(), 0);
+      expect(entitlement(remaining: 2000).quotaWarningLevel(), 80);
+      expect(entitlement(remaining: 500).quotaWarningLevel(), 95);
+      expect(entitlement(remaining: 0).quotaWarningLevel(), 100);
+      // Expired cycle, only the add-on pack left: no dwindling warning.
+      final now = DateTime.fromMillisecondsSinceEpoch(1700000000 * 1000);
+      expect(
+        entitlement(
+          quota: 10000,
+          extra: 500,
+          remaining: 500,
+          expiresAt: 1600000000,
+        ).quotaWarningLevel(now: now),
+        0,
+      );
     });
 
     test('vpn usage treats a missing quota as unlimited', () {

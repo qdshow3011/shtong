@@ -8,6 +8,7 @@ XboardAiModel _model(
   String provider = '',
   List<String> aliases = const [],
   double? promptPrice,
+  double? completionPrice,
 }) {
   return XboardAiModel(
     id: id,
@@ -15,6 +16,7 @@ XboardAiModel _model(
     provider: provider,
     aliases: aliases,
     promptPrice: promptPrice,
+    completionPrice: completionPrice,
   );
 }
 
@@ -163,5 +165,32 @@ void main() {
       expect(overview.sceneModels['task.coding'], ['besthubs/coding']);
       expect(overview.sceneModels.containsKey('bogus'), isFalse);
     });
+  });
+
+  test('cheapest ignores unknown prices and counts output price', () {
+    final pick = pickSceneModel(
+      models: [
+        _model('unknown/free-looking'),
+        _model('cheap-in/dear-out', promptPrice: 0.01, completionPrice: 9),
+        _model('balanced/model', promptPrice: 0.5, completionPrice: 0.5),
+      ],
+      scenario: OverseasScenario.streaming,
+    );
+    expect(pick?.modelId, 'balanced/model');
+    expect(pick?.reason, SceneModelReason.cheapest);
+  });
+
+  test('task candidates walk to the same-vendor entry', () {
+    final pick = pickSceneModel(
+      models: _catalog,
+      scenario: OverseasScenario.ai,
+      app: AiApp.chatgpt,
+      task: AiTask.coding,
+      sceneModels: {
+        'task.coding': ['anthropic/claude-sonnet-5.5', 'openai/gpt-6-luna'],
+      },
+    );
+    expect(pick?.modelId, 'openai/gpt-6-luna');
+    expect(pick?.reason, SceneModelReason.task);
   });
 }

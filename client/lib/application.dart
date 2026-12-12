@@ -5,6 +5,7 @@ import 'package:shtong/bootstrap.dart';
 import 'package:shtong/common/common.dart';
 import 'package:shtong/common/window.dart';
 import 'package:shtong/enum/enum.dart';
+import 'package:shtong/features/xboard/nodes_view.dart' show healSceneSelection;
 import 'package:shtong/features/xboard/state.dart';
 import 'package:shtong/l10n/l10n.dart';
 import 'package:shtong/manager/hotkey_manager.dart';
@@ -115,17 +116,28 @@ class ApplicationState extends ConsumerState<Application> {
 
   void _autoUpdateProfilesTask() {
     _autoUpdateProfilesTaskTimer = Timer(const Duration(minutes: 20), () async {
-      await ref.read(profilesActionProvider.notifier).autoUpdateProfiles();
-      await ref.read(resourcesActionProvider.notifier).autoUpdate();
-      await ref.read(mitmModulesActionProvider.notifier).autoUpdate();
-      await ref
-          .read(xboardProvider.notifier)
-          .syncAccountIfStale()
-          .catchError((Object _) => false);
-      if (!mounted) {
-        return;
+      try {
+        await ref.read(profilesActionProvider.notifier).autoUpdateProfiles();
+        await ref.read(resourcesActionProvider.notifier).autoUpdate();
+        await ref.read(mitmModulesActionProvider.notifier).autoUpdate();
+        await ref
+            .read(xboardProvider.notifier)
+            .syncAccountIfStale()
+            .catchError((Object _) => false);
+        if (mounted) {
+          await healSceneSelection(ref);
+        }
+      } catch (error) {
+        commonPrint.log(
+          'Auto update task failed: $error',
+          logLevel: LogLevel.warning,
+        );
+      } finally {
+        // One bad round must not kill the 20-minute cadence.
+        if (mounted) {
+          _autoUpdateProfilesTask();
+        }
       }
-      _autoUpdateProfilesTask();
     });
   }
 

@@ -339,14 +339,26 @@ class Xboard extends _$Xboard {
   }
 
   Future<void>? _syncing;
+  var _syncingImports = false;
 
   /// One account sync: bootstrap first, individual endpoints as fallback
   /// and for the subscription URL the bootstrap contract does not carry.
-  /// Concurrent callers share the same run.
+  /// Concurrent callers share the same run, except that an importing
+  /// caller is never satisfied by a shared non-importing run: it chains
+  /// a follow-up import once that run lands.
   Future<void> syncAccount({bool importProfile = true}) {
-    return _syncing ??= _syncAccount(
-      importProfile: importProfile,
-    ).whenComplete(() => _syncing = null);
+    final running = _syncing;
+    if (running != null) {
+      if (!importProfile || _syncingImports) return running;
+      return running.then((_) => syncAccount(importProfile: true));
+    }
+    _syncingImports = importProfile;
+    return _syncing = _syncAccount(importProfile: importProfile).whenComplete(
+      () {
+        _syncing = null;
+        _syncingImports = false;
+      },
+    );
   }
 
   /// Syncs the panel account when the last successful sync is older than
@@ -393,13 +405,13 @@ class Xboard extends _$Xboard {
       await refreshAiOverview().catchError((Object _) {});
       await refreshBalance().catchError((Object _) {});
       await refreshVpnUsage();
-      state = state.copyWith(clearSyncError: true, lastSyncAt: DateTime.now());
       final subscribe = state.subscribe;
       final health = subscriptionHealth(
         authed: true,
         subscribe: subscribe,
         bootstrap: state.bootstrap,
         deviceCount: state.devices.isEmpty ? null : state.devices.length,
+        banned: state.userInfo?.banned ?? false,
       );
       if (importProfile &&
           subscribeOk &&
@@ -408,6 +420,9 @@ class Xboard extends _$Xboard {
           health == SubscriptionHealth.ok) {
         await importSubscription();
       }
+      // Stamped only once the import (when asked for) has landed, so a
+      // failed import is retried instead of looking fresh for 15 minutes.
+      state = state.copyWith(clearSyncError: true, lastSyncAt: DateTime.now());
     } catch (error) {
       state = state.copyWith(syncError: error.toString());
       rethrow;
@@ -420,7 +435,9 @@ class Xboard extends _$Xboard {
     state = state.copyWith(
       bootstrap: bootstrap,
       email: bootstrap.email.isNotEmpty ? bootstrap.email : state.email,
-      servers: bootstrap.nodes.isNotEmpty ? bootstrap.nodes : state.servers,
+      // An empty node list is the panel saying there are none now;
+      // keeping the old list would show ghost nodes.
+      servers: bootstrap.nodes,
       announcements: bootstrap.announcements,
       devices: bootstrap.devices.isNotEmpty ? bootstrap.devices : state.devices,
       subscribe: XboardSubscribe(
@@ -678,6 +695,7 @@ class Xboard extends _$Xboard {
       bootstrap: state.bootstrap,
       deviceCount: state.devices.isEmpty ? null : state.devices.length,
       syncFailed: state.syncError != null,
+      banned: state.userInfo?.banned ?? false,
     );
     if (health != SubscriptionHealth.ok) {
       throw XboardException(switch (health) {
@@ -686,6 +704,7 @@ class Xboard extends _$Xboard {
           l10n.subscriptionTrafficExhausted,
         SubscriptionHealth.deviceLimitReached => l10n.subscriptionDeviceLimit,
         SubscriptionHealth.noPlan => l10n.accountSummaryNoPlan,
+        SubscriptionHealth.banned => l10n.subscriptionBanned,
         SubscriptionHealth.syncFailed => l10n.syncFailedRetry,
         SubscriptionHealth.ok ||
         SubscriptionHealth.signedOut => l10n.syncFailedRetry,

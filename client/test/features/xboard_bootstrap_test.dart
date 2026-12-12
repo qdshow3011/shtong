@@ -141,6 +141,9 @@ void main() {
     test('region codes match whole tokens only', () {
       expect(regionOfNode(name: 'AUS Sydney'), '澳大利亚');
       expect(regionOfNode(name: 'US Los Angeles'), '美国');
+      expect(regionOfNode(name: '硅谷 01'), '美国');
+      expect(regionOfNode(name: '纽约 01'), '美国');
+      expect(regionOfNode(region: '日本', name: '硅谷 01'), '日本');
       expect(regionOfNode(tags: const ['JP'], name: 'Node 1'), '日本');
       expect(regionOfNode(name: 'Node 1'), '其他');
     });
@@ -214,6 +217,9 @@ void main() {
           authed: true,
           bootstrap: const XboardBootstrap(
             planName: 'Pro',
+            transferEnable: 100,
+            upload: 60,
+            download: 40,
             trafficExhausted: true,
           ),
           now: now,
@@ -238,6 +244,33 @@ void main() {
             upload: 10,
             subscribeUrl: 'x',
             plan: XboardPlan(id: 1, name: 'Pro'),
+          ),
+          now: now,
+        ),
+        SubscriptionHealth.ok,
+      );
+    });
+
+    test('banned, no_plan status and unlimited traffic flag', () {
+      expect(
+        subscriptionHealth(authed: true, banned: true, now: now),
+        SubscriptionHealth.banned,
+      );
+      expect(
+        subscriptionHealth(
+          authed: true,
+          bootstrap: const XboardBootstrap(subscriptionStatus: 'no_plan'),
+          now: now,
+        ),
+        SubscriptionHealth.noPlan,
+      );
+      // Unlimited plan (quota 0): a stale exhausted flag must not block.
+      expect(
+        subscriptionHealth(
+          authed: true,
+          bootstrap: const XboardBootstrap(
+            planName: 'Pro',
+            trafficExhausted: true,
           ),
           now: now,
         ),

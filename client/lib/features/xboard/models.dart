@@ -723,21 +723,34 @@ class XboardInviteInfo {
 }
 
 class XboardVpnUsageDay {
-  const XboardVpnUsageDay({this.date = '', this.upload = 0, this.download = 0});
+  const XboardVpnUsageDay({
+    this.date = '',
+    this.upload,
+    this.download,
+    this.totalOnly,
+  });
 
   factory XboardVpnUsageDay.fromJson(Map<String, Object?> json) {
+    // The panel daily rows carry {date,total}; u/d arrive with the split.
+    // Keep the split null when absent so the UI shows the total instead
+    // of a fabricated 0/0.
+    final hasSplit = json['u'] != null || json['d'] != null;
     return XboardVpnUsageDay(
       date: xboardAsString(json['date']),
-      upload: xboardAsInt(json['u']),
-      download: xboardAsInt(json['d']),
+      upload: hasSplit ? xboardAsInt(json['u']) : null,
+      download: hasSplit ? xboardAsInt(json['d']) : null,
+      totalOnly: hasSplit ? null : xboardAsNullableInt(json['total']),
     );
   }
 
   final String date;
-  final int upload;
-  final int download;
+  final int? upload;
+  final int? download;
+  final int? totalOnly;
 
-  int get total => upload + download;
+  bool get hasSplit => upload != null || download != null;
+
+  int get total => totalOnly ?? (upload ?? 0) + (download ?? 0);
 }
 
 /// Own VPN usage from `GET /api/v1/user/stat/vpnUsage`, the same endpoint
@@ -1145,6 +1158,23 @@ class XboardAiEntitlement {
     return ((usedCents + reservedCents) / totalCents)
         .clamp(0.0, 1.0)
         .toDouble();
+  }
+
+  /// 0 none, 80/95 near the end, 100 exhausted. Judged on what is left
+  /// (remaining/total), and an expired cycle whose only balance is an
+  /// add-on pack never warns: the pack is fresh money, not a dwindling
+  /// cycle quota.
+  int quotaWarningLevel({DateTime? now}) {
+    if (remainingCents <= 0) return 100;
+    final expired =
+        expiresAt > 0 &&
+        expiresAt * 1000 < (now ?? DateTime.now()).millisecondsSinceEpoch;
+    if (expired && remainingCents <= extraQuotaCents) return 0;
+    if (totalCents <= 0) return 0;
+    final remainingFraction = remainingCents / totalCents;
+    if (remainingFraction <= 0.05) return 95;
+    if (remainingFraction <= 0.2) return 80;
+    return 0;
   }
 
   DateTime? get expireDate {

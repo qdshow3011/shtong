@@ -504,8 +504,12 @@ class ProxiesAction extends _$ProxiesAction {
   /// URL profile carrying the saved subscription token, so another
   /// subscription's same-named nodes are never reported as panel nodes.
   /// A failure here never surfaces: the delay results are already shown.
+  /// Entries a failed report still owes the panel; merged into the next
+  /// flush instead of being dropped with the job.
+  final List<LatencyReportEntry> _pendingLatency = [];
+
   Future<void> _flushLatencyReport(_DelayTestJob job) async {
-    if (job.results.isEmpty) return;
+    if (job.results.isEmpty && _pendingLatency.isEmpty) return;
     try {
       final profile = ref.read(currentProfileProvider);
       final url = profile?.url ?? '';
@@ -528,12 +532,25 @@ class ProxiesAction extends _$ProxiesAction {
         authData: authData,
       );
       final servers = await client.serverFetch();
-      final entries = mapLatencyResults(
+      final fresh = mapLatencyResults(
         results: job.results,
         servers: servers.nodes,
       );
+      final byServer = {
+        for (final entry in _pendingLatency) entry.serverId: entry,
+        for (final entry in fresh) entry.serverId: entry,
+      };
+      final entries = byServer.values.toList();
       if (entries.isEmpty) return;
-      await client.reportLatency(entries);
+      try {
+        await client.reportLatency(entries);
+        _pendingLatency.clear();
+      } catch (_) {
+        _pendingLatency
+          ..clear()
+          ..addAll(entries);
+        rethrow;
+      }
     } catch (error) {
       commonPrint.log(
         'Latency report failed: $error',

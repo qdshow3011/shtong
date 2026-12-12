@@ -1861,7 +1861,7 @@
   "sceneSummary": "Scene pick",
   "sceneSummaryNode": "Node",
   "sceneSummaryModel": "Model",
-  "sceneReapply": "Re-pick",
+  "sceneReapply": "Re-pick model",
   "sceneManualOverride": "Model changed manually; re-picked on next scene change",
   "sceneVerifying": "Verifying node connectivity…",
   "sceneVerifiedAt": "Verified {time}",
@@ -1910,5 +1910,16 @@
   "aiKeyExpiresDays": "Valid for (days, blank for no expiry)",
   "aiKeyTest": "Test connection",
   "aiKeyTestOk": "Connection OK",
-  "aiKeyTestFailed": "Connection failed"
+  "aiKeyTestFailed": "Connection failed",
+  "subscriptionBanned": "Account banned; subscription cannot sync",
+  "globalDirectSceneWarning": "Global mode is set to DIRECT; scene picks have no effect",
+  "sceneVerifiedExpired": "Verification expired",
+  "sceneManualNode": "Node changed manually",
+  "sceneStartFailed": "VPN failed to start; kept the previous scene and node",
+  "aiKeySubquotaInvalid": "Invalid sub-quota; enter an amount above 0 (blank = unlimited)",
+  "aiKeyExpiryInvalid": "Invalid validity; enter 1–3650 days (blank = no expiry)",
+  "aiKeyDeleteConfirm": "Delete this key? This cannot be undone.",
+  "aiKeyShowSecret": "Show key",
+  "aiKeyHideSecret": "Hide key",
+  "aiOneClickNoKey": "No key yet; create one under Connect apps before copying a config"
 }

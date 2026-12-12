@@ -9543,7 +9543,7 @@ abstract class AppLocalizations {
   /// No description provided for @sceneReapply.
   ///
   /// In en, this message translates to:
-  /// **'Re-pick'**
+  /// **'Re-pick model'**
   String get sceneReapply;
 
   /// No description provided for @sceneManualOverride.
@@ -9695,6 +9695,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connection failed'**
   String get aiKeyTestFailed;
+
+  /// No description provided for @subscriptionBanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Account banned; subscription cannot sync'**
+  String get subscriptionBanned;
+
+  /// No description provided for @globalDirectSceneWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Global mode is set to DIRECT; scene picks have no effect'**
+  String get globalDirectSceneWarning;
+
+  /// No description provided for @sceneVerifiedExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification expired'**
+  String get sceneVerifiedExpired;
+
+  /// No description provided for @sceneManualNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Node changed manually'**
+  String get sceneManualNode;
+
+  /// No description provided for @sceneStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN failed to start; kept the previous scene and node'**
+  String get sceneStartFailed;
+
+  /// No description provided for @aiKeySubquotaInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid sub-quota; enter an amount above 0 (blank = unlimited)'**
+  String get aiKeySubquotaInvalid;
+
+  /// No description provided for @aiKeyExpiryInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid validity; enter 1–3650 days (blank = no expiry)'**
+  String get aiKeyExpiryInvalid;
+
+  /// No description provided for @aiKeyDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this key? This cannot be undone.'**
+  String get aiKeyDeleteConfirm;
+
+  /// No description provided for @aiKeyShowSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Show key'**
+  String get aiKeyShowSecret;
+
+  /// No description provided for @aiKeyHideSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide key'**
+  String get aiKeyHideSecret;
+
+  /// No description provided for @aiOneClickNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'No key yet; create one under Connect apps before copying a config'**
+  String get aiOneClickNoKey;
 }
 
 class _AppLocalizationsDelegate

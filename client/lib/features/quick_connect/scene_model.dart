@@ -95,17 +95,18 @@ SceneModelPick? pickSceneModel({
   if (scenario == OverseasScenario.ai) {
     if (task != AiTask.none) {
       final vendor = app.provider;
-      final taskModel = _firstCandidate(
-        sceneModels?['task.${task.name}'],
-        byId,
-        byAlias,
-      );
-      if (taskModel != null &&
-          (vendor == null || taskModel.provider == vendor)) {
-        return SceneModelPick(
-          modelId: taskModel.id,
-          reason: SceneModelReason.task,
-        );
+      // Walk every task candidate: the first may belong to another
+      // vendor while a later one matches this app.
+      for (final candidate
+          in sceneModels?['task.${task.name}'] ?? const <String>[]) {
+        final taskModel = _resolveCandidate(candidate, byId, byAlias);
+        if (taskModel != null &&
+            (vendor == null || taskModel.provider == vendor)) {
+          return SceneModelPick(
+            modelId: taskModel.id,
+            reason: SceneModelReason.task,
+          );
+        }
       }
     }
     final appModel = _firstCandidate(
@@ -146,11 +147,21 @@ SceneModelPick? pickSceneModel({
       );
     }
   }
+  // Unknown price is not free: unpriced models rank last. Input and
+  // output both count (output usually dominates chat cost).
+  double? priceOf(XboardAiModel model) {
+    final prompt = model.promptPrice;
+    final completion = model.completionPrice;
+    if (prompt == null && completion == null) return null;
+    return (prompt ?? completion!) + (completion ?? prompt!);
+  }
+
   XboardAiModel? cheapest;
   for (final model in models) {
-    final price = model.promptPrice ?? 0;
-    final best = cheapest?.promptPrice ?? 0;
-    if (cheapest == null || price < best) cheapest = model;
+    final price = priceOf(model);
+    if (price == null) continue;
+    final best = cheapest == null ? null : priceOf(cheapest);
+    if (best == null || price < best) cheapest = model;
   }
   if (cheapest != null && scenario != OverseasScenario.general) {
     return SceneModelPick(

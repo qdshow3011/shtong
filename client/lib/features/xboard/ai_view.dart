@@ -44,6 +44,7 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
   var _sending = false;
   var _creating = false;
   var _testingKey = false;
+  var _secretVisible = false;
 
   @override
   void initState() {
@@ -107,6 +108,7 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
     if (text.isEmpty || model == null || _sending) return;
     if (overview.entitlement != null &&
         overview.entitlement!.remainingCents <= 0) {
+      setState(() => _chatError = context.appLocalizations.aiQuotaExhausted);
       return;
     }
     final history = [
@@ -170,8 +172,19 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
   Future<void> _createKey() async {
     final name = _keyNameController.text.trim();
     if (name.isEmpty || _creating) return;
-    final yuan = double.tryParse(_subquotaController.text.trim());
-    final days = int.tryParse(_keyExpiryController.text.trim());
+    final subquota = parseAiKeySubquota(_subquotaController.text);
+    final expiry = parseAiKeyExpiryDays(_keyExpiryController.text);
+    if (subquota.invalid || expiry.invalid) {
+      dialogs.showBanner(
+        subquota.invalid
+            ? context.appLocalizations.aiKeySubquotaInvalid
+            : context.appLocalizations.aiKeyExpiryInvalid,
+        level: BannerLevel.warning,
+      );
+      return;
+    }
+    final yuan = subquota.cents == null ? null : subquota.cents! / 100;
+    final days = expiry.days;
     setState(() => _creating = true);
     try {
       final created = await ref
@@ -244,6 +257,15 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
     } finally {
       if (mounted) setState(() => _testingKey = false);
     }
+  }
+
+  Future<void> _confirmDeleteKey(int id) async {
+    final confirmed = await dialogs.showMessage(
+      title: context.appLocalizations.aiKeyDelete,
+      message: TextSpan(text: context.appLocalizations.aiKeyDeleteConfirm),
+    );
+    if (confirmed != true || !mounted) return;
+    _keyAction(() => ref.read(xboardProvider.notifier).deleteAiKey(id));
   }
 
   void _keyAction(Future<void> Function() run) {
@@ -403,7 +425,7 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
   Widget _oneClickSection(BuildContext context, XboardAiOverview overview) {
     final l10n = context.appLocalizations;
     final model = _modelId(overview) ?? '';
-    final apiKey = _createdKey?.secret ?? 'bh-sk-...';
+    final apiKey = _createdKey?.secret;
     return generateSection(
       title: l10n.aiSectionOneClick,
       items: [
@@ -415,21 +437,35 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
             '${l10n.aiDefaultModel}: $model',
           ),
         ),
+        if (apiKey == null)
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.warning),
+            title: Text(l10n.aiOneClickNoKey),
+          ),
         for (final template in aiOneClickTemplates)
           DecorationListItem(
             leading: const GlyphIcon(AppGlyphs.copy),
             title: Text(template),
             trailing: Text(l10n.aiCopyConfig),
-            onPressed: () => unawaited(
-              dialogs.copy(
-                aiOneClickConfig(
-                  template,
-                  baseUrl: overview.aiBaseUrl,
-                  apiKey: apiKey,
-                  model: model,
+            onPressed: () {
+              if (apiKey == null) {
+                dialogs.showBanner(
+                  l10n.aiOneClickNoKey,
+                  level: BannerLevel.warning,
+                );
+                return;
+              }
+              unawaited(
+                dialogs.copy(
+                  aiOneClickConfig(
+                    template,
+                    baseUrl: overview.aiBaseUrl,
+                    apiKey: apiKey,
+                    model: model,
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
       ],
     );
@@ -521,20 +557,14 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
               title: Text(l10n.aiExpires),
               trailing: Text(entitlement.expireDate!.show),
             ),
-          if (entitlement.usedFraction >= 0.95)
+          if (entitlement.quotaWarningLevel() case final level when level > 0)
             DecorationListItem(
               leading: const GlyphIcon(AppGlyphs.warning),
-              title: Text(l10n.aiQuotaWarning95),
-            )
-          else if (entitlement.usedFraction >= 0.8)
-            DecorationListItem(
-              leading: const GlyphIcon(AppGlyphs.warning),
-              title: Text(l10n.aiQuotaWarning80),
-            ),
-          if (entitlement.remainingCents <= 0)
-            DecorationListItem(
-              leading: const GlyphIcon(AppGlyphs.warning),
-              title: Text(l10n.aiQuotaExhausted),
+              title: Text(switch (level) {
+                100 => l10n.aiQuotaExhausted,
+                95 => l10n.aiQuotaWarning95,
+                _ => l10n.aiQuotaWarning80,
+              }),
             ),
           ListItem.open(
             leading: const GlyphIcon(AppGlyphs.sparkle),
@@ -581,7 +611,9 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
               if (modelName != null) '${l10n.sceneSummaryModel}：$modelName',
               if (pick != null) _sceneModelReasonText(pick.reason),
               if (verifiedAt != null)
-                l10n.sceneVerifiedAt(showHourMinute(verifiedAt)),
+                sceneVerificationExpired(verifiedAt)
+                    ? l10n.sceneVerifiedExpired
+                    : l10n.sceneVerifiedAt(showHourMinute(verifiedAt)),
             ].join(' · '),
           ),
         ),
@@ -612,6 +644,11 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
     );
     if (pick == null) return;
     ref.read(sceneModelPickProvider.notifier).apply(pick);
+    var modelName = pick.modelId;
+    for (final model in overview.chatModels) {
+      if (model.id == pick.modelId) modelName = model.name;
+    }
+    dialogs.showBanner(context.appLocalizations.sceneModelPicked(modelName));
     setState(() {});
   }
 
@@ -851,7 +888,13 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
             hintText: l10n.aiChatHint,
             keyboardType: TextInputType.multiline,
             textInputAction: TextInputAction.send,
-            onFieldSubmitted: (_) => _send(overview),
+            onFieldSubmitted: (_) {
+              if (canChat) {
+                unawaited(_send(overview));
+              } else if (!quotaLeft) {
+                setState(() => _chatError = l10n.aiQuotaExhausted);
+              }
+            },
           ),
         ),
         DecorationListItem(
@@ -955,9 +998,16 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
           ),
           DecorationListItem(
             title: Text(l10n.aiApiKey),
-            subtitle: Text(created.secret),
+            subtitle: Text(_secretVisible ? created.secret : '••••••••'),
             trailing: Text(l10n.aiCopied),
             onPressed: () => unawaited(dialogs.copy(created.secret)),
+          ),
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.eye),
+            title: Text(
+              _secretVisible ? l10n.aiKeyHideSecret : l10n.aiKeyShowSecret,
+            ),
+            onPressed: () => setState(() => _secretVisible = !_secretVisible),
           ),
           DecorationListItem(
             title: Text(l10n.aiModel),
@@ -1002,9 +1052,7 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
           DecorationListItem(
             leading: const GlyphIcon(AppGlyphs.delete),
             title: Text('${l10n.aiKeyDelete} ${key.name}'),
-            onPressed: () => _keyAction(
-              () => ref.read(xboardProvider.notifier).deleteAiKey(key.id),
-            ),
+            onPressed: () => unawaited(_confirmDeleteKey(key.id)),
           ),
         ],
       ],
@@ -1038,6 +1086,29 @@ class _XboardAiViewState extends ConsumerState<XboardAiView> {
       ],
     );
   }
+}
+
+/// Sub-quota input: blank means unlimited, anything else must be a
+/// positive amount; garbage is an error, never silently unlimited.
+({int? cents, bool invalid}) parseAiKeySubquota(String raw) {
+  final text = raw.trim();
+  if (text.isEmpty) return (cents: null, invalid: false);
+  final yuan = double.tryParse(text);
+  if (yuan == null || !yuan.isFinite || yuan <= 0) {
+    return (cents: null, invalid: true);
+  }
+  return (cents: (yuan * 100).round(), invalid: false);
+}
+
+/// Expiry input: blank means no expiry, otherwise 1..3650 days.
+({int? days, bool invalid}) parseAiKeyExpiryDays(String raw) {
+  final text = raw.trim();
+  if (text.isEmpty) return (days: null, invalid: false);
+  final days = int.tryParse(text);
+  if (days == null || days <= 0 || days > 3650) {
+    return (days: null, invalid: true);
+  }
+  return (days: days, invalid: false);
 }
 
 const aiOneClickTemplates = [
