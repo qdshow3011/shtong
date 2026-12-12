@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use App\Services\Ai\AiEntitlementService;
 use App\Services\Ai\AiGatewayService;
 use App\Services\Ai\AiQuotaException;
+use App\Services\Ai\AiSceneModelService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -60,6 +61,7 @@ class AiController extends Controller
         return $this->success([
             'entitlement' => $entitlement['active'] ? $entitlement : null,
             'models' => $models,
+            'scene_models' => app(AiSceneModelService::class)->resolved(),
             'keys' => $keys,
             'usage_summary' => $usageSummary,
             'ai_base_url' => config('ai.base_url'),
