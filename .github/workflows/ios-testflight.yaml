@@ -1,21 +1,30 @@
 # BestHubs iOS build -> TestFlight pipeline (manual dispatch only).
 #
-# Two modes, decided by which secrets exist (see client/ios/README.md):
-# - No signing secrets: `flutter build ipa --no-codesign`, uploaded as an
-#   artifact explicitly named UNSIGNED / not installable. This only proves
-#   the code compiles and links on a Mac runner; it cannot be installed on
-#   a device or sent to TestFlight.
-# - Signing secrets present (APPLE_TEAM_ID + distribution .p12 + both
-#   provisioning profiles): import into a temporary keychain, patch
-#   DEVELOPMENT_TEAM / manual signing into the CI checkout's project,
-#   xcodebuild archive + exportArchive (app-store-connect), upload the IPA
-#   as an artifact, and -- only when the upload_testflight input is true --
-#   upload to TestFlight with the App Store Connect API key via altool.
-# Partial signing secrets fail the run instead of silently going unsigned.
+# Three modes, decided by which secrets exist (see client/ios/README.md).
+# The first step self-checks and reports every secret by NAME only
+# (present/missing, never values), then picks exactly one mode:
+# - CLOUD (preferred): APPLE_TEAM_ID + the three App Store Connect API
+#   secrets. xcodebuild automatic signing with cloud provisioning
+#   (-allowProvisioningUpdates + -authenticationKeyPath/ID/IssuerID):
+#   Apple creates/refreshes the distribution certificate and both
+#   provisioning profiles server-side, so no .p12 or .mobileprovision
+#   secrets are needed. Archive + exportArchive (app-store-connect),
+#   upload to TestFlight when upload_testflight is true.
+# - MANUAL (fallback): the five signing secrets (team + distribution
+#   .p12/password + both provisioning profiles) without a complete
+#   cloud set. Import into a temporary keychain, patch manual signing
+#   into the CI checkout, archive + export; TestFlight upload still
+#   needs the three App Store Connect secrets.
+# - UNSIGNED: no signing-related secrets at all. `flutter build ipa
+#   --no-codesign`, artifact explicitly named UNSIGNED / not
+#   installable; only proves the code compiles and links.
+# If both cloud and manual sets are complete, CLOUD wins.
+# A partial set fails the run listing exactly which secret names are
+# missing for each route, instead of failing halfway through a build.
 #
-# Certificate, profiles and the .p8 key are base64-encoded secrets; they are
-# decoded only into $RUNNER_TEMP / the temp keychain and deleted in the
-# final cleanup step. Never commit them, never print them.
+# Certificate, profiles and the .p8 key are base64-encoded secrets; they
+# are decoded only into $RUNNER_TEMP / the temp keychain and deleted in
+# the final cleanup step. Never commit them, never print them.
 # This workflow is separate from build.yaml's tag-triggered
 # ios-experimental job, which stays best-effort and never blocks a release.
 name: ios-testflight
@@ -57,6 +66,7 @@ env:
   HAS_ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY != '' }}
   HAS_SIGNING: ${{ secrets.APPLE_TEAM_ID != '' && secrets.IOS_DISTRIBUTION_CERTIFICATE_P12 != '' && secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD != '' && secrets.IOS_PROVISIONING_PROFILE != '' && secrets.IOS_PACKET_TUNNEL_PROVISIONING_PROFILE != '' }}
   HAS_ASC: ${{ secrets.APP_STORE_CONNECT_KEY_ID != '' && secrets.APP_STORE_CONNECT_ISSUER_ID != '' && secrets.APP_STORE_CONNECT_PRIVATE_KEY != '' }}
+  HAS_CLOUD: ${{ secrets.APPLE_TEAM_ID != '' && secrets.APP_STORE_CONNECT_KEY_ID != '' && secrets.APP_STORE_CONNECT_ISSUER_ID != '' && secrets.APP_STORE_CONNECT_PRIVATE_KEY != '' }}
 
 jobs:
   ios:
@@ -68,7 +78,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Validate inputs and secrets combination
+      - name: Self-check secrets and pick signing mode
         env:
           BUILD_NUMBER: ${{ inputs.build_number }}
         run: |
@@ -76,35 +86,62 @@ jobs:
             echo "::error::build_number must be digits only, got a non-numeric value."
             exit 1
           fi
-          signing_flags=("$HAS_TEAM_ID" "$HAS_CERT_P12" "$HAS_CERT_PASSWORD" "$HAS_MAIN_PROFILE" "$HAS_TUNNEL_PROFILE")
-          signing_names=(APPLE_TEAM_ID IOS_DISTRIBUTION_CERTIFICATE_P12 IOS_DISTRIBUTION_CERTIFICATE_PASSWORD IOS_PROVISIONING_PROFILE IOS_PACKET_TUNNEL_PROVISIONING_PROFILE)
-          present=0
-          missing=()
-          for i in "${!signing_flags[@]}"; do
-            if [[ "${signing_flags[$i]}" == 'true' ]]; then
-              present=$((present + 1))
+          # Report presence by name only; values are never printed.
+          names=(APPLE_TEAM_ID APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_PRIVATE_KEY IOS_DISTRIBUTION_CERTIFICATE_P12 IOS_DISTRIBUTION_CERTIFICATE_PASSWORD IOS_PROVISIONING_PROFILE IOS_PACKET_TUNNEL_PROVISIONING_PROFILE)
+          flags=("$HAS_TEAM_ID" "$HAS_ASC_KEY_ID" "$HAS_ASC_ISSUER_ID" "$HAS_ASC_PRIVATE_KEY" "$HAS_CERT_P12" "$HAS_CERT_PASSWORD" "$HAS_MAIN_PROFILE" "$HAS_TUNNEL_PROFILE")
+          any_present=0
+          for i in "${!names[@]}"; do
+            if [[ "${flags[$i]}" == 'true' ]]; then
+              echo "secret ${names[$i]}: present"
+              any_present=$((any_present + 1))
             else
-              missing+=("${signing_names[$i]}")
+              echo "secret ${names[$i]}: MISSING"
             fi
           done
-          if ((present > 0 && present < ${#signing_flags[@]})); then
-            echo "::error::Partial iOS signing secrets. Missing: ${missing[*]}. Set all five signing secrets for a signed build, or none for an unsigned compile check."
-            exit 1
-          fi
-          if [[ "$UPLOAD_TESTFLIGHT" == 'true' && "$HAS_SIGNING" != 'true' ]]; then
-            echo "::error::upload_testflight=true needs the five signing secrets; an unsigned IPA cannot go to TestFlight."
-            exit 1
-          fi
-          if [[ "$UPLOAD_TESTFLIGHT" == 'true' && "$HAS_ASC" != 'true' ]]; then
-            echo "::error::upload_testflight=true needs APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID and APP_STORE_CONNECT_PRIVATE_KEY."
-            exit 1
-          fi
-          if [[ "$HAS_SIGNING" == 'true' ]]; then
-            echo 'Mode: SIGNED (archive + exportArchive; TestFlight upload only if requested).' >> "$GITHUB_STEP_SUMMARY"
+          # Missing lists per route (cloud = first four, manual = team + last four).
+          cloud_missing=()
+          for i in 0 1 2 3; do
+            [[ "${flags[$i]}" == 'true' ]] || cloud_missing+=("${names[$i]}")
+          done
+          manual_missing=()
+          for i in 0 4 5 6 7; do
+            [[ "${flags[$i]}" == 'true' ]] || manual_missing+=("${names[$i]}")
+          done
+          if [[ "$HAS_CLOUD" == 'true' ]]; then
+            mode=cloud
+          elif [[ "$HAS_SIGNING" == 'true' ]]; then
+            mode=manual
+          elif ((any_present == 0)); then
+            mode=unsigned
           else
-            echo 'Mode: UNSIGNED compile check only. The IPA artifact is NOT installable and cannot go to TestFlight.' >> "$GITHUB_STEP_SUMMARY"
-            echo '::warning::No iOS signing secrets configured; building an UNSIGNED IPA that cannot be installed.'
+            echo "::error::Partial iOS signing secrets. Cloud route (preferred) is missing: ${cloud_missing[*]:-none}. Manual route is missing: ${manual_missing[*]:-none}. Complete one route, or remove all eight for an unsigned compile check."
+            exit 1
           fi
+          if [[ "$UPLOAD_TESTFLIGHT" == 'true' && "$mode" == 'unsigned' ]]; then
+            echo "::error::upload_testflight=true needs a signed build; cloud route is missing: ${cloud_missing[*]}."
+            exit 1
+          fi
+          if [[ "$UPLOAD_TESTFLIGHT" == 'true' && "$mode" == 'manual' && "$HAS_ASC" != 'true' ]]; then
+            asc_missing=()
+            for i in 1 2 3; do
+              [[ "${flags[$i]}" == 'true' ]] || asc_missing+=("${names[$i]}")
+            done
+            echo "::error::upload_testflight=true with manual signing also needs the App Store Connect secrets. Missing: ${asc_missing[*]}."
+            exit 1
+          fi
+          echo "IOS_MODE=$mode" >> "$GITHUB_ENV"
+          case "$mode" in
+            cloud)
+              echo 'Mode: CLOUD automatic signing (App Store Connect API key; Apple manages certificate and profiles). TestFlight upload only if requested.' >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            manual)
+              echo 'Mode: MANUAL signing (.p12 + provisioning profiles). TestFlight upload only if requested.' >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            unsigned)
+              echo 'Mode: UNSIGNED compile check only. The IPA artifact is NOT installable and cannot go to TestFlight.' >> "$GITHUB_STEP_SUMMARY"
+              echo '::warning::No iOS signing secrets configured; building an UNSIGNED IPA that cannot be installed.'
+              ;;
+          esac
 
       - name: Setup Xcode
         run: |
@@ -169,12 +206,12 @@ jobs:
         run: pod install
 
       - name: Build unsigned IPA (no signing secrets)
-        if: env.HAS_SIGNING != 'true'
+        if: env.IOS_MODE == 'unsigned'
         working-directory: client
         run: flutter build ipa --no-codesign
 
       - name: Upload unsigned archive (not installable)
-        if: env.HAS_SIGNING != 'true'
+        if: env.IOS_MODE == 'unsigned'
         uses: actions/upload-artifact@v4
         with:
           name: besthubs-ios-UNSIGNED-archive-not-installable
@@ -182,8 +219,115 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Prepare App Store Connect API key (cloud signing)
+        if: env.IOS_MODE == 'cloud'
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          umask 077
+          key_file="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          # Secret is base64 of the .p8 file; raw PEM is also accepted.
+          if [[ "$ASC_PRIVATE_KEY" == *'BEGIN PRIVATE KEY'* ]]; then
+            printf '%s\n' "$ASC_PRIVATE_KEY" > "$key_file"
+          else
+            printf '%s' "$ASC_PRIVATE_KEY" | base64 --decode > "$key_file"
+          fi
+          chmod 600 "$key_file"
+          # altool (TestFlight upload step) looks the key up by ID here.
+          key_dir="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$key_dir"
+          cp "$key_file" "$key_dir/AuthKey_${ASC_KEY_ID}.p8"
+          chmod 600 "$key_dir/AuthKey_${ASC_KEY_ID}.p8"
+          echo "ASC_KEY_PATH=$key_file" >> "$GITHUB_ENV"
+          echo 'App Store Connect API key staged for cloud signing.'
+
+      - name: Inject team for automatic signing (cloud)
+        if: env.IOS_MODE == 'cloud'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          # The committed project keeps DEVELOPMENT_TEAM empty and
+          # CODE_SIGN_STYLE = Automatic; only this throwaway checkout gets
+          # the team id, per target. Cloud provisioning then creates or
+          # refreshes the certificate and both profiles server-side.
+          python3 - <<'PYEOF'
+          import os, re, sys
+          path = 'client/ios/Runner.xcodeproj/project.pbxproj'
+          text = open(path).read()
+          team = os.environ['APPLE_TEAM_ID']
+          if not re.fullmatch(r'[A-Z0-9]+', team):
+              sys.exit('APPLE_TEAM_ID does not look like a team id')
+          patched = 0
+          def patch(block):
+              global patched
+              if not re.search(r'PRODUCT_BUNDLE_IDENTIFIER = io\.shtong\.app(?:\.PacketTunnel)?;', block.group(0)):
+                  return block.group(0)
+              if 'CODE_SIGN_STYLE = Automatic;' not in block.group(0):
+                  sys.exit('a target config is not Automatic signing; cloud signing needs Automatic')
+              out = re.sub(r'DEVELOPMENT_TEAM = "[^"]*";', f'DEVELOPMENT_TEAM = "{team}";', block.group(0))
+              patched += 1
+              return out
+          text = re.sub(r'\t\t[0-9A-Fa-f]{24} /\* [^*]+ \*/ = \{.*?\n\t\t\};', patch, text, flags=re.S)
+          if patched < 2:
+              sys.exit(f'patched only {patched} build configurations; project layout changed?')
+          open(path, 'w').write(text)
+          print(f'patched {patched} build configurations (Runner + PacketTunnel)')
+          PYEOF
+
+      - name: Archive and export signed IPA (cloud automatic signing)
+        if: env.IOS_MODE == 'cloud'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          umask 077
+          # Generate Flutter's xcconfig / plugin registrant for the archive.
+          (cd client && flutter build ios --release --config-only --no-codesign)
+          python3 - <<'PYEOF'
+          import os, plistlib
+          options = {
+              'method': 'app-store-connect',
+              'teamID': os.environ['APPLE_TEAM_ID'],
+              'signingStyle': 'automatic',
+              'destination': 'export',
+              'uploadSymbols': True,
+              'stripSwiftSymbols': True,
+              'manageAppVersionAndBuildNumber': False,
+          }
+          with open(os.path.join(os.environ['RUNNER_TEMP'], 'ExportOptions.plist'), 'wb') as f:
+              plistlib.dump(options, f)
+          PYEOF
+          # -allowProvisioningUpdates + the ASC API key let Xcode create or
+          # refresh the distribution certificate and both provisioning
+          # profiles in Apple's cloud; no .p12/profile secrets involved.
+          auth=(-allowProvisioningUpdates
+                -authenticationKeyPath "$ASC_KEY_PATH"
+                -authenticationKeyID "$ASC_KEY_ID"
+                -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild archive \
+            -workspace client/ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/BestHubs.xcarchive" \
+            "${auth[@]}"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/BestHubs.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            "${auth[@]}"
+          ipa="$(find "$RUNNER_TEMP/export" -maxdepth 1 -name '*.ipa' | head -n 1)"
+          if [[ -z "$ipa" ]]; then
+            echo '::error::exportArchive produced no IPA.'
+            exit 1
+          fi
+          echo "IPA_PATH=$ipa" >> "$GITHUB_ENV"
+          echo "Signed IPA exported (cloud signing): $(basename "$ipa")" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Import signing certificate and provisioning profiles
-        if: env.HAS_SIGNING == 'true'
+        if: env.IOS_MODE == 'manual'
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           CERT_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_P12 }}
@@ -233,7 +377,7 @@ jobs:
           echo 'Certificate and both provisioning profiles imported into the temporary keychain.'
 
       - name: Inject team and manual signing into the CI checkout
-        if: env.HAS_SIGNING == 'true'
+        if: env.IOS_MODE == 'manual'
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
@@ -275,7 +419,7 @@ jobs:
           PYEOF
 
       - name: Archive and export signed IPA
-        if: env.HAS_SIGNING == 'true'
+        if: env.IOS_MODE == 'manual'
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
@@ -320,7 +464,7 @@ jobs:
           echo "Signed IPA exported: $(basename "$ipa")" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload signed IPA artifact
-        if: env.HAS_SIGNING == 'true'
+        if: env.IOS_MODE != 'unsigned'
         uses: actions/upload-artifact@v4
         with:
           name: besthubs-ios-signed-ipa
@@ -329,7 +473,7 @@ jobs:
           retention-days: 14
 
       - name: Upload to TestFlight
-        if: env.HAS_SIGNING == 'true' && inputs.upload_testflight
+        if: env.IOS_MODE != 'unsigned' && inputs.upload_testflight
         env:
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
@@ -359,7 +503,8 @@ jobs:
         run: |
           set +e
           security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db"
-          rm -f "$RUNNER_TEMP/distribution.p12" \
+          rm -f "$RUNNER_TEMP"/AuthKey_*.p8 \
+                "$RUNNER_TEMP/distribution.p12" \
                 "$RUNNER_TEMP/main.mobileprovision" \
                 "$RUNNER_TEMP/tunnel.mobileprovision" \
                 "$RUNNER_TEMP/ExportOptions.plist"
