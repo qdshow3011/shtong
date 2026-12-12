@@ -154,11 +154,7 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
     verify.recordSuccess(node.name, at: result.verifiedAt);
     _selectInGroup(group, node, silent: true);
     final verifiedAt = showHourMinute(result.verifiedAt!);
-    final modelPick = await _applySceneModel(
-      scenario,
-      app: app,
-      task: task,
-    );
+    final modelPick = await _applySceneModel(scenario, app: app, task: task);
     if (modelPick == null) {
       dialogs.showBanner(
         '${l10n.nodeSelected}: ${node.name} '
@@ -340,11 +336,7 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
     };
   }
 
-  String _sceneDisplayName(
-    OverseasScenario scenario,
-    AiApp app,
-    AiTask task,
-  ) {
+  String _sceneDisplayName(OverseasScenario scenario, AiApp app, AiTask task) {
     if (scenario != OverseasScenario.ai) return _scenarioLabel(scenario);
     final parts = [_scenarioLabel(scenario), _aiAppLabel(app)];
     if (task != AiTask.none) parts.add(_taskLabel(task));
@@ -434,8 +426,7 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
         if (model.id == sceneModelPick.modelId) sceneModelName = model.name;
       }
     }
-    final currentNodeName =
-        scenarioNode == null || scenarioNode.isEmpty
+    final currentNodeName = scenarioNode == null || scenarioNode.isEmpty
         ? scenarioPick?.name
         : scenarioNode;
     final verifiedAt = currentNodeName == null

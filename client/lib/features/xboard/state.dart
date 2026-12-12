@@ -528,10 +528,7 @@ class Xboard extends _$Xboard {
     return created;
   }
 
-  Future<bool> testAiKey({
-    required String baseUrl,
-    required String secret,
-  }) {
+  Future<bool> testAiKey({required String baseUrl, required String secret}) {
     return _api().testAiKey(baseUrl: baseUrl, secret: secret);
   }
 
