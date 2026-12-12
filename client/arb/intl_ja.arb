@@ -1578,13 +1578,13 @@
   "scenePickDone": "{scenario} 用にノード {node} とモデル {model} を選択",
   "@scenePickDone": {
     "placeholders": {
-      "scenario": {
-        "type": "String"
-      },
       "node": {
         "type": "String"
       },
       "model": {
+        "type": "String"
+      },
+      "scenario": {
         "type": "String"
       }
     }

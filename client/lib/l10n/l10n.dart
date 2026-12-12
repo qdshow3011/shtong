@@ -9484,7 +9484,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Picked node {node} and model {model} for {scenario}'**
-  String scenePickDone(String scenario, String node, String model);
+  String scenePickDone(String node, String model, String scenario);
 
   /// No description provided for @sceneModelPicked.
   ///

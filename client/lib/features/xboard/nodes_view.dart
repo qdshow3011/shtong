@@ -217,7 +217,7 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
       if (model.id == modelPick.modelId) modelName = model.name;
     }
     dialogs.showBanner(
-      '${l10n.scenePickDone(_sceneDisplayName(scenario, app, task), node.name, modelName)}'
+      '${l10n.scenePickDone(node.name, modelName, _sceneDisplayName(scenario, app, task))}'
       '（${_sceneModelReasonText(modelPick.reason)}，'
       '${l10n.sceneVerifiedAt(verifiedAt)}）',
     );

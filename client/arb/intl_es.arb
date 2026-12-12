@@ -1578,13 +1578,13 @@
   "scenePickDone": "Nodo {node} y modelo {model} elegidos para {scenario}",
   "@scenePickDone": {
     "placeholders": {
-      "scenario": {
-        "type": "String"
-      },
       "node": {
         "type": "String"
       },
       "model": {
+        "type": "String"
+      },
+      "scenario": {
         "type": "String"
       }
     }

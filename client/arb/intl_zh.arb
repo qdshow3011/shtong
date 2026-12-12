@@ -1578,13 +1578,13 @@
   "scenePickDone": "已为{scenario}选好节点 {node} 与模型 {model}",
   "@scenePickDone": {
     "placeholders": {
-      "scenario": {
-        "type": "String"
-      },
       "node": {
         "type": "String"
       },
       "model": {
+        "type": "String"
+      },
+      "scenario": {
         "type": "String"
       }
     }

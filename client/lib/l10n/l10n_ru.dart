@@ -5323,7 +5323,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get aiSettingOneClick => 'AI one-click setup';
 
   @override
-  String scenePickDone(String scenario, String node, String model) {
+  String scenePickDone(String node, String model, String scenario) {
     return 'Для $scenario выбраны узел $node и модель $model';
   }
 

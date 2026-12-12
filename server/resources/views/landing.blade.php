@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BestHubs - 一键连接，畅行全球网络</title>
-<meta name="description" content="BestHubs 一键连接客户端，支持 Windows、macOS、Android 与 Linux，智能分流、全局代理、手动选择。">
+<title>BestHubs - AI 大模型加速器，一键连接畅行全球</title>
+<meta name="description" content="BestHubs 是完整的 AI 大模型加速器，提供 VPN 功能与 token 功能，精选全球最佳线路与最佳模型，适用于电脑桌面、手机、PAD 等各类系统。">
 <style>
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#172033;background:#f6f8fc;line-height:1.65}
 a{text-decoration:none;color:inherit}.wrap{width:min(1180px,calc(100% - 40px));margin:auto}
@@ -23,7 +23,7 @@ h1{font-size:clamp(44px,7vw,82px);line-height:1.05;letter-spacing:-.055em;margin
 section{padding:88px 0}.section-head{max-width:760px;margin-bottom:42px}.kicker{color:#0f766e;font-weight:850;letter-spacing:.12em;font-size:13px}h2{font-size:clamp(32px,4.5vw,50px);line-height:1.15;letter-spacing:-.04em;margin:10px 0 14px}.section-head p{color:#5b6b82;font-size:18px;margin:0}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.card{background:#fff;border:1px solid #e3eaf4;border-radius:24px;padding:30px;box-shadow:0 14px 38px rgba(15,43,87,.06)}
 .icon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:25px;background:linear-gradient(135deg,#ccfbf1,#dbeafe);margin-bottom:18px}.card h3{margin:0 0 9px;font-size:21px}.card p{margin:0;color:#5b6b82}
-.download{background:linear-gradient(180deg,#eef6ff,#f8fbff)}.platforms{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}.platform{background:#fff;border:1px solid #dfe9f5;border-radius:24px;padding:26px;display:flex;flex-direction:column;box-shadow:0 16px 40px rgba(15,43,87,.07)}
+.download{background:linear-gradient(180deg,#eef6ff,#f8fbff)}.platforms{display:grid;grid-template-columns:repeat(5,1fr);gap:18px}.platform{background:#fff;border:1px solid #dfe9f5;border-radius:24px;padding:26px;display:flex;flex-direction:column;box-shadow:0 16px 40px rgba(15,43,87,.07)}
 .platform h3{font-size:24px;margin:0 0 6px}.platform p{color:#64748b;margin:0 0 20px;font-size:14px}.dl{display:block;padding:11px 13px;margin-top:9px;border-radius:13px;background:#f1f6fd;color:#174a8b;font-weight:700;font-size:14px}.dl:hover{background:#e0edff}.dl small{display:block;color:#71829a;font-weight:500}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.step{padding:28px;border-radius:24px;background:#0b2347;color:#fff}.step b{font-size:38px;color:#5eead4}.step h3{margin:8px 0}.step p{color:#c4d5ef;margin:0}
 .faq{display:grid;grid-template-columns:1fr 1fr;gap:18px}details{background:#fff;border:1px solid #e3eaf4;border-radius:18px;padding:20px 22px}summary{font-weight:800;cursor:pointer}details p{color:#5b6b82;margin:10px 0 0}
@@ -42,9 +42,9 @@ footer{padding:42px 0;background:#07142e;color:#a9bedd}.foot{display:flex;justif
 
 <main>
 <div class="hero"><div class="wrap">
-<span class="eyebrow">BestHubs v0.1.18 现已发布</span>
-<h1>一键连接<br><em>畅行全球网络</em></h1>
-<p class="lead">智能分流、全局代理、手动选择，三种模式一键切换。登录账号即可同步套餐与节点，Windows、macOS、Android、Linux 全平台覆盖。</p>
+<span class="eyebrow">BestHubs v0.1.19 现已发布</span>
+<h1>AI 大模型加速器<br><em>一键连接，畅行全球</em></h1>
+<p class="lead">BestHubs 是完整的 AI 大模型加速器，提供 VPN 功能与 token 功能，精选全球最佳线路与最佳模型。只选场景，节点与大模型自动配好并验证连通；适用于电脑桌面、手机、PAD 等各类系统。</p>
 <div class="hero-actions">
 <a class="btn btn-primary" href="#download">立即下载客户端</a>
 <a class="btn btn-light" href="/dashboard">进入个人中心</a>
@@ -52,48 +52,51 @@ footer{padding:42px 0;background:#07142e;color:#a9bedd}.foot{display:flex;justif
 </div>
 <div class="hero-note">注册登录、套餐订购、流量查询与订阅管理，均可在个人中心完成。</div>
 <div class="stats">
-<div class="stat"><b>4 大平台</b><span>Windows / macOS / Android / Linux</span></div>
-<div class="stat"><b>3 种模式</b><span>智能分流 / 全局代理 / 手动选择</span></div>
-<div class="stat"><b>一键同步</b><span>账号、套餐与节点自动同步</span></div>
-<div class="stat"><b>v0.1.18</b><span>最新发行版本</span></div>
+<div class="stat"><b>场景一键优选</b><span>选场景，节点与模型自动配好</span></div>
+<div class="stat"><b>AI 大模型</b><span>内置对话、虚拟密钥、额度提醒</span></div>
+<div class="stat"><b>配置同步</b><span>账号、套餐、节点与用量自动同步</span></div>
+<div class="stat"><b>v0.1.19</b><span>最新发行版本</span></div>
 </div>
 </div></div>
 
 <section id="features"><div class="wrap">
-<div class="section-head"><div class="kicker">FEATURES</div><h2>简单操作，完整能力</h2><p>把复杂的网络配置收进一个清晰的客户端里，日常使用只需登录、选节点、点连接。</p></div>
+<div class="section-head"><div class="kicker">FEATURES</div><h2>简单操作，完整能力</h2><p>把线路、节点与大模型收进一个清晰的客户端里，日常使用只需登录、选场景、点连接。</p></div>
 <div class="grid">
-<div class="card"><div class="icon">⚡</div><h3>一键连接</h3><p>首页集中显示连接状态、当前节点与延迟，常用操作一步到位。</p></div>
-<div class="card"><div class="icon">🧭</div><h3>智能分流</h3><p>智能分流、全局代理、手动选择自由切换，按使用场景灵活调整。</p></div>
-<div class="card"><div class="icon">🌐</div><h3>节点管理</h3><p>按地区查看节点、倍率与在线状态，支持搜索、收藏、最近使用和延迟排序。</p></div>
-<div class="card"><div class="icon">👤</div><h3>账号与套餐</h3><p>注册登录后同步套餐、剩余流量与到期时间，订单和设备统一管理。</p></div>
-<div class="card"><div class="icon">🩺</div><h3>一键诊断</h3><p>检查登录、订阅、节点延迟、DNS 与本地代理端口，问题定位更直观。</p></div>
-<div class="card"><div class="icon">🛠️</div><h3>高级功能</h3><p>本地 HTTP / SOCKS5 端口、TUN、自定义规则与 DNS、实时日志一应俱全。</p></div>
+<div class="card"><div class="icon">🎯</div><h3>场景一键优选</h3><p>通用出境、流媒体、社交通讯、开发办公、AI 应用五大场景，AI 应用再分 ChatGPT、Claude、Muse、Gemini、通用 AI。选定节点前先用该场景的真实域名验证连通，通了才切换。</p></div>
+<div class="card"><div class="icon">🤖</div><h3>AI 大模型</h3><p>客户端内置对话，流式输出、多轮上下文；模型别名与场景推荐、虚拟密钥、额度看板与 80% / 95% 提醒一应俱全。</p></div>
+<div class="card"><div class="icon">🧭</div><h3>智能分流</h3><p>国内直连、境外走代理，智能分流、全局代理、手动选择自由切换，出境网站自动走对线路。</p></div>
+<div class="card"><div class="icon">🔄</div><h3>配置同步与用量统计</h3><p>配置与套餐、权限组自动同步；节点与用户用量、每日明细在客户端、管理后台与个人中心同一口径查看。</p></div>
+<div class="card"><div class="icon">👤</div><h3>账号与套餐</h3><p>注册登录后同步套餐、流量与 AI 额度，余额充值、订单、设备与兑换码统一管理。</p></div>
+<div class="card"><div class="icon">🩺</div><h3>节点与诊断</h3><p>按地区查看节点、倍率、延迟与在线状态；一键诊断登录、订阅、DNS 与本地端口，高级功能含 TUN、自定义规则与实时日志。</p></div>
 </div></div></section>
 
 <section class="download" id="download"><div class="wrap">
-<div class="section-head"><div class="kicker">DOWNLOAD</div><h2>下载 BestHubs v0.1.18</h2><p>选择你的系统和架构直接下载。全部发行文件与校验和见 <a href="https://github.com/qdshow3011/shtong/releases/tag/v0.1.18" style="color:#2563eb;font-weight:750">GitHub Release</a>。</p></div>
+<div class="section-head"><div class="kicker">DOWNLOAD</div><h2>下载 BestHubs v0.1.19</h2><p>选择你的系统和架构直接下载。全部发行文件与校验和见 <a href="https://github.com/qdshow3011/shtong/releases/tag/v0.1.19" style="color:#2563eb;font-weight:750">GitHub Release</a>。</p></div>
 <div class="platforms">
 <div class="platform"><h3>Windows</h3><p>安装版或免安装便携版</p>
-<a class="dl" href="/downloads/v0.1.18/shtong-0.1.18-windows-amd64-setup.exe">64 位安装版<small>x64 · setup.exe</small></a>
-<a class="dl" href="/downloads/v0.1.18/shtong-0.1.18-windows-amd64-portable.zip">64 位便携版<small>x64 · portable.zip</small></a>
-<a class="dl" href="/downloads/v0.1.18/shtong-0.1.18-windows-arm64-setup.exe">ARM64 安装版<small>setup.exe</small></a>
-<a class="dl" href="/downloads/v0.1.18/shtong-0.1.18-windows-arm64-portable.zip">ARM64 便携版<small>portable.zip</small></a></div>
+<a class="dl" href="/downloads/v0.1.19/shtong-0.1.19-windows-amd64-setup.exe">64 位安装版<small>x64 · setup.exe</small></a>
+<a class="dl" href="/downloads/v0.1.19/shtong-0.1.19-windows-amd64-portable.zip">64 位便携版<small>x64 · portable.zip</small></a>
+<a class="dl" href="/downloads/v0.1.19/shtong-0.1.19-windows-arm64-setup.exe">ARM64 安装版<small>setup.exe</small></a>
+<a class="dl" href="/downloads/v0.1.19/shtong-0.1.19-windows-arm64-portable.zip">ARM64 便携版<small>portable.zip</small></a></div>
 <div class="platform"><h3>macOS</h3><p>Apple 芯片与 Intel</p>
-<a class="dl" href="/downloads/v0.1.18/shtong-0.1.18-macos-arm64.dmg">Apple 芯片版<small>arm64 · DMG</small></a>
-<a class="dl" href="/downloads/v0.1.18/shtong-0.1.18-macos-amd64.dmg">Intel 版<small>amd64 · DMG</small></a></div>
+<a class="dl" href="/downloads/v0.1.19/shtong-0.1.19-macos-arm64.dmg">Apple 芯片版<small>arm64 · DMG</small></a>
+<a class="dl" href="/downloads/v0.1.19/shtong-0.1.19-macos-amd64.dmg">Intel 版<small>amd64 · DMG</small></a></div>
 <div class="platform"><h3>Android</h3><p>APK 侧载安装</p>
-<a class="dl" href="/downloads/v0.1.18/shtong-0.1.18-android-arm64.apk">主流手机版<small>arm64 · APK（推荐）</small></a>
-<a class="dl" href="/downloads/v0.1.18/shtong-0.1.18-android-armv7.apk">32 位版<small>armv7 · APK</small></a>
-<a class="dl" href="/downloads/v0.1.18/shtong-0.1.18-android-amd64.apk">x86_64 版<small>amd64 · APK</small></a></div>
+<a class="dl" href="/downloads/v0.1.19/shtong-0.1.19-android-arm64.apk">主流手机版<small>arm64 · APK（推荐）</small></a>
+<a class="dl" href="/downloads/v0.1.19/shtong-0.1.19-android-armv7.apk">32 位版<small>armv7 · APK</small></a>
+<a class="dl" href="/downloads/v0.1.19/shtong-0.1.19-android-amd64.apk">x86_64 版<small>amd64 · APK</small></a></div>
 <div class="platform"><h3>Linux</h3><p>AppImage / deb / rpm</p>
-<a class="dl" href="/downloads/v0.1.18/shtong-0.1.18-linux-amd64.AppImage">x64 AppImage<small>amd64</small></a>
-<a class="dl" href="/downloads/v0.1.18/shtong-0.1.18-linux-amd64.deb">x64 deb<small>Debian / Ubuntu</small></a>
-<a class="dl" href="/downloads/v0.1.18/shtong-0.1.18-linux-amd64.rpm">x64 rpm<small>Fedora / RHEL</small></a>
-<a class="dl" href="/downloads/v0.1.18/shtong-0.1.18-linux-arm64.AppImage">ARM64 AppImage<small>arm64</small></a>
-<a class="dl" href="/downloads/v0.1.18/shtong-0.1.18-linux-arm64.deb">ARM64 deb<small>Debian / Ubuntu</small></a>
-<a class="dl" href="/downloads/v0.1.18/shtong-0.1.18-linux-arm64.rpm">ARM64 rpm<small>Fedora / RHEL</small></a></div>
+<a class="dl" href="/downloads/v0.1.19/shtong-0.1.19-linux-amd64.AppImage">x64 AppImage<small>amd64</small></a>
+<a class="dl" href="/downloads/v0.1.19/shtong-0.1.19-linux-amd64.deb">x64 deb<small>Debian / Ubuntu</small></a>
+<a class="dl" href="/downloads/v0.1.19/shtong-0.1.19-linux-amd64.rpm">x64 rpm<small>Fedora / RHEL</small></a>
+<a class="dl" href="/downloads/v0.1.19/shtong-0.1.19-linux-arm64.AppImage">ARM64 AppImage<small>arm64</small></a>
+<a class="dl" href="/downloads/v0.1.19/shtong-0.1.19-linux-arm64.deb">ARM64 deb<small>Debian / Ubuntu</small></a>
+<a class="dl" href="/downloads/v0.1.19/shtong-0.1.19-linux-arm64.rpm">ARM64 rpm<small>Fedora / RHEL</small></a></div>
+<div class="platform"><h3>iOS</h3><p>未签名构建，不能直接安装</p>
+<a class="dl" href="/downloads/v0.1.19/shtong-0.1.19-ios-UNSIGNED-not-installable.ipa">iOS 未签名包<small>IPA · 需自签或等 TestFlight</small></a>
+<p style="margin-top:12px">TestFlight 版筹备中，届时可直接安装。</p></div>
 </div>
-<p style="color:#64748b">文件校验：<a href="/downloads/v0.1.18/shtong-0.1.18-SHA256SUMS" style="color:#2563eb;font-weight:700">SHA256SUMS</a>。iOS 版暂未发行。</p>
+<p style="color:#64748b">文件校验：<a href="/downloads/v0.1.19/shtong-0.1.19-SHA256SUMS" style="color:#2563eb;font-weight:700">SHA256SUMS</a>。Android 为未签名 APK，需侧载安装；iOS 包为未签名构建，不能直接安装，TestFlight 版筹备中。</p>
 </div></section>
 
 <section id="guide"><div class="wrap">
@@ -101,7 +104,7 @@ footer{padding:42px 0;background:#07142e;color:#a9bedd}.foot{display:flex;justif
 <div class="steps">
 <div class="step"><b>01</b><h3>注册账号</h3><p>进入个人中心注册或登录，选择适合的套餐。</p></div>
 <div class="step"><b>02</b><h3>下载客户端</h3><p>按设备系统下载安装，用同一账号登录并同步。</p></div>
-<div class="step"><b>03</b><h3>一键连接</h3><p>选择模式与节点，点击连接即可开始使用。</p></div>
+<div class="step"><b>03</b><h3>选场景，一键连接</h3><p>选一个场景，节点与大模型自动配好并验证连通，点击连接即可开始使用。</p></div>
 </div></div></section>
 
 <section id="faq" style="padding-top:0"><div class="wrap">
@@ -110,6 +113,8 @@ footer{padding:42px 0;background:#07142e;color:#a9bedd}.foot{display:flex;justif
 <details><summary>个人中心在哪里？</summary><p>点击页面顶部或首屏的“个人中心”，即可注册、登录、订购套餐并查看流量。</p></details>
 <details><summary>管理后台在哪里？</summary><p>点击页面顶部或首屏的“管理后台”，使用管理员账号登录。</p></details>
 <details><summary>Android 应该下载哪个？</summary><p>绝大多数手机选 arm64 版；较老的 32 位设备选 armv7 版。</p></details>
+<details><summary>场景一键优选是什么？</summary><p>你只选场景（例如 AI 应用里的 ChatGPT），系统自动挑最优节点和大模型，并在切换前用该场景的真实域名验证节点连通，验证通过才生效；手动改节点、改模型仍然保留。</p></details>
+<details><summary>iOS 能装吗？</summary><p>当前 iOS 包是未签名构建，不能直接安装到 iPhone / iPad；需要自签工具重签，或等 TestFlight 版发布后通过邀请安装。</p></details>
 <details><summary>连接不上怎么办？</summary><p>先在客户端运行一键诊断，确认账号套餐、订阅同步和节点延迟，再切换节点重试。</p></details>
 </div></div></section>
 
@@ -118,6 +123,6 @@ footer{padding:42px 0;background:#07142e;color:#a9bedd}.foot{display:flex;justif
 <div class="hero-actions" style="justify-content:center"><a class="btn btn-light" href="#download">下载客户端</a><a class="btn btn-ghost" href="/dashboard">个人中心</a><a class="btn btn-ghost" href="/{{ $admin_path }}">管理后台</a></div>
 </div></div></section>
 </main>
-<footer><div class="wrap foot"><div><b>BestHubs</b><div>一键连接，畅行全球网络。</div></div><div><a href="/dashboard">个人中心</a>　<a href="/{{ $admin_path }}">管理后台</a>　<a href="#download">下载</a></div><div>© {{ date('Y') }} BestHubs</div></div></footer>
+<footer><div class="wrap foot"><div><b>BestHubs</b><div>AI 大模型加速器，一键连接畅行全球。</div></div><div><a href="/dashboard">个人中心</a>　<a href="/{{ $admin_path }}">管理后台</a>　<a href="#download">下载</a></div><div>© {{ date('Y') }} BestHubs</div></div></footer>
 </body>
 </html>

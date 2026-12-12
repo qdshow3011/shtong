@@ -5034,7 +5034,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiSettingOneClick => 'AI一键配置';
 
   @override
-  String scenePickDone(String scenario, String node, String model) {
+  String scenePickDone(String node, String model, String scenario) {
     return '已为$scenario选好节点 $node 与模型 $model';
   }
 

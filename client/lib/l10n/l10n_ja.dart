@@ -5111,7 +5111,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get aiSettingOneClick => 'AI one-click setup';
 
   @override
-  String scenePickDone(String scenario, String node, String model) {
+  String scenePickDone(String node, String model, String scenario) {
     return '$scenario 用にノード $node とモデル $model を選択';
   }
 
