@@ -1,7 +1,7 @@
 import Flutter
 import UIKit
 
-/// DIAG 0409: 0408 (scene lifecycle adopted) turned black screen into a
+/// DIAG 0410: 0408 (scene lifecycle adopted) turned black screen into a
 /// white screen with no visible text. The native overlay and the Flutter
 /// page were both white, so they could not be told apart, and the overlay
 /// sat in the scene window where the Flutter view may cover it.
@@ -39,7 +39,7 @@ class SceneDelegate: FlutterSceneDelegate {
         controller.view.backgroundColor = .red
 
         let label = UILabel()
-        label.text = "DIAG NATIVE 0409"
+        label.text = "DIAG NATIVE 0410"
         label.textColor = .white
         label.font = .boldSystemFont(ofSize: 34)
         label.textAlignment = .center
