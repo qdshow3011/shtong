@@ -21,6 +21,12 @@ if (is_string($aiAliases)) {
     $aiAliases = is_array($decoded) ? $decoded : null;
 }
 
+$aiSceneModels = $aiSetting('ai_scene_models', null);
+if (is_string($aiSceneModels)) {
+    $decoded = json_decode($aiSceneModels, true);
+    $aiSceneModels = is_array($decoded) ? $decoded : null;
+}
+
 return [
     // OpenRouter 真实密钥仅从环境变量读取，绝不下发客户端、绝不进后台配置
     'openrouter_api_key' => env('OPENROUTER_API_KEY'),
@@ -42,4 +48,28 @@ return [
         'besthubs/coding' => env('AI_ALIAS_CODING', 'anthropic/claude-sonnet-5.5'),
         'besthubs/flagship' => env('AI_ALIAS_FLAGSHIP', 'openai/gpt-6.2-sol'),
     ], is_array($aiAliases) ? $aiAliases : []),
+    // 场景 -> 优先模型列表（模型 ID 或稳定别名，按顺序取目录中启用的第一个）；
+    // 后台 AI系统配置可整体覆盖（ai_scene_models，JSON），客户端无映射时用内置启发式回退。
+    // 一级类 5 个：general/streaming/social/work/ai；AI 应用下二级类 5 个：
+    // ai.chatgpt/ai.claude/ai.muse/ai.gemini/ai.general；任务偏好 6 个：
+    // task.chat/task.coding/task.translate/task.longform/task.writing/task.review。
+    // 任务偏好只在 AI 应用内生效，且不改变“用哪个 AI”（同厂商内微调）。
+    'scene_models' => is_array($aiSceneModels) ? $aiSceneModels : [
+        'general' => ['besthubs/fast', 'besthubs/balanced'],
+        'streaming' => ['besthubs/fast', 'besthubs/balanced'],
+        'social' => ['besthubs/fast', 'besthubs/balanced'],
+        'work' => ['besthubs/coding', 'besthubs/balanced'],
+        'ai' => ['besthubs/balanced', 'besthubs/flagship'],
+        'ai.chatgpt' => ['openai/gpt-6.2-sol', 'openai/gpt-6.1-terra', 'besthubs/flagship'],
+        'ai.claude' => ['anthropic/claude-sonnet-5.5', 'anthropic/claude-opus-5.5', 'besthubs/balanced'],
+        'ai.muse' => ['meta-llama/llama-4-maverick', 'meta-llama/llama-4-scout', 'besthubs/balanced'],
+        'ai.gemini' => ['google/gemini-4-neon', 'google/gemini-4-hydrogen', 'besthubs/balanced'],
+        'ai.general' => ['besthubs/balanced', 'besthubs/flagship'],
+        'task.chat' => ['besthubs/fast', 'besthubs/balanced'],
+        'task.coding' => ['besthubs/coding', 'anthropic/claude-sonnet-5.5'],
+        'task.translate' => ['besthubs/fast', 'besthubs/balanced'],
+        'task.longform' => ['besthubs/flagship', 'besthubs/balanced'],
+        'task.writing' => ['besthubs/balanced', 'besthubs/flagship'],
+        'task.review' => ['besthubs/coding', 'anthropic/claude-sonnet-5.5'],
+    ],
 ];

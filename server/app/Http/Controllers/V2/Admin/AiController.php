@@ -8,6 +8,7 @@ use App\Models\AiUsage;
 use App\Models\User;
 use App\Services\Ai\AiEntitlementService;
 use App\Services\Ai\AiModelSyncService;
+use App\Services\Ai\AiSceneModelService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -22,6 +23,7 @@ class AiController extends Controller
         'ai_default_max_output_tokens' => 'default_max_output_tokens',
         'ai_base_url' => 'base_url',
         'ai_aliases' => 'aliases',
+        'ai_scene_models' => 'scene_models',
     ];
 
     private const ALIAS_KEYS = ['besthubs/fast', 'besthubs/balanced', 'besthubs/coding', 'besthubs/flagship'];
@@ -50,6 +52,9 @@ class AiController extends Controller
             'base_url' => 'sometimes|url|max:255',
             'aliases' => 'sometimes|array',
             'aliases.*' => 'string|max:128',
+            'scene_models' => 'sometimes|array',
+            'scene_models.*' => 'array',
+            'scene_models.*.*' => 'string|max:128',
         ]);
         $settings = [];
         foreach (self::SETTING_KEYS as $settingKey => $configKey) {
@@ -61,6 +66,12 @@ class AiController extends Controller
                 $value = array_intersect_key($value, array_flip(self::ALIAS_KEYS));
                 $settings[$settingKey] = json_encode($value);
                 config()->set('ai.aliases', array_merge((array) config('ai.aliases', []), $value));
+                continue;
+            }
+            if ($configKey === 'scene_models') {
+                $value = array_intersect_key($value, array_flip(AiSceneModelService::SCENARIOS));
+                $settings[$settingKey] = json_encode($value);
+                config()->set('ai.scene_models', $value);
                 continue;
             }
             $settings[$settingKey] = $value;
@@ -94,6 +105,10 @@ class AiController extends Controller
         if (is_string($config['aliases'])) {
             $decoded = json_decode($config['aliases'], true);
             $config['aliases'] = is_array($decoded) ? $decoded : (array) config('ai.aliases', []);
+        }
+        if (is_string($config['scene_models'])) {
+            $decoded = json_decode($config['scene_models'], true);
+            $config['scene_models'] = is_array($decoded) ? $decoded : (array) config('ai.scene_models', []);
         }
         $config['cny_per_credit'] = (float) $config['cny_per_credit'];
         $config['monthly_cap_cents'] = (int) $config['monthly_cap_cents'];
