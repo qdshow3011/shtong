@@ -146,8 +146,17 @@ class Bootstrap {
     if (globalState.isAttach == true) {
       return;
     }
-    await _initApp();
-    globalState.isAttach = true;
+    try {
+      await _initApp();
+    } catch (error, stack) {
+      commonPrint.log(
+        'Launch init failed: $error\n$stack',
+        logLevel: LogLevel.error,
+      );
+    } finally {
+      _container.read(initProvider.notifier).value = true;
+      globalState.isAttach = true;
+    }
   }
 
   ProviderContainer get _container => globalState.container;
@@ -187,8 +196,10 @@ class Bootstrap {
     // core come up behind it. Other platforms keep the ordered start,
     // bounded so a hung core can never hold init hostage either.
     if (system.isIOS) {
+      // The tunnel (and its system VPN prompt) starts only when the
+      // user connects; auto-starting it at launch blacked out the
+      // first screen behind the permission/tunnel wait.
       _container.read(initProvider.notifier).value = true;
-      unawaited(_startCoreAfterInit());
     } else {
       try {
         await _container
@@ -214,26 +225,6 @@ class Bootstrap {
     unawaited(_container.read(mitmModulesActionProvider.notifier).autoUpdate());
     await bootGuard.markRunning();
     unawaited(_container.read(locationPermissionsProvider.notifier).refresh());
-  }
-
-  Future<void> _startCoreAfterInit() async {
-    try {
-      await _container
-          .read(coreActionProvider.notifier)
-          .startCore()
-          .timeout(const Duration(seconds: 45));
-      if (!_bootDecision.isDegraded) {
-        await _container
-            .read(setupActionProvider.notifier)
-            .initStatus()
-            .timeout(const Duration(seconds: 45));
-      }
-    } catch (error) {
-      commonPrint.log(
-        'iOS core start did not settle after launch: $error',
-        logLevel: LogLevel.warning,
-      );
-    }
   }
 
   Future<void> _showCrashRecoveryTip() async {

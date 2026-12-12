@@ -24,6 +24,27 @@ void main() {
           appPath.sharedPreferencesPath,
         );
       }
+      ErrorWidget.builder = (details) {
+        return Directionality(
+          textDirection: TextDirection.ltr,
+          child: ColoredBox(
+            color: const Color(0xFFFFFFFF),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'BestHubs failed to render:\n${details.exception}',
+                  style: const TextStyle(
+                    color: Color(0xFFB00020),
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      };
+      runApp(const _SplashApp());
       FlutterError.onError = (details) {
         Future.microtask(() {
           commonPrint.log(
@@ -72,4 +93,24 @@ Widget initFailureApp(Object error, StackTrace stack) {
 Future<void> _exitAfterInitFailure() async {
   await system.exit();
   window?.forceExit();
+}
+
+class _SplashApp extends StatelessWidget {
+  const _SplashApp();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Directionality(
+      textDirection: TextDirection.ltr,
+      child: ColoredBox(
+        color: Color(0xFFFFFFFF),
+        child: Center(
+          child: Text(
+            'BestHubs',
+            style: TextStyle(color: Color(0xFF111111), fontSize: 28),
+          ),
+        ),
+      ),
+    );
+  }
 }
