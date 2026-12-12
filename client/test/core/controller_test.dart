@@ -11,6 +11,8 @@ import 'package:shtong/models/models.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:test/test.dart';
 
+import '../helpers/app_paths.dart';
+
 class MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
 
 void main() {
@@ -189,6 +191,68 @@ void main() {
         );
 
         expect(await controller.validateProfile(path), contains('订阅配置为空'));
+      });
+    });
+
+    group('getProxiesGroups', () {
+      late Directory dir;
+
+      setUp(() async {
+        dir = Directory.systemTemp.createTempSync('proxies_groups_test');
+        await useAppPaths(dir);
+        final profiles = Directory('${dir.path}/profiles')
+          ..createSync(recursive: true);
+        File('${profiles.path}/7.yaml').writeAsStringSync(
+          'proxies:\n'
+          '  - name: hk-node\n'
+          '    type: trojan\n'
+          'proxy-groups:\n'
+          '  - name: BestHubs\n'
+          '    type: select\n'
+          '    proxies: [hk-node, DIRECT]\n',
+        );
+        when(() => mock.getProxies()).thenThrow(
+          const CoreMethodException(
+            code: 'core_unavailable',
+            message: 'not connected',
+          ),
+        );
+      });
+
+      tearDown(() => dir.deleteSync(recursive: true));
+
+      test('reads groups from the profile when the Core is down', () async {
+        final groups = await controller.getProxiesGroups(
+          sortType: ProxiesSortType.none,
+          delayMap: const {},
+          selectedMap: const {},
+          defaultTestUrl: 'http://x.com',
+          profileId: 7,
+        );
+
+        expect(groups, hasLength(1));
+        expect(groups.single.name, 'BestHubs');
+        expect(
+          groups.single.all.map((proxy) => proxy.name),
+          contains('hk-node'),
+        );
+      });
+
+      test('changeProxy persists the pick when the Core is down', () async {
+        when(
+          () => mock.changeProxy(any()),
+        ).thenThrow(
+          const CoreMethodException(
+            code: 'core_unavailable',
+            message: 'not connected',
+          ),
+        );
+
+        final result = await controller.changeProxy(
+          const ChangeProxyParams(groupName: 'BestHubs', proxyName: 'hk-node'),
+        );
+
+        expect(result.changed, isTrue);
       });
     });
 

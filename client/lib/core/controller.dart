@@ -228,8 +228,17 @@ extension type CoreController._(CoreHandlerInterface _interface)
     required DelayMap delayMap,
     required Map<String, String> selectedMap,
     required String defaultTestUrl,
+    int? profileId,
   }) async {
-    final proxiesData = await _interface.getProxies();
+    late final ProxiesData proxiesData;
+    try {
+      proxiesData = await _interface.getProxies();
+    } catch (error) {
+      if (!isUnansweredCoreError(error) || profileId == null) {
+        rethrow;
+      }
+      proxiesData = await _proxiesDataLocally(profileId);
+    }
     return toGroupsTask(
       ComputeGroupsState(
         proxiesData: proxiesData,
@@ -239,6 +248,86 @@ extension type CoreController._(CoreHandlerInterface _interface)
         defaultTestUrl: defaultTestUrl,
       ),
     );
+  }
+
+  /// Before the tunnel first starts there is no Core to list proxies, so
+  /// the groups are derived from the synced profile file; without this
+  /// every panel node reads as not in the subscription and nothing can
+  /// be picked to connect with.
+  Future<ProxiesData> _proxiesDataLocally(int profileId) async {
+    final path = await appPath.getProfilePath(profileId.toString());
+    commonPrint.log(
+      'Core unavailable, reading proxies locally: $path',
+      logLevel: LogLevel.warning,
+    );
+    final decoded = loadPlainYaml(await File(path).readAsString());
+    if (decoded is! Map) {
+      return const ProxiesData(proxies: {}, all: []);
+    }
+    final config = _dynamicMap(decoded);
+    final proxies = <String, dynamic>{};
+    void addProxy(String name, String type) {
+      proxies.putIfAbsent(name, () => {'name': name, 'type': type});
+    }
+
+    if (config['proxies'] case final List<dynamic> items) {
+      for (final item in items) {
+        if (item case {'name': final String name, 'type': final String type}) {
+          addProxy(name, type);
+        }
+      }
+    }
+    for (final name in const ['DIRECT', 'REJECT']) {
+      addProxy(name, name);
+    }
+    final all = <String>[];
+    if (config['proxy-groups'] case final List<dynamic> groups) {
+      for (final item in groups) {
+        if (item case {
+          'name': final String name,
+          'type': final String type,
+          'proxies': final List<dynamic> members,
+        }) {
+          final memberNames = [
+            for (final member in members)
+              if (member is String) member,
+          ];
+          for (final member in memberNames) {
+            addProxy(member, 'Selector');
+          }
+          proxies[name] = {
+            'name': name,
+            'type': _groupTypeName(type),
+            'all': memberNames,
+            'now': memberNames.firstOrNull,
+            if (item['hidden'] == true) 'hidden': true,
+          };
+          all.add(name);
+        }
+      }
+    }
+    return ProxiesData(proxies: proxies, all: all);
+  }
+
+  String _groupTypeName(String type) => switch (type.toLowerCase()) {
+    'url-test' || 'urltest' => 'URLTest',
+    'fallback' => 'Fallback',
+    'load-balance' || 'loadbalance' => 'LoadBalance',
+    'relay' => 'Relay',
+    _ => 'Selector',
+  };
+
+  /// Picking a node before the tunnel starts only persists the choice;
+  /// the Core applies it from the selected map when it starts.
+  Future<ChangeProxyResult> changeProxy(ChangeProxyParams params) async {
+    try {
+      return await _interface.changeProxy(params);
+    } catch (error) {
+      if (!isUnansweredCoreError(error)) {
+        rethrow;
+      }
+      return const ChangeProxyResult(changed: true);
+    }
   }
 
   Future<Map<String, dynamic>> readConfig(int id) async {
