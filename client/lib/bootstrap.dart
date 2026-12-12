@@ -180,15 +180,60 @@ class Bootstrap {
         _container.read(patchClashConfigProvider).mixedPort,
       );
     }
-    await _container.read(coreActionProvider.notifier).startCore();
-    if (!_bootDecision.isDegraded) {
-      await _container.read(setupActionProvider.notifier).initStatus();
+    // On iOS the core lives in the PacketTunnel extension, so starting it
+    // raises the system VPN-permission prompt and waits on the tunnel.
+    // Awaiting that here dead-waits first launch behind a black screen
+    // when the tunnel is slow or refused; enter the UI first and let the
+    // core come up behind it. Other platforms keep the ordered start,
+    // bounded so a hung core can never hold init hostage either.
+    if (system.isIOS) {
+      _container.read(initProvider.notifier).value = true;
+      unawaited(_startCoreAfterInit());
+    } else {
+      try {
+        await _container
+            .read(coreActionProvider.notifier)
+            .startCore()
+            .timeout(const Duration(seconds: 30));
+        if (!_bootDecision.isDegraded) {
+          await _container
+              .read(setupActionProvider.notifier)
+              .initStatus()
+              .timeout(const Duration(seconds: 30));
+        }
+      } catch (error) {
+        commonPrint.log(
+          'Core start did not settle during launch: $error',
+          logLevel: LogLevel.warning,
+        );
+      } finally {
+        _container.read(initProvider.notifier).value = true;
+      }
     }
-    _container.read(initProvider.notifier).value = true;
     unawaited(_container.read(resourcesActionProvider.notifier).autoUpdate());
     unawaited(_container.read(mitmModulesActionProvider.notifier).autoUpdate());
     await bootGuard.markRunning();
     unawaited(_container.read(locationPermissionsProvider.notifier).refresh());
+  }
+
+  Future<void> _startCoreAfterInit() async {
+    try {
+      await _container
+          .read(coreActionProvider.notifier)
+          .startCore()
+          .timeout(const Duration(seconds: 45));
+      if (!_bootDecision.isDegraded) {
+        await _container
+            .read(setupActionProvider.notifier)
+            .initStatus()
+            .timeout(const Duration(seconds: 45));
+      }
+    } catch (error) {
+      commonPrint.log(
+        'iOS core start did not settle after launch: $error',
+        logLevel: LogLevel.warning,
+      );
+    }
   }
 
   Future<void> _showCrashRecoveryTip() async {

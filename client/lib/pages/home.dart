@@ -20,7 +20,10 @@ class HomePage extends ConsumerWidget {
     );
     // The window is revealed on this frame; under the Windows sidebar
     // material an unpainted body shows black until the next frame lands.
-    if (!hasViewSize) {
+    // Mobile has no such reveal, and gating on a size that only arrives
+    // via a post-frame callback can strand first launch on a black page,
+    // so only desktop waits for the measured size.
+    if (!hasViewSize && system.isDesktop) {
       return ColoredBox(color: SurfaceLevel.page.colorOf(context.colorScheme));
     }
     return HomeBackScopeContainer(
