@@ -33,6 +33,22 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
   var _query = '';
   var _sort = NodeSort.recommended;
   var _verifying = false;
+  String? _manualNodeName;
+
+  /// Scene operations run one at a time; a newer pick supersedes a
+  /// queued older one instead of being swallowed by it.
+  Future<void> _sceneQueue = Future.value();
+  var _sceneGeneration = 0;
+
+  Future<void> _enqueueScene(Future<void> Function() operation) {
+    final generation = ++_sceneGeneration;
+    final run = _sceneQueue.then((_) async {
+      if (generation != _sceneGeneration) return;
+      await operation();
+    });
+    _sceneQueue = run.catchError((Object _) {});
+    return run;
+  }
 
   @override
   void initState() {
@@ -103,9 +119,12 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
   /// ranked node, and when all fail nothing switches and the tried nodes
   /// are reported. A missing AI overview or entitlement only drops the
   /// model half; the node half still applies and reports alone.
-  Future<void> _applyScenario(OverseasScenario scenario) async {
-    if (_verifying) return;
-    ref.read(overseasScenarioProvider.notifier).select(scenario);
+  Future<void> _applyScenario(OverseasScenario scenario) {
+    return _enqueueScene(() => _applyScenarioNow(scenario));
+  }
+
+  Future<void> _applyScenarioNow(OverseasScenario scenario) async {
+    final previousScenario = ref.read(overseasScenarioProvider);
     final app = ref.read(aiAppProvider);
     final task = ref.read(aiTaskProvider);
     final verify = ref.read(sceneVerifyProvider.notifier);
@@ -126,22 +145,50 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
       );
       return;
     }
-    setState(() => _verifying = true);
-    final result = await verifySceneNodes(
-      candidates: ranked,
-      probeUrl: sceneProbeUrl(scenario, app),
-      probe: (node, url) => ref
-          .read(proxiesActionProvider.notifier)
-          .probeProxy(proxyName: node.name, testUrl: url),
-    );
+    // Probing needs a running core; without one every candidate fails.
+    // Start it first, and roll the scene back if it will not start so a
+    // persisted scene never points at the old node.
+    if (!ref.read(isStartProvider)) {
+      var started = false;
+      try {
+        started = await ref.read(setupActionProvider.notifier).setRunning(true);
+      } catch (_) {
+        started = false;
+      }
+      if (!mounted) return;
+      if (!started && !ref.read(isStartProvider)) {
+        ref.read(overseasScenarioProvider.notifier).select(previousScenario);
+        dialogs.showBanner(
+          currentAppLocalizations.sceneStartFailed,
+          level: BannerLevel.warning,
+        );
+        return;
+      }
+    }
+    ref.read(overseasScenarioProvider.notifier).select(scenario);
+    if (mounted) setState(() => _verifying = true);
+    SceneVerifyResult result;
+    try {
+      result = await verifySceneNodes(
+        candidates: ranked,
+        probeUrl: sceneProbeUrl(scenario, app),
+        probe: (node, url) => ref
+            .read(proxiesActionProvider.notifier)
+            .probeProxy(proxyName: node.name, testUrl: url),
+      );
+    } finally {
+      if (mounted) setState(() => _verifying = false);
+    }
     if (!mounted) return;
-    setState(() => _verifying = false);
     for (final attempt in result.tried) {
       if (!attempt.passed) verify.recordFailure(attempt.nodeName);
     }
     final l10n = currentAppLocalizations;
     final node = result.node;
     if (node == null) {
+      // Nothing verified: keep the previous scene persisted too, so the
+      // stored scene and the live node stay in agreement.
+      ref.read(overseasScenarioProvider.notifier).select(previousScenario);
       dialogs.showBanner(
         l10n.sceneVerifyAllFailed(
           _sceneDisplayName(scenario, app, task),
@@ -152,9 +199,11 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
       return;
     }
     verify.recordSuccess(node.name, at: result.verifiedAt);
+    _manualNodeName = null;
     _selectInGroup(group, node, silent: true);
     final verifiedAt = showHourMinute(result.verifiedAt!);
     final modelPick = await _applySceneModel(scenario, app: app, task: task);
+    if (!mounted) return;
     if (modelPick == null) {
       dialogs.showBanner(
         '${l10n.nodeSelected}: ${node.name} '
@@ -174,31 +223,36 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
     );
   }
 
-  Future<void> _applyAiApp(AiApp app) async {
-    ref.read(aiAppProvider.notifier).select(app);
-    await _applyScenario(OverseasScenario.ai);
+  Future<void> _applyAiApp(AiApp app) {
+    return _enqueueScene(() async {
+      ref.read(aiAppProvider.notifier).select(app);
+      await _applyScenarioNow(OverseasScenario.ai);
+    });
   }
 
   /// A task preference only re-picks the model; the node is already
-  /// verified for the app, so no probe runs here.
-  Future<void> _applyTask(AiTask task) async {
-    ref.read(aiTaskProvider.notifier).select(task);
-    if (ref.read(overseasScenarioProvider) != OverseasScenario.ai) return;
-    final modelPick = await _applySceneModel(
-      OverseasScenario.ai,
-      app: ref.read(aiAppProvider),
-      task: task,
-    );
-    if (modelPick == null) return;
-    final overview = ref.read(xboardProvider).aiOverview;
-    var modelName = modelPick.modelId;
-    for (final model in overview?.chatModels ?? const []) {
-      if (model.id == modelPick.modelId) modelName = model.name;
-    }
-    dialogs.showBanner(
-      '${currentAppLocalizations.sceneModelPicked(modelName)}'
-      '（${_sceneModelReasonText(modelPick.reason)}）',
-    );
+  /// verified for the app, so no probe runs here. Serialized with any
+  /// running scene pick so the two never interleave.
+  Future<void> _applyTask(AiTask task) {
+    return _enqueueScene(() async {
+      ref.read(aiTaskProvider.notifier).select(task);
+      if (ref.read(overseasScenarioProvider) != OverseasScenario.ai) return;
+      final modelPick = await _applySceneModel(
+        OverseasScenario.ai,
+        app: ref.read(aiAppProvider),
+        task: task,
+      );
+      if (!mounted || modelPick == null) return;
+      final overview = ref.read(xboardProvider).aiOverview;
+      var modelName = modelPick.modelId;
+      for (final model in overview?.chatModels ?? const []) {
+        if (model.id == modelPick.modelId) modelName = model.name;
+      }
+      dialogs.showBanner(
+        '${currentAppLocalizations.sceneModelPicked(modelName)}'
+        '（${_sceneModelReasonText(modelPick.reason)}）',
+      );
+    });
   }
 
   Future<SceneModelPick?> _applySceneModel(
@@ -215,6 +269,7 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
       } catch (_) {
         return null;
       }
+      if (!mounted) return null;
       overview = ref.read(xboardProvider).aiOverview;
     }
     if (overview == null) return null;
@@ -265,6 +320,7 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
   }
 
   void _connect(CatalogNode node) {
+    _manualNodeName = node.name;
     final scenario = ref.read(overseasScenarioProvider);
     if (scenario != OverseasScenario.general &&
         scenarioEligible(node, scenario)) {
@@ -481,10 +537,15 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
                               _sceneDisplayName(scenario, app, task),
                               currentNodeName,
                               sceneModelName,
+                              if (_manualNodeName != null &&
+                                  _manualNodeName == currentNodeName)
+                                l10n.sceneManualNode,
                               if (verifiedAt != null)
-                                l10n.sceneVerifiedAt(
-                                  showHourMinute(verifiedAt),
-                                ),
+                                sceneVerificationExpired(verifiedAt)
+                                    ? l10n.sceneVerifiedExpired
+                                    : l10n.sceneVerifiedAt(
+                                        showHourMinute(verifiedAt),
+                                      ),
                             ].whereType<String>().join(' · '),
                     ),
                     options: OverseasScenario.values,
@@ -492,6 +553,17 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
                     textBuilder: _scenarioLabel,
                     onChanged: (value) => unawaited(_applyScenario(value)),
                   ),
+                  if (globalModeDirect(
+                    mode: ref.watch(
+                      patchClashConfigProvider.select((state) => state.mode),
+                    ),
+                    groups: groups,
+                    selectedMap: ref.watch(selectedMapProvider),
+                  ))
+                    DecorationListItem(
+                      leading: const GlyphIcon(AppGlyphs.warning),
+                      title: Text(l10n.globalDirectSceneWarning),
+                    ),
                   if (scenario == OverseasScenario.ai)
                     ListItem<AiApp>.options(
                       leading: const GlyphIcon(AppGlyphs.sparkle),
@@ -632,4 +704,63 @@ class _XboardNodesViewState extends ConsumerState<XboardNodesView> {
       ),
     );
   }
+}
+
+/// After a background subscription sync, re-pick the scene node when the
+/// selected one vanished or stopped being eligible. Only while the core
+/// is running: a background timer must not start the VPN, and probing
+/// needs the core. Silent on success; failures keep the current node.
+Future<void> healSceneSelection(WidgetRef ref) async {
+  final scenario = ref.read(overseasScenarioProvider);
+  if (scenario == OverseasScenario.general) return;
+  if (!ref.read(isStartProvider)) return;
+  final app = ref.read(aiAppProvider);
+  final groups = ref.read(groupsProvider);
+  final group = scenarioGroupFor(groups, scenario, app: app);
+  if (group == null) return;
+  final delayMap = ref.read(delayDataSourceProvider);
+  final catalog = buildNodeCatalog(
+    groups: groups,
+    selectedMap: ref.read(selectedMapProvider),
+    panelNodes: ref.read(xboardProvider).servers,
+    delays: {for (final byName in delayMap.values) ...byName},
+    marks: ref.read(proxyMarksProvider),
+  );
+  if (catalog.isEmpty) return;
+  final selected = group.getCurrentSelectedName(
+    ref.read(selectedMapProvider)[group.name] ?? '',
+  );
+  if (scenarioSelectionStillEligible(
+    nodes: catalog,
+    scenario: scenario,
+    selectedNodeName: selected,
+  )) {
+    return;
+  }
+  final ranked = rankScenarioNodes(
+    catalog,
+    scenario,
+    demoted: ref.read(sceneVerifyProvider).demotedNames(),
+  );
+  if (ranked.isEmpty) return;
+  final result = await verifySceneNodes(
+    candidates: ranked,
+    probeUrl: sceneProbeUrl(scenario, app),
+    probe: (node, url) => ref
+        .read(proxiesActionProvider.notifier)
+        .probeProxy(proxyName: node.name, testUrl: url),
+  );
+  final verify = ref.read(sceneVerifyProvider.notifier);
+  for (final attempt in result.tried) {
+    if (!attempt.passed) verify.recordFailure(attempt.nodeName);
+  }
+  final node = result.node;
+  if (node == null) return;
+  verify.recordSuccess(node.name, at: result.verifiedAt);
+  selectGroupProxy(
+    ref,
+    groupName: group.name,
+    groupType: group.type,
+    proxyName: node.name,
+  );
 }

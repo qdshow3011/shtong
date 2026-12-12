@@ -49,7 +49,8 @@ class TrafficAccumulator {
 
   final Map<String, Map<String, RequestTraffic>> _totals;
 
-  final Map<String, RequestTraffic> _lastById = {};
+  final Map<String, ({RequestTraffic bytes, DateTime start, String node})>
+  _lastById = {};
 
   List<({String node, String date, int upload, int download})> get entries {
     final rows = <({String node, String date, int upload, int download})>[];
@@ -79,13 +80,20 @@ class TrafficAccumulator {
       seenIds.add(connection.id);
       final chains = connection.chains;
       if (chains.isEmpty) continue;
-      final exit = chains.last;
+      // mihomo chains run [node, group, parent group...]: first is the exit.
+      final exit = chains.first;
       if (exit.isEmpty || _nonNodeExits.contains(exit)) continue;
       final current = (
         upload: connection.upload,
         download: connection.download,
       );
-      final last = _lastById[connection.id];
+      final seen = _lastById[connection.id];
+      // A reused id (new start time or exit node) is a new connection:
+      // its full counters count, never a delta against the old one.
+      final last =
+          seen != null && seen.start == connection.start && seen.node == exit
+          ? seen.bytes
+          : null;
       final growth = (
         upload: last == null
             ? current.upload
@@ -98,7 +106,11 @@ class TrafficAccumulator {
             ? current.download - last.download
             : current.download,
       );
-      _lastById[connection.id] = current;
+      _lastById[connection.id] = (
+        bytes: current,
+        start: connection.start,
+        node: exit,
+      );
       if (growth.upload <= 0 && growth.download <= 0) continue;
       final days = _totals.putIfAbsent(exit, () => {});
       final previous = days[date] ?? (upload: 0, download: 0);

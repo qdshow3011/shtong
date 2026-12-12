@@ -160,9 +160,12 @@ class CommonAction extends _$CommonAction {
         accumulator: _trafficAccumulator,
         servers: servers.nodes,
       );
-      _trafficLastFlush = DateTime.now();
+      // Empty (nothing mappable yet) must not start the 5-minute clock,
+      // and a failed send keeps the cumulative totals so the next tick
+      // retries them; only a landed send stamps lastFlush.
       if (entries.isEmpty) return;
       await client.reportTraffic(deviceKey: panel.deviceKey, entries: entries);
+      _trafficLastFlush = DateTime.now();
     } catch (error) {
       commonPrint.log(
         'Traffic report failed: $error',

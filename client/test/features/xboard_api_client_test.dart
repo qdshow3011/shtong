@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:shtong/features/xboard/api_client.dart';
+import 'package:shtong/features/xboard/latency_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 typedef _Reply = ({
@@ -602,6 +603,68 @@ void main() {
           ),
         ),
       );
+    });
+  });
+
+  group('ai key test url and stream parsing', () {
+    test('models uri keeps the v1 segment with or without slash', () {
+      expect(
+        aiModelsUri('https://aaa.getbesthubs.com/api/ai/v1').toString(),
+        'https://aaa.getbesthubs.com/api/ai/v1/models',
+      );
+      expect(
+        aiModelsUri('https://aaa.getbesthubs.com/api/ai/v1/').toString(),
+        'https://aaa.getbesthubs.com/api/ai/v1/models',
+      );
+    });
+
+    test('malformed stream lines yield null, never throw', () {
+      expect(aiChatStreamDelta('data: {not json'), isNull);
+      expect(aiChatStreamDelta('data: [DONE]'), isNull);
+      expect(
+        aiChatStreamDelta('data: {"choices":[{"delta":{"content":"hi"}}]}'),
+        'hi',
+      );
+    });
+
+    test('stream error and generated detection', () {
+      expect(
+        aiChatStreamError('data: {"error":{"message":"quota gone"}}'),
+        'quota gone',
+      );
+      expect(aiChatStreamError('data: {"choices":[]}'), isNull);
+      expect(
+        aiChatStreamGenerated('data: {"usage":{"total_tokens":9}}'),
+        isTrue,
+      );
+      expect(
+        aiChatStreamGenerated(
+          'data: {"choices":[{"finish_reason":"stop","delta":{}}]}',
+        ),
+        isTrue,
+      );
+      expect(aiChatStreamGenerated('data: [DONE]'), isFalse);
+    });
+
+    test('reportLatency chunks past the panel batch cap', () async {
+      final (:adapter, :client) = _client({
+        '/api/v1/user/servers/report-latency': _ok({'accepted': 500}),
+      });
+      await client.reportLatency([
+        for (var i = 0; i < 1100; i++)
+          LatencyReportEntry(
+            serverId: i,
+            delayMs: 10,
+            status: 'ok',
+            testedAt: 1790000000,
+          ),
+      ]);
+      expect(adapter.requests, hasLength(3));
+      final sizes = [
+        for (final request in adapter.requests)
+          ((request.data as Map)['results'] as List).length,
+      ];
+      expect(sizes, [500, 500, 100]);
     });
   });
 }

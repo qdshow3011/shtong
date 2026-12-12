@@ -1575,7 +1575,7 @@
   "aiSettingKeys": "AI app keys",
   "aiSettingUsage": "AI usage and quota",
   "aiSettingOneClick": "AI one-click setup",
-  "scenePickDone": "Picked node {node} and model {model} for {scenario}",
+  "scenePickDone": "Nodo {node} y modelo {model} elegidos para {scenario}",
   "@scenePickDone": {
     "placeholders": {
       "scenario": {
@@ -1589,7 +1589,7 @@
       }
     }
   },
-  "sceneModelPicked": "Picked model {model}",
+  "sceneModelPicked": "Modelo {model} elegido",
   "@sceneModelPicked": {
     "placeholders": {
       "model": {
@@ -1597,18 +1597,18 @@
       }
     }
   },
-  "sceneReasonMapping": "Scene recommendation",
-  "sceneReasonTask": "Task preference",
-  "sceneReasonProvider": "Same-vendor model",
-  "sceneReasonCheapest": "Fast and cheap",
-  "sceneReasonDefault": "Default model",
-  "sceneSummary": "Scene pick",
-  "sceneSummaryNode": "Node",
-  "sceneSummaryModel": "Model",
-  "sceneReapply": "Re-pick",
-  "sceneManualOverride": "Model changed manually; re-picked on next scene change",
-  "sceneVerifying": "Verifying node connectivity…",
-  "sceneVerifiedAt": "Verified {time}",
+  "sceneReasonMapping": "Recomendación de escena",
+  "sceneReasonTask": "Preferencia de tarea",
+  "sceneReasonProvider": "Modelo del mismo proveedor",
+  "sceneReasonCheapest": "Rápido y económico",
+  "sceneReasonDefault": "Modelo predeterminado",
+  "sceneSummary": "Selección de escena",
+  "sceneSummaryNode": "Nodo",
+  "sceneSummaryModel": "Modelo",
+  "sceneReapply": "Volver a elegir modelo",
+  "sceneManualOverride": "Modelo cambiado manualmente; se volverá a elegir al cambiar de escena",
+  "sceneVerifying": "Verificando la conexión del nodo…",
+  "sceneVerifiedAt": "Verificado {time}",
   "@sceneVerifiedAt": {
     "placeholders": {
       "time": {
@@ -1616,7 +1616,7 @@
       }
     }
   },
-  "sceneVerifyAllFailed": "No usable node for {scenario}: tried {nodes}, all unreachable; kept current connection",
+  "sceneVerifyAllFailed": "Sin nodo utilizable para {scenario}: se probaron {nodes}, todos inalcanzables; se mantuvo la conexión actual",
   "@sceneVerifyAllFailed": {
     "placeholders": {
       "scenario": {
@@ -1627,21 +1627,21 @@
       }
     }
   },
-  "aiAppSelection": "Choose AI app",
-  "aiAppGeneral": "General AI",
-  "aiTaskSelection": "Task preference",
-  "aiTaskDefault": "Default",
-  "aiTaskChat": "Everyday Q&A",
-  "aiTaskCoding": "Coding",
-  "aiTaskTranslate": "Translation",
-  "aiTaskLongform": "Papers / long reads",
-  "aiTaskWriting": "Writing",
-  "aiTaskReview": "Code review",
-  "aiQuotaWarning80": "80% of quota used; check your balance",
-  "aiQuotaWarning95": "95% of quota used; about to stop",
-  "aiQuotaExhausted": "AI quota exhausted; buy an add-on pack to continue",
-  "aiBuyOverage": "Buy AI add-on pack",
-  "aiModelAliases": "Aliases: {aliases}",
+  "aiAppSelection": "Elegir aplicación de IA",
+  "aiAppGeneral": "IA general",
+  "aiTaskSelection": "Preferencia de tarea",
+  "aiTaskDefault": "Predeterminado",
+  "aiTaskChat": "Preguntas cotidianas",
+  "aiTaskCoding": "Programación",
+  "aiTaskTranslate": "Traducción",
+  "aiTaskLongform": "Artículos / lecturas largas",
+  "aiTaskWriting": "Redacción",
+  "aiTaskReview": "Revisión de código",
+  "aiQuotaWarning80": "80 % de la cuota usada; revisa tu saldo",
+  "aiQuotaWarning95": "95 % de la cuota usada; a punto de detenerse",
+  "aiQuotaExhausted": "Cuota de IA agotada; compra un paquete adicional para continuar",
+  "aiBuyOverage": "Comprar paquete adicional de IA",
+  "aiModelAliases": "Alias: {aliases}",
   "@aiModelAliases": {
     "placeholders": {
       "aliases": {
@@ -1649,10 +1649,21 @@
       }
     }
   },
-  "aiKeyAllowedModels": "Allowed models (all when unset)",
-  "aiKeyAllowedModelsShort": "Models: ",
-  "aiKeyExpiresDays": "Valid for (days, blank for no expiry)",
-  "aiKeyTest": "Test connection",
-  "aiKeyTestOk": "Connection OK",
-  "aiKeyTestFailed": "Connection failed"
+  "aiKeyAllowedModels": "Modelos permitidos (todos si no se define)",
+  "aiKeyAllowedModelsShort": "Modelos: ",
+  "aiKeyExpiresDays": "Validez (días, vacío = sin caducidad)",
+  "aiKeyTest": "Probar conexión",
+  "aiKeyTestOk": "Conexión correcta",
+  "aiKeyTestFailed": "Conexión fallida",
+  "subscriptionBanned": "Cuenta bloqueada; no se puede sincronizar la suscripción",
+  "globalDirectSceneWarning": "El modo global está en directo; la selección de escena no tiene efecto",
+  "sceneVerifiedExpired": "Verificación caducada",
+  "sceneManualNode": "Nodo cambiado manualmente",
+  "sceneStartFailed": "La VPN no se pudo iniciar; se mantuvo la escena y el nodo anteriores",
+  "aiKeySubquotaInvalid": "Subcuota no válida; introduce un importe mayor que 0 (vacío = ilimitado)",
+  "aiKeyExpiryInvalid": "Validez no válida; introduce 1–3650 días (vacío = sin caducidad)",
+  "aiKeyDeleteConfirm": "¿Eliminar esta clave? No se puede deshacer.",
+  "aiKeyShowSecret": "Mostrar clave",
+  "aiKeyHideSecret": "Ocultar clave",
+  "aiOneClickNoKey": "Aún no hay clave; crea una en Conectar aplicaciones antes de copiar"
 }

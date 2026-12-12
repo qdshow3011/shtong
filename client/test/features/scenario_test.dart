@@ -38,6 +38,8 @@ void main() {
       expect(regionCodeOf(name: 'JP Tokyo'), 'JP');
       expect(regionCodeOf(name: '新加坡 SG 01'), 'SG');
       expect(regionCodeOf(name: '中国大陆 01'), 'CN');
+      expect(regionCodeOf(name: '硅谷 01'), 'US');
+      expect(regionCodeOf(name: '纽约 New York 01'), 'US');
       expect(regionCodeOf(name: 'BUSINESS Node'), isNull);
       expect(regionCodeOf(name: 'Node 1'), isNull);
     });
@@ -107,6 +109,43 @@ void main() {
         demoted: {'日本 01'},
       );
       expect([for (final node in ranked) node.name], ['美国 01', '日本 01']);
+    });
+
+    test('global mode on DIRECT warns, other modes do not', () {
+      final groups = [
+        Group(
+          type: GroupType.Selector,
+          name: 'GLOBAL',
+          all: const [
+            Proxy(name: 'DIRECT', type: 'direct'),
+            Proxy(name: '日本 01', type: 'ss'),
+          ],
+        ),
+      ];
+      expect(
+        globalModeDirect(
+          mode: Mode.global,
+          groups: groups,
+          selectedMap: {'GLOBAL': 'DIRECT'},
+        ),
+        isTrue,
+      );
+      expect(
+        globalModeDirect(
+          mode: Mode.global,
+          groups: groups,
+          selectedMap: {'GLOBAL': '日本 01'},
+        ),
+        isFalse,
+      );
+      expect(
+        globalModeDirect(
+          mode: Mode.rule,
+          groups: groups,
+          selectedMap: {'GLOBAL': 'DIRECT'},
+        ),
+        isFalse,
+      );
     });
 
     test('scene group wins, main selector is the fallback', () {

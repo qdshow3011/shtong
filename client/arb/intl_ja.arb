@@ -1575,7 +1575,7 @@
   "aiSettingKeys": "AI app keys",
   "aiSettingUsage": "AI usage and quota",
   "aiSettingOneClick": "AI one-click setup",
-  "scenePickDone": "Picked node {node} and model {model} for {scenario}",
+  "scenePickDone": "{scenario} 用にノード {node} とモデル {model} を選択",
   "@scenePickDone": {
     "placeholders": {
       "scenario": {
@@ -1589,7 +1589,7 @@
       }
     }
   },
-  "sceneModelPicked": "Picked model {model}",
+  "sceneModelPicked": "モデル {model} を選択",
   "@sceneModelPicked": {
     "placeholders": {
       "model": {
@@ -1597,18 +1597,18 @@
       }
     }
   },
-  "sceneReasonMapping": "Scene recommendation",
-  "sceneReasonTask": "Task preference",
-  "sceneReasonProvider": "Same-vendor model",
-  "sceneReasonCheapest": "Fast and cheap",
-  "sceneReasonDefault": "Default model",
-  "sceneSummary": "Scene pick",
-  "sceneSummaryNode": "Node",
-  "sceneSummaryModel": "Model",
-  "sceneReapply": "Re-pick",
-  "sceneManualOverride": "Model changed manually; re-picked on next scene change",
-  "sceneVerifying": "Verifying node connectivity…",
-  "sceneVerifiedAt": "Verified {time}",
+  "sceneReasonMapping": "シーンのおすすめ",
+  "sceneReasonTask": "タスク優先",
+  "sceneReasonProvider": "同じベンダーのモデル",
+  "sceneReasonCheapest": "高速・低コスト",
+  "sceneReasonDefault": "デフォルトモデル",
+  "sceneSummary": "シーン選択",
+  "sceneSummaryNode": "ノード",
+  "sceneSummaryModel": "モデル",
+  "sceneReapply": "モデルを再選択",
+  "sceneManualOverride": "モデルは手動変更済み。次回のシーン切替で再選択",
+  "sceneVerifying": "ノード接続を確認中…",
+  "sceneVerifiedAt": "{time} に確認済み",
   "@sceneVerifiedAt": {
     "placeholders": {
       "time": {
@@ -1616,7 +1616,7 @@
       }
     }
   },
-  "sceneVerifyAllFailed": "No usable node for {scenario}: tried {nodes}, all unreachable; kept current connection",
+  "sceneVerifyAllFailed": "{scenario} に使えるノードがありません：{nodes} を試しましたが全て接続不可。現在の接続を維持",
   "@sceneVerifyAllFailed": {
     "placeholders": {
       "scenario": {
@@ -1627,21 +1627,21 @@
       }
     }
   },
-  "aiAppSelection": "Choose AI app",
-  "aiAppGeneral": "General AI",
-  "aiTaskSelection": "Task preference",
-  "aiTaskDefault": "Default",
-  "aiTaskChat": "Everyday Q&A",
-  "aiTaskCoding": "Coding",
-  "aiTaskTranslate": "Translation",
-  "aiTaskLongform": "Papers / long reads",
-  "aiTaskWriting": "Writing",
-  "aiTaskReview": "Code review",
-  "aiQuotaWarning80": "80% of quota used; check your balance",
-  "aiQuotaWarning95": "95% of quota used; about to stop",
-  "aiQuotaExhausted": "AI quota exhausted; buy an add-on pack to continue",
-  "aiBuyOverage": "Buy AI add-on pack",
-  "aiModelAliases": "Aliases: {aliases}",
+  "aiAppSelection": "AIアプリを選択",
+  "aiAppGeneral": "汎用AI",
+  "aiTaskSelection": "タスク優先",
+  "aiTaskDefault": "デフォルト",
+  "aiTaskChat": "日常の質問",
+  "aiTaskCoding": "コーディング",
+  "aiTaskTranslate": "翻訳",
+  "aiTaskLongform": "論文・長文",
+  "aiTaskWriting": "ライティング",
+  "aiTaskReview": "コードレビュー",
+  "aiQuotaWarning80": "クォータの80%を使用。残高を確認してください",
+  "aiQuotaWarning95": "クォータの95%を使用。まもなく停止",
+  "aiQuotaExhausted": "AIクォータを使い切りました。追加パックを購入してください",
+  "aiBuyOverage": "AI追加パックを購入",
+  "aiModelAliases": "エイリアス：{aliases}",
   "@aiModelAliases": {
     "placeholders": {
       "aliases": {
@@ -1649,10 +1649,21 @@
       }
     }
   },
-  "aiKeyAllowedModels": "Allowed models (all when unset)",
-  "aiKeyAllowedModelsShort": "Models: ",
-  "aiKeyExpiresDays": "Valid for (days, blank for no expiry)",
-  "aiKeyTest": "Test connection",
-  "aiKeyTestOk": "Connection OK",
-  "aiKeyTestFailed": "Connection failed"
+  "aiKeyAllowedModels": "使用可能モデル（未設定なら全て）",
+  "aiKeyAllowedModelsShort": "モデル：",
+  "aiKeyExpiresDays": "有効期間（日、空欄で無期限）",
+  "aiKeyTest": "接続テスト",
+  "aiKeyTestOk": "接続成功",
+  "aiKeyTestFailed": "接続失敗",
+  "subscriptionBanned": "アカウントが停止されているため同期できません",
+  "globalDirectSceneWarning": "グローバルモードが直接接続のため、シーン選択は効きません",
+  "sceneVerifiedExpired": "確認は期限切れ",
+  "sceneManualNode": "ノードは手動変更済み",
+  "sceneStartFailed": "VPNを起動できませんでした。以前のシーンとノードを維持",
+  "aiKeySubquotaInvalid": "サブクォータが無効です。0より大きい金額を入力（空欄で無制限）",
+  "aiKeyExpiryInvalid": "有効期間が無効です。1〜3650日を入力（空欄で無期限）",
+  "aiKeyDeleteConfirm": "このキーを削除しますか？元に戻せません。",
+  "aiKeyShowSecret": "キーを表示",
+  "aiKeyHideSecret": "キーを隠す",
+  "aiOneClickNoKey": "キーが未作成です。「アプリ接続」で作成してからコピーしてください"
 }

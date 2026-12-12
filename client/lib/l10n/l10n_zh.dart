@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'l10n.dart';
 
 // ignore_for_file: type=lint
@@ -5069,7 +5068,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sceneSummaryModel => '模型';
 
   @override
-  String get sceneReapply => '重新优选';
+  String get sceneReapply => '重新优选模型';
 
   @override
   String get sceneManualOverride => '已手动更改模型，下次选场景时重新优选';
@@ -5151,4 +5150,37 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiKeyTestFailed => '连接失败';
+
+  @override
+  String get subscriptionBanned => '账号已被封禁，无法同步订阅';
+
+  @override
+  String get globalDirectSceneWarning => '全局模式当前为直连，场景优选不生效';
+
+  @override
+  String get sceneVerifiedExpired => '验证已过期';
+
+  @override
+  String get sceneManualNode => '已手动更改节点';
+
+  @override
+  String get sceneStartFailed => 'VPN 未能启动，已保留原场景与节点';
+
+  @override
+  String get aiKeySubquotaInvalid => '子额度输入无效，请输入大于 0 的金额（留空为不限额）';
+
+  @override
+  String get aiKeyExpiryInvalid => '有效期输入无效，请输入 1–3650 天（留空为长期）';
+
+  @override
+  String get aiKeyDeleteConfirm => '确定删除这个密钥吗？删除后无法恢复。';
+
+  @override
+  String get aiKeyShowSecret => '显示密钥';
+
+  @override
+  String get aiKeyHideSecret => '隐藏密钥';
+
+  @override
+  String get aiOneClickNoKey => '尚未创建密钥，请先在「连接应用」中创建密钥再复制配置';
 }

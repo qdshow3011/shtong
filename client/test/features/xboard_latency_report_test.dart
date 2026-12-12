@@ -85,6 +85,32 @@ void main() {
       expect([for (final entry in entries) entry.delayMs], [10, 20, 30]);
     });
 
+    test('same server through several groups reports once, best wins', () {
+      final entries = mapLatencyResults(
+        results: [
+          LatencyTestResult(
+            proxyName: 'HK-01',
+            delayMs: -1,
+            testedAt: testedAt,
+          ),
+          LatencyTestResult(
+            proxyName: 'HK-01',
+            delayMs: 80,
+            testedAt: testedAt,
+          ),
+          LatencyTestResult(
+            proxyName: 'HK-01',
+            delayMs: 50,
+            testedAt: testedAt,
+          ),
+        ],
+        servers: const [XboardNode(id: 1, name: 'HK-01', sort: 1)],
+      );
+      expect(entries, hasLength(1));
+      expect(entries.single.status, 'ok');
+      expect(entries.single.delayMs, 50);
+    });
+
     test('drops results with no matching server', () {
       final entries = mapLatencyResults(
         results: [

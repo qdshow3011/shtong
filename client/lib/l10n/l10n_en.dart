@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'l10n.dart';
 
 // ignore_for_file: type=lint
@@ -3449,7 +3448,8 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           '$label SUB-RULE rules were dropped, since custom profiles do not support sub-rules',
-      one: '1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules',
+      one:
+          '1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules',
     );
     return '$_temp0';
   }
@@ -5359,7 +5359,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sceneSummaryModel => 'Model';
 
   @override
-  String get sceneReapply => 'Re-pick';
+  String get sceneReapply => 'Re-pick model';
 
   @override
   String get sceneManualOverride =>
@@ -5443,4 +5443,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiKeyTestFailed => 'Connection failed';
+
+  @override
+  String get subscriptionBanned => 'Account banned; subscription cannot sync';
+
+  @override
+  String get globalDirectSceneWarning =>
+      'Global mode is set to DIRECT; scene picks have no effect';
+
+  @override
+  String get sceneVerifiedExpired => 'Verification expired';
+
+  @override
+  String get sceneManualNode => 'Node changed manually';
+
+  @override
+  String get sceneStartFailed =>
+      'VPN failed to start; kept the previous scene and node';
+
+  @override
+  String get aiKeySubquotaInvalid =>
+      'Invalid sub-quota; enter an amount above 0 (blank = unlimited)';
+
+  @override
+  String get aiKeyExpiryInvalid =>
+      'Invalid validity; enter 1–3650 days (blank = no expiry)';
+
+  @override
+  String get aiKeyDeleteConfirm => 'Delete this key? This cannot be undone.';
+
+  @override
+  String get aiKeyShowSecret => 'Show key';
+
+  @override
+  String get aiKeyHideSecret => 'Hide key';
+
+  @override
+  String get aiOneClickNoKey =>
+      'No key yet; create one under Connect apps before copying a config';
 }

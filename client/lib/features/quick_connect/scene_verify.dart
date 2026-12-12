@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'logic.dart';
 import 'scenario.dart';
 
@@ -18,7 +20,7 @@ String sceneProbeUrl(OverseasScenario scenario, AiApp app) {
     return switch (app) {
       AiApp.chatgpt => 'https://chatgpt.com',
       AiApp.claude => 'https://claude.ai',
-      AiApp.muse => 'https://www.anthropic.com',
+      AiApp.muse => 'https://www.meta.ai',
       AiApp.gemini => 'https://gemini.google.com',
       AiApp.general => 'https://openrouter.ai',
     };
@@ -69,14 +71,21 @@ Future<SceneVerifyResult> verifySceneNodes({
   required Future<int?> Function(CatalogNode node, String probeUrl) probe,
   int maxCandidates = sceneVerifyMaxCandidates,
   Duration totalBudget = sceneVerifyTotalBudget,
+  Duration perCandidateTimeout = sceneVerifyTimeout,
 }) async {
   final tried = <SceneVerifyAttempt>[];
   final deadline = DateTime.now().add(totalBudget);
   for (final node in candidates.take(maxCandidates)) {
-    if (tried.isNotEmpty && DateTime.now().isAfter(deadline)) break;
+    final remaining = deadline.difference(DateTime.now());
+    if (remaining <= Duration.zero) break;
+    // Dart-side cap: a probe that never answers (core wedged, socket
+    // hanging) must not hold the pick past its budget.
+    final cap = remaining < perCandidateTimeout
+        ? remaining
+        : perCandidateTimeout;
     int? delayMs;
     try {
-      delayMs = await probe(node, probeUrl);
+      delayMs = await probe(node, probeUrl).timeout(cap);
     } catch (_) {
       delayMs = null;
     }
@@ -115,6 +124,13 @@ class SceneVerifyState {
   }
 
   DateTime? verifiedAtFor(String nodeName) => verifiedAt[nodeName];
+}
+
+/// A verification older than this is shown as expired, not as fresh.
+const sceneVerifyFreshFor = Duration(minutes: 30);
+
+bool sceneVerificationExpired(DateTime verifiedAt, {DateTime? now}) {
+  return (now ?? DateTime.now()).difference(verifiedAt) > sceneVerifyFreshFor;
 }
 
 String showHourMinute(DateTime time) {

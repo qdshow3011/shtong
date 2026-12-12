@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'l10n.dart';
 
 // ignore_for_file: type=lint
@@ -5325,121 +5324,160 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String scenePickDone(String scenario, String node, String model) {
-    return 'Picked node $node and model $model for $scenario';
+    return 'Для $scenario выбраны узел $node и модель $model';
   }
 
   @override
   String sceneModelPicked(String model) {
-    return 'Picked model $model';
+    return 'Выбрана модель $model';
   }
 
   @override
-  String get sceneReasonMapping => 'Scene recommendation';
+  String get sceneReasonMapping => 'Рекомендация сцены';
 
   @override
-  String get sceneReasonTask => 'Task preference';
+  String get sceneReasonTask => 'Предпочтение задачи';
 
   @override
-  String get sceneReasonProvider => 'Same-vendor model';
+  String get sceneReasonProvider => 'Модель того же поставщика';
 
   @override
-  String get sceneReasonCheapest => 'Fast and cheap';
+  String get sceneReasonCheapest => 'Быстро и недорого';
 
   @override
-  String get sceneReasonDefault => 'Default model';
+  String get sceneReasonDefault => 'Модель по умолчанию';
 
   @override
-  String get sceneSummary => 'Scene pick';
+  String get sceneSummary => 'Выбор сцены';
 
   @override
-  String get sceneSummaryNode => 'Node';
+  String get sceneSummaryNode => 'Узел';
 
   @override
-  String get sceneSummaryModel => 'Model';
+  String get sceneSummaryModel => 'Модель';
 
   @override
-  String get sceneReapply => 'Re-pick';
+  String get sceneReapply => 'Выбрать модель заново';
 
   @override
   String get sceneManualOverride =>
-      'Model changed manually; re-picked on next scene change';
+      'Модель изменена вручную; при смене сцены будет выбрана заново';
 
   @override
-  String get sceneVerifying => 'Verifying node connectivity…';
+  String get sceneVerifying => 'Проверка подключения узла…';
 
   @override
   String sceneVerifiedAt(String time) {
-    return 'Verified $time';
+    return 'Проверено в $time';
   }
 
   @override
   String sceneVerifyAllFailed(String scenario, String nodes) {
-    return 'No usable node for $scenario: tried $nodes, all unreachable; kept current connection';
+    return 'Нет доступного узла для $scenario: испробованы $nodes, все недоступны; текущее подключение сохранено';
   }
 
   @override
-  String get aiAppSelection => 'Choose AI app';
+  String get aiAppSelection => 'Выбрать ИИ-приложение';
 
   @override
-  String get aiAppGeneral => 'General AI';
+  String get aiAppGeneral => 'Общий ИИ';
 
   @override
-  String get aiTaskSelection => 'Task preference';
+  String get aiTaskSelection => 'Предпочтение задачи';
 
   @override
-  String get aiTaskDefault => 'Default';
+  String get aiTaskDefault => 'По умолчанию';
 
   @override
-  String get aiTaskChat => 'Everyday Q&A';
+  String get aiTaskChat => 'Повседневные вопросы';
 
   @override
-  String get aiTaskCoding => 'Coding';
+  String get aiTaskCoding => 'Программирование';
 
   @override
-  String get aiTaskTranslate => 'Translation';
+  String get aiTaskTranslate => 'Перевод';
 
   @override
-  String get aiTaskLongform => 'Papers / long reads';
+  String get aiTaskLongform => 'Статьи / длинные тексты';
 
   @override
-  String get aiTaskWriting => 'Writing';
+  String get aiTaskWriting => 'Написание текстов';
 
   @override
-  String get aiTaskReview => 'Code review';
+  String get aiTaskReview => 'Проверка кода';
 
   @override
-  String get aiQuotaWarning80 => '80% of quota used; check your balance';
+  String get aiQuotaWarning80 => 'Использовано 80% квоты; проверьте баланс';
 
   @override
-  String get aiQuotaWarning95 => '95% of quota used; about to stop';
+  String get aiQuotaWarning95 => 'Использовано 95% квоты; скоро остановится';
 
   @override
   String get aiQuotaExhausted =>
-      'AI quota exhausted; buy an add-on pack to continue';
+      'Квота ИИ исчерпана; купите дополнительный пакет';
 
   @override
-  String get aiBuyOverage => 'Buy AI add-on pack';
+  String get aiBuyOverage => 'Купить дополнительный пакет ИИ';
 
   @override
   String aiModelAliases(String aliases) {
-    return 'Aliases: $aliases';
+    return 'Псевдонимы: $aliases';
   }
 
   @override
-  String get aiKeyAllowedModels => 'Allowed models (all when unset)';
+  String get aiKeyAllowedModels => 'Разрешённые модели (все, если не задано)';
 
   @override
-  String get aiKeyAllowedModelsShort => 'Models: ';
+  String get aiKeyAllowedModelsShort => 'Модели: ';
 
   @override
-  String get aiKeyExpiresDays => 'Valid for (days, blank for no expiry)';
+  String get aiKeyExpiresDays => 'Срок действия (дней, пусто = без срока)';
 
   @override
-  String get aiKeyTest => 'Test connection';
+  String get aiKeyTest => 'Проверить подключение';
 
   @override
-  String get aiKeyTestOk => 'Connection OK';
+  String get aiKeyTestOk => 'Подключение успешно';
 
   @override
-  String get aiKeyTestFailed => 'Connection failed';
+  String get aiKeyTestFailed => 'Ошибка подключения';
+
+  @override
+  String get subscriptionBanned =>
+      'Аккаунт заблокирован; синхронизация недоступна';
+
+  @override
+  String get globalDirectSceneWarning =>
+      'Глобальный режим — прямое подключение; выбор сцены не действует';
+
+  @override
+  String get sceneVerifiedExpired => 'Проверка устарела';
+
+  @override
+  String get sceneManualNode => 'Узел изменён вручную';
+
+  @override
+  String get sceneStartFailed =>
+      'VPN не запустился; сохранены прежние сцена и узел';
+
+  @override
+  String get aiKeySubquotaInvalid =>
+      'Неверная под-квота; введите сумму больше 0 (пусто = без лимита)';
+
+  @override
+  String get aiKeyExpiryInvalid =>
+      'Неверный срок; введите 1–3650 дней (пусто = без срока)';
+
+  @override
+  String get aiKeyDeleteConfirm => 'Удалить этот ключ? Действие необратимо.';
+
+  @override
+  String get aiKeyShowSecret => 'Показать ключ';
+
+  @override
+  String get aiKeyHideSecret => 'Скрыть ключ';
+
+  @override
+  String get aiOneClickNoKey =>
+      'Ключа ещё нет; создайте его в «Подключение приложений» перед копированием';
 }

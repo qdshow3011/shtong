@@ -572,12 +572,24 @@ class XboardApiClient {
     );
   }
 
+  /// Panel caps: results max 500, traffic reports max 200 per request.
+  /// Chunking here keeps every caller inside the cap; a failed chunk
+  /// throws after earlier chunks landed, so a retry only re-sends the
+  /// tail the caller still holds.
   Future<Map<String, Object?>> reportLatency(
     List<LatencyReportEntry> entries,
   ) async {
-    return _post('/api/v1/user/servers/report-latency', {
-      'results': [for (final entry in entries) entry.toJson()],
-    });
+    var last = <String, Object?>{};
+    for (var start = 0; start < entries.length; start += 500) {
+      final chunk = entries.sublist(
+        start,
+        start + 500 > entries.length ? entries.length : start + 500,
+      );
+      last = await _post('/api/v1/user/servers/report-latency', {
+        'results': [for (final entry in chunk) entry.toJson()],
+      });
+    }
+    return last;
   }
 
   /// Reports this device's cumulative per-node, per-day traffic.
@@ -585,10 +597,18 @@ class XboardApiClient {
     required String deviceKey,
     required List<TrafficReportEntry> entries,
   }) async {
-    return _post('/api/v1/user/servers/report-traffic', {
-      'device_key': deviceKey,
-      'reports': [for (final entry in entries) entry.toJson()],
-    });
+    var last = <String, Object?>{};
+    for (var start = 0; start < entries.length; start += 200) {
+      final chunk = entries.sublist(
+        start,
+        start + 200 > entries.length ? entries.length : start + 200,
+      );
+      last = await _post('/api/v1/user/servers/report-traffic', {
+        'device_key': deviceKey,
+        'reports': [for (final entry in chunk) entry.toJson()],
+      });
+    }
+    return last;
   }
 
   /// Built-in chat over the panel SSE stream: yields each delta as it
@@ -620,19 +640,39 @@ class XboardApiClient {
       throw _aiChatStreamError(bodyText);
     }
     var buffer = '';
+    var yielded = false;
+    var generated = false;
     await for (final chunk in response.data.stream.transform(utf8.decoder)) {
       buffer += chunk;
       var index = buffer.indexOf('\n');
       while (index >= 0) {
         final line = buffer.substring(0, index);
         buffer = buffer.substring(index + 1);
+        final error = aiChatStreamError(line);
+        if (error != null) throw XboardException(error);
+        generated = generated || aiChatStreamGenerated(line);
         final delta = aiChatStreamDelta(line);
-        if (delta != null) yield delta;
+        if (delta != null) {
+          yielded = true;
+          yield delta;
+        }
         index = buffer.indexOf('\n');
       }
     }
+    final error = aiChatStreamError(buffer);
+    if (error != null) throw XboardException(error);
+    generated = generated || aiChatStreamGenerated(buffer);
     final delta = aiChatStreamDelta(buffer);
-    if (delta != null) yield delta;
+    if (delta != null) {
+      yielded = true;
+      yield delta;
+    }
+    // Content-free but already generated/billed (usage or finish chunk):
+    // error instead of an empty stream, so the caller never retries
+    // non-streaming and double-bills.
+    if (!yielded && generated) {
+      throw const XboardException('AI returned no content');
+    }
   }
 
   /// Tests a freshly created virtual key end to end: the panel model list
@@ -642,7 +682,7 @@ class XboardApiClient {
     required String baseUrl,
     required String secret,
   }) async {
-    final uri = Uri.parse(baseUrl).resolve('models');
+    final uri = aiModelsUri(baseUrl);
     try {
       final response = await _dio.getUri(
         uri,
@@ -717,12 +757,84 @@ class XboardApiClient {
 /// Delta text carried by one SSE `data:` line of a chat stream, or null
 /// when the line carries no new content (`[DONE]`, usage-only chunks,
 /// malformed payloads).
+/// Models endpoint under an AI base URL. Plain resolve('models') drops
+/// the last path segment when the base has no trailing slash
+/// (.../v1 -> /models, a 404), so append instead.
+Uri aiModelsUri(String baseUrl) {
+  final base = Uri.parse(baseUrl.trim());
+  final path = base.path.endsWith('/')
+      ? '${base.path}models'
+      : '${base.path}/models';
+  return base.replace(path: path);
+}
+
+/// Error message carried by one SSE line (`event: error` payloads and
+/// data lines with an error object), or null when the line is clean.
+String? aiChatStreamError(String line) {
+  final trimmed = line.trim();
+  if (!trimmed.startsWith('data:')) return null;
+  final payload = trimmed.substring('data:'.length).trim();
+  if (payload.isEmpty || payload == '[DONE]') return null;
+  Object? parsed;
+  try {
+    parsed = jsonDecode(payload);
+  } catch (_) {
+    return null;
+  }
+  if (parsed is! Map<String, Object?>) return null;
+  final error = parsed['error'];
+  if (error is Map<String, Object?>) {
+    final message = xboardAsString(error['message'], '');
+    return message.isEmpty ? 'AI stream error' : message;
+  }
+  if (error is String && error.isNotEmpty) return error;
+  if (parsed['status'] == 'fail') {
+    final message = xboardAsString(parsed['message'], '');
+    return message.isEmpty ? 'AI stream error' : message;
+  }
+  return null;
+}
+
+/// Whether one SSE line proves the panel already generated (and billed)
+/// something: content, a finish reason, or a usage block. An empty
+/// stream with none of these is safe to retry non-streaming; with any
+/// of them a retry could double-bill.
+bool aiChatStreamGenerated(String line) {
+  if (aiChatStreamDelta(line) != null) return true;
+  final trimmed = line.trim();
+  if (!trimmed.startsWith('data:')) return false;
+  final payload = trimmed.substring('data:'.length).trim();
+  if (payload.isEmpty || payload == '[DONE]') return false;
+  Object? parsed;
+  try {
+    parsed = jsonDecode(payload);
+  } catch (_) {
+    return false;
+  }
+  if (parsed is! Map<String, Object?>) return false;
+  if (parsed['usage'] != null) return true;
+  final choices = parsed['choices'];
+  if (choices is List) {
+    for (final choice in choices) {
+      if (choice is Map<String, Object?> && choice['finish_reason'] != null) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 String? aiChatStreamDelta(String line) {
   final trimmed = line.trim();
   if (!trimmed.startsWith('data:')) return null;
   final payload = trimmed.substring('data:'.length).trim();
   if (payload.isEmpty || payload == '[DONE]') return null;
-  final parsed = jsonDecode(payload);
+  Object? parsed;
+  try {
+    parsed = jsonDecode(payload);
+  } catch (_) {
+    return null;
+  }
   if (parsed is! Map<String, Object?>) return null;
   final choices = parsed['choices'];
   if (choices is! List || choices.isEmpty) return null;

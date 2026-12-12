@@ -20,7 +20,7 @@ void main() {
       );
       expect(
         sceneProbeUrl(OverseasScenario.ai, AiApp.muse),
-        'https://www.anthropic.com',
+        'https://www.meta.ai',
       );
       expect(
         sceneProbeUrl(OverseasScenario.ai, AiApp.gemini),
@@ -98,6 +98,22 @@ void main() {
       expect(result.node?.name, '美国 01');
     });
 
+    test('a hanging probe is capped per candidate and by budget', () async {
+      final watch = Stopwatch()..start();
+      final result = await verifySceneNodes(
+        candidates: [_node('A'), _node('B'), _node('C')],
+        probeUrl: 'https://chatgpt.com',
+        probe: (node, url) =>
+            Future.delayed(const Duration(seconds: 30), () => 10),
+        totalBudget: const Duration(milliseconds: 250),
+        perCandidateTimeout: const Duration(milliseconds: 100),
+      );
+      watch.stop();
+      expect(result.passed, isFalse);
+      expect(result.tried.length, lessThanOrEqualTo(3));
+      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    });
+
     test('at most three candidates are tried', () async {
       var calls = 0;
       final result = await verifySceneNodes(
@@ -137,6 +153,18 @@ void main() {
       expect(recovered.demotedNames(now: now), isEmpty);
       expect(recovered.verifiedAtFor('日本 01'), isNotNull);
       expect(recovered.verifiedAtFor('美国 01'), isNull);
+    });
+
+    test('verification expires after thirty minutes', () {
+      final at = DateTime(2026, 12, 12, 9);
+      expect(
+        sceneVerificationExpired(at, now: at.add(Duration(minutes: 29))),
+        isFalse,
+      );
+      expect(
+        sceneVerificationExpired(at, now: at.add(Duration(minutes: 31))),
+        isTrue,
+      );
     });
 
     test('showHourMinute renders local HH:MM', () {

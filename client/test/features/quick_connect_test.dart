@@ -1,5 +1,10 @@
 import 'package:shtong/enum/enum.dart';
 import 'package:shtong/features/quick_connect/logic.dart';
+import 'package:shtong/features/quick_connect/scenario.dart';
+import 'package:shtong/features/quick_connect/state.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../helpers/preferences.dart';
 import 'package:shtong/features/xboard/models.dart';
 import 'package:shtong/l10n/l10n.dart';
 import 'package:shtong/models/models.dart';
@@ -19,6 +24,18 @@ Group _group(String name, List<String> nodes, {bool? hidden, String? now}) {
 }
 
 void main() {
+  test('a manual scene pick is not overwritten by the stored load', () async {
+    await mockPreferences({'overseasScenario': 'streaming'});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    // User picks the default before the async load lands.
+    container
+        .read(overseasScenarioProvider.notifier)
+        .select(OverseasScenario.general);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(container.read(overseasScenarioProvider), OverseasScenario.general);
+  });
+
   group('plain-language modes', () {
     test('Chinese labels map to the existing core modes', () {
       final l10n = lookupAppLocalizations(const Locale('zh'));

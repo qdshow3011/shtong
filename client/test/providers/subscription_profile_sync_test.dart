@@ -109,6 +109,30 @@ proxy-groups:
       },
     );
 
+    test('empty group set keeps every selection', () {
+      final pruned = pruneStaleSelections(
+        selectedMap: {'BestHubs': '大阪-01'},
+        currentGroupName: 'BestHubs',
+        groupNames: const {},
+      );
+      expect(pruned.selectedMap, {'BestHubs': '大阪-01'});
+      expect(pruned.currentGroupName, 'BestHubs');
+    });
+
+    test('drops a selection whose node left the group', () {
+      final pruned = pruneStaleSelections(
+        selectedMap: {'BestHubs': '已删除节点', 'AI应用': '大阪-01'},
+        currentGroupName: 'BestHubs',
+        groupNames: {'BestHubs', 'AI应用'},
+        groupMembers: {
+          'BestHubs': {'东京-01'},
+          'AI应用': {'大阪-01'},
+        },
+      );
+      expect(pruned.selectedMap, {'AI应用': '大阪-01'});
+      expect(pruned.currentGroupName, 'BestHubs');
+    });
+
     test('keeps selections and the current group when still present', () {
       final pruned = pruneStaleSelections(
         selectedMap: {'BestHubs': '大阪-01'},

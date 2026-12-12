@@ -12,13 +12,14 @@ TrackerInfo _connection({
   required String id,
   int upload = 0,
   int download = 0,
-  List<String> chains = const ['BestHubs', '🇯🇵 日本 I2'],
+  DateTime? start,
+  List<String> chains = const ['🇯🇵 日本 I2', 'BestHubs', 'GLOBAL'],
 }) {
   return TrackerInfo(
     id: id,
     upload: upload,
     download: download,
-    start: DateTime.utc(2026, 12, 11, 10),
+    start: start ?? DateTime.utc(2026, 12, 11, 10),
     metadata: const Metadata(),
     chains: chains,
     rule: 'MATCH',
@@ -93,13 +94,32 @@ void main() {
       final now = DateTime.utc(2026, 12, 11, 10);
       accumulator.observe([
         _connection(id: 'c1', chains: ['DIRECT']),
-        _connection(id: 'c2', chains: ['GLOBAL', 'DIRECT']),
+        _connection(id: 'c2', chains: ['DIRECT', 'GLOBAL']),
         _connection(id: 'c3', chains: []),
         _connection(id: 'c4', upload: 7, download: 8),
       ], now);
       expect(accumulator.entries, [
         (node: '🇯🇵 日本 I2', date: '2026-12-11', upload: 7, download: 8),
       ]);
+    });
+
+    test('a reused connection id counts as a new connection', () {
+      final accumulator = TrafficAccumulator();
+      final now = DateTime.utc(2026, 12, 11, 10);
+      accumulator.observe([
+        _connection(id: 'c1', upload: 100, download: 1000),
+      ], now);
+      // Same id, later start: core recycled it for a fresh connection.
+      accumulator.observe([
+        _connection(
+          id: 'c1',
+          upload: 40,
+          download: 400,
+          start: DateTime.utc(2026, 12, 11, 10, 5),
+        ),
+      ], now);
+      expect(accumulator.entries.single.upload, 140);
+      expect(accumulator.entries.single.download, 1400);
     });
 
     test('encode and decode round-trip, merge keeps the higher value', () {
@@ -142,13 +162,13 @@ void main() {
           id: 'c2',
           upload: 30,
           download: 40,
-          chains: ['BestHubs', '大阪-01'],
+          chains: ['大阪-01', 'BestHubs'],
         ),
         _connection(
           id: 'c3',
           upload: 50,
           download: 60,
-          chains: ['BestHubs', 'ghost'],
+          chains: ['ghost', 'BestHubs'],
         ),
       ], now);
       final entries = mapTrafficReports(
@@ -179,7 +199,7 @@ void main() {
           id: 'c1',
           upload: 5,
           download: 6,
-          chains: ['BestHubs', '🇯🇵 日本 I2 #2'],
+          chains: ['🇯🇵 日本 I2 #2', 'BestHubs'],
         ),
       ], now);
       final entries = mapTrafficReports(
@@ -226,6 +246,36 @@ void main() {
       expect(body['reports'], [
         {'server_id': 19, 'date': '2026-12-11', 'u_cum': 10, 'd_cum': 20},
       ]);
+    });
+
+    test('reportTraffic chunks past the panel batch cap', () async {
+      final adapter = _Adapter({
+        '/api/v1/user/servers/report-traffic': _ok({'accepted': 200}),
+      });
+      final dio = Dio()..httpClientAdapter = adapter;
+      final client = XboardApiClient(
+        baseUrl: 'panel.example.com/',
+        dio: dio,
+        authData: 'Bearer x',
+      );
+      await client.reportTraffic(
+        deviceKey: 'device-1',
+        entries: [
+          for (var i = 0; i < 450; i++)
+            TrafficReportEntry(
+              serverId: i,
+              date: '2026-12-11',
+              uCum: 1,
+              dCum: 2,
+            ),
+        ],
+      );
+      expect(adapter.requests, hasLength(3));
+      final sizes = [
+        for (final request in adapter.requests)
+          ((request.data as Map)['reports'] as List).length,
+      ];
+      expect(sizes, [200, 200, 50]);
     });
 
     test('vpnUsageByNode parses rows and the no-data flag', () async {

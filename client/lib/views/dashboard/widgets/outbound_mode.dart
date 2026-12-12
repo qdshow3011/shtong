@@ -264,6 +264,7 @@ class _OutboundModeCardState extends ConsumerState<OutboundModeCard> {
       SubscriptionHealth.expired => l10n.subscriptionExpired,
       SubscriptionHealth.trafficExhausted => l10n.subscriptionTrafficExhausted,
       SubscriptionHealth.deviceLimitReached => l10n.subscriptionDeviceLimit,
+      SubscriptionHealth.banned => l10n.subscriptionBanned,
       SubscriptionHealth.syncFailed => l10n.syncFailedRetry,
       _ => null,
     };
@@ -341,6 +342,19 @@ class _OutboundModeCardState extends ConsumerState<OutboundModeCard> {
             overflow: TextOverflow.ellipsis,
             style: DashboardText.label(context),
           ),
+          if (globalModeDirect(
+            mode: mode,
+            groups: ref.watch(groupsProvider),
+            selectedMap: ref.watch(selectedMapProvider),
+          )) ...[
+            const SizedBox(height: 8),
+            Text(
+              l10n.globalDirectSceneWarning,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: DashboardText.label(context),
+            ),
+          ],
           if (healthText != null) ...[
             const SizedBox(height: 8),
             Text(
