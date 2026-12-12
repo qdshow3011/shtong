@@ -562,17 +562,45 @@ class Xboard extends _$Xboard {
   }
 
   Future<String> aiChat({
-    required String model,
+    String? model,
     required List<XboardAiChatMessage> messages,
+    double? temperature,
+    double? topP,
+    int? maxTokens,
   }) {
-    return _guarded(() => _api().aiChat(model: model, messages: messages));
+    return _guarded(
+      () => _api().aiChat(
+        model: model,
+        messages: messages,
+        temperature: temperature,
+        topP: topP,
+        maxTokens: maxTokens,
+      ),
+    );
   }
 
   Stream<String> aiChatStream({
-    required String model,
+    String? model,
     required List<XboardAiChatMessage> messages,
+    double? temperature,
+    double? topP,
+    int? maxTokens,
   }) {
-    return _api().aiChatStream(model: model, messages: messages);
+    return _api().aiChatStream(
+      model: model,
+      messages: messages,
+      temperature: temperature,
+      topP: topP,
+      maxTokens: maxTokens,
+    );
+  }
+
+  Future<List<XboardAiAppRecommendation>> aiAppRecommendations() {
+    return _guarded(() => _api().aiAppRecommendations());
+  }
+
+  Future<XboardAiUsageDetail> aiUsageSummary({int days = 30}) {
+    return _guarded(() => _api().aiUsageSummary(days: days));
   }
 
   Future<String> createOrder(int planId, String period, {String? couponCode}) {
